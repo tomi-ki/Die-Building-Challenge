@@ -1,0 +1,546 @@
+{
+  "title": "Website-Röntgen Akquise-System",
+  "quelle": "https://claude.ai/artifact/Vqm2LV1TGvT7LdpMN4wyEy",
+  "stand": "2026-11-26",
+  "elemente": {
+    "e1": {
+      "size": "title",
+      "text": "Website-Röntgen",
+      "type": "text",
+      "x": 0,
+      "y": -190
+    },
+    "e2": {
+      "size": "large",
+      "text": "Kostenloser Check bringt Leads, die 3 Hebel bringen Aufträge",
+      "type": "text",
+      "x": 0,
+      "y": -110
+    },
+    "e3": {
+      "h": 260,
+      "text": "Prozess-Ansicht: vom Fremden zum Kunden",
+      "type": "container",
+      "w": 1568,
+      "x": -24,
+      "y": 0
+    },
+    "e4": {
+      "color": "green",
+      "h": 150,
+      "kind": "rounded",
+      "size": "body",
+      "text": "**Sichtbar werden**\nPosts, Clips und Empfehlungen führen zum Check",
+      "type": "shape",
+      "w": 200,
+      "x": 0,
+      "y": 40
+    },
+    "e5": {
+      "color": "green",
+      "h": 150,
+      "kind": "rounded",
+      "size": "body",
+      "text": "**Webseiten-Check**\nFormular: Adresse, E-Mail, Einwilligung",
+      "type": "shape",
+      "w": 200,
+      "x": 264,
+      "y": 40
+    },
+    "e6": {
+      "color": "green",
+      "h": 150,
+      "kind": "rounded",
+      "size": "body",
+      "text": "**Röntgen-Scan**\nLighthouse + Prüfregeln nach festem Ablauf",
+      "type": "shape",
+      "w": 200,
+      "x": 528,
+      "y": 40
+    },
+    "e7": {
+      "color": "peach",
+      "h": 150,
+      "kind": "rounded",
+      "size": "body",
+      "text": "**3 Hebel**\ndie drei größten Hebel, verständlich erklärt",
+      "type": "shape",
+      "w": 200,
+      "x": 792,
+      "y": 40
+    },
+    "e8": {
+      "color": "green",
+      "h": 150,
+      "kind": "rounded",
+      "size": "body",
+      "text": "**Freigabe**\nEntwurf landet im CRM, ein Mensch prüft und sendet",
+      "type": "shape",
+      "w": 200,
+      "x": 1056,
+      "y": 40
+    },
+    "e9": {
+      "color": "green",
+      "h": 150,
+      "kind": "rounded",
+      "size": "body",
+      "text": "**Angebot + CRM**\nFestpreis, Eintrag in Kundenliste, nach 7 Tagen nachfassen",
+      "type": "shape",
+      "w": 200,
+      "x": 1320,
+      "y": 40
+    },
+    "e10": {
+      "from": "e4",
+      "fromSide": "right",
+      "to": "e5",
+      "toSide": "left",
+      "type": "arrow"
+    },
+    "e11": {
+      "from": "e5",
+      "fromSide": "right",
+      "to": "e6",
+      "toSide": "left",
+      "type": "arrow"
+    },
+    "e12": {
+      "from": "e6",
+      "fromSide": "right",
+      "to": "e7",
+      "toSide": "left",
+      "type": "arrow"
+    },
+    "e13": {
+      "from": "e7",
+      "fromSide": "right",
+      "to": "e8",
+      "toSide": "left",
+      "type": "arrow"
+    },
+    "e14": {
+      "from": "e8",
+      "fromSide": "right",
+      "to": "e9",
+      "toSide": "left",
+      "type": "arrow"
+    },
+    "e15": {
+      "bends": [
+        "v",
+        110
+      ],
+      "dash": true,
+      "from": "e9",
+      "label": "Empfehlungen bringen neue Anfragen",
+      "to": "e5",
+      "type": "arrow"
+    },
+    "e16": {
+      "h": 622,
+      "text": "Mitbewerber-Radar: warum gehen die viral?",
+      "type": "container",
+      "w": 500,
+      "x": -24,
+      "y": 340
+    },
+    "e17": {
+      "color": "blue",
+      "h": 110,
+      "kind": "rounded",
+      "size": "body",
+      "text": "**Posten**\nPostiz plant, Umami misst",
+      "type": "shape",
+      "w": 190,
+      "x": 0,
+      "y": 380
+    },
+    "e18": {
+      "color": "blue",
+      "h": 110,
+      "kind": "rounded",
+      "size": "body",
+      "text": "**Beobachten**\n5 Mitbewerber + 3 Creator, jede Woche",
+      "type": "shape",
+      "w": 190,
+      "x": 262,
+      "y": 380
+    },
+    "e19": {
+      "color": "blue",
+      "h": 110,
+      "kind": "rounded",
+      "size": "body",
+      "text": "**Auswerten**\nHook, Format, Länge, Uhrzeit, Kommentare",
+      "type": "shape",
+      "w": 190,
+      "x": 262,
+      "y": 708
+    },
+    "e20": {
+      "color": "blue",
+      "h": 110,
+      "kind": "rounded",
+      "size": "body",
+      "text": "**Anpassen**\nunsere Vorlagen, Themen und Ton",
+      "type": "shape",
+      "w": 190,
+      "x": 0,
+      "y": 708
+    },
+    "e21": {
+      "from": "e17",
+      "fromSide": "right",
+      "to": "e18",
+      "toSide": "left",
+      "type": "arrow"
+    },
+    "e22": {
+      "from": "e18",
+      "fromSide": "bottom",
+      "to": "e19",
+      "toSide": "top",
+      "type": "arrow"
+    },
+    "e23": {
+      "from": "e19",
+      "fromSide": "left",
+      "to": "e20",
+      "toSide": "right",
+      "type": "arrow"
+    },
+    "e24": {
+      "from": "e20",
+      "fromSide": "top",
+      "to": "e46",
+      "toSide": "bottom",
+      "type": "arrow"
+    },
+    "e25": {
+      "size": "small",
+      "text": "jede Woche",
+      "type": "text",
+      "x": 210,
+      "y": 590
+    },
+    "e26": {
+      "color": "white",
+      "h": 96,
+      "kind": "rounded",
+      "size": "body",
+      "text": "**Tiefen-Recherche** (1× im Quartal)\nZielgruppe, Kanäle, Budget → Werbe-Strategie für das nächste Quartal",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 452,
+      "x": 0,
+      "y": 842
+    },
+    "e27": {
+      "h": 622,
+      "text": "Fester Prüf-Ablauf: 12 Prüfpunkte",
+      "type": "container",
+      "w": 512,
+      "x": 504,
+      "y": 340
+    },
+    "e28": {
+      "color": "white",
+      "h": 84,
+      "kind": "rounded",
+      "size": "body",
+      "text": "**Erster Eindruck**\nBotschaft in 5 Sekunden klar? Button sichtbar? Echte Bilder?",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 464,
+      "x": 528,
+      "y": 380
+    },
+    "e29": {
+      "color": "white",
+      "h": 84,
+      "kind": "rounded",
+      "size": "body",
+      "text": "**Tempo & Handy**\nPageSpeed (LCP, CLS), Handy-Ansicht, Bildgrößen",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 464,
+      "x": 528,
+      "y": 488
+    },
+    "e30": {
+      "color": "white",
+      "h": 84,
+      "kind": "rounded",
+      "size": "body",
+      "text": "**Bei Google gefunden**\nTitle + Description, Überschriften, Schema + Sitemap",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 464,
+      "x": 528,
+      "y": 596
+    },
+    "e31": {
+      "color": "white",
+      "h": 84,
+      "kind": "rounded",
+      "size": "body",
+      "text": "**Vertrauen & Kontakt**\nHTTPS, Impressum + Datenschutz, Kontakt mit 1 Klick",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 464,
+      "x": 528,
+      "y": 704
+    },
+    "e32": {
+      "color": "peach",
+      "h": 64,
+      "kind": "rounded",
+      "size": "body",
+      "text": "Wirkung × Aufwand bewerten → die Top 3 sind **die 3 Hebel**",
+      "type": "shape",
+      "w": 464,
+      "x": 528,
+      "y": 812
+    },
+    "e33": {
+      "h": 622,
+      "text": "Entscheidungen",
+      "type": "container",
+      "w": 488,
+      "x": 1056,
+      "y": 340
+    },
+    "e34": {
+      "groups": [
+        "q1"
+      ],
+      "size": "large",
+      "text": "Offene Fragen",
+      "type": "text",
+      "x": 1080,
+      "y": 372
+    },
+    "e35": {
+      "groups": [
+        "q1"
+      ],
+      "text": "Name für Kunden: Röntgen oder Check?",
+      "type": "text",
+      "wrap": 440,
+      "x": 1080,
+      "y": 430
+    },
+    "e36": {
+      "groups": [
+        "q1"
+      ],
+      "placeholder": "Röntgen = unser System, Kunden sehen „Webseiten-Check“",
+      "text": "",
+      "type": "text",
+      "wrap": 440,
+      "x": 1080,
+      "y": 460
+    },
+    "e37": {
+      "groups": [
+        "q1"
+      ],
+      "text": "Welche Mitbewerber beobachten wir?",
+      "type": "text",
+      "wrap": 440,
+      "x": 1080,
+      "y": 520
+    },
+    "e38": {
+      "groups": [
+        "q1"
+      ],
+      "placeholder": "5 Webagenturen aus der Region + 3 große Creator",
+      "text": "",
+      "type": "text",
+      "wrap": 440,
+      "x": 1080,
+      "y": 550
+    },
+    "e39": {
+      "groups": [
+        "q1"
+      ],
+      "text": "Wo lebt die Kundenliste (CRM)?",
+      "type": "text",
+      "wrap": 440,
+      "x": 1080,
+      "y": 610
+    },
+    "e40": {
+      "groups": [
+        "q1"
+      ],
+      "placeholder": "Twenty CRM (Open Source), Daten in Postgres",
+      "text": "",
+      "type": "text",
+      "wrap": 440,
+      "x": 1080,
+      "y": 640
+    },
+    "e41": {
+      "groups": [
+        "q1"
+      ],
+      "text": "Wer schreibt dem Lead zurück?",
+      "type": "text",
+      "wrap": 440,
+      "x": 1080,
+      "y": 700
+    },
+    "e42": {
+      "groups": [
+        "q1"
+      ],
+      "placeholder": "Vertrieb, nach Freigabe im CRM",
+      "text": "",
+      "type": "text",
+      "wrap": 440,
+      "x": 1080,
+      "y": 730
+    },
+    "e43": {
+      "color": "white",
+      "h": 76,
+      "kind": "rounded",
+      "size": "small",
+      "text": "**Musterseite v1.0** (lokal)\nOrdner Die-Building-Challenge › website-roentgen-v1.0 › Seite-starten.bat",
+      "textAlign": "left",
+      "type": "shape",
+      "w": 440,
+      "x": 1080,
+      "y": 800
+    },
+    "e44": {
+      "h": 420,
+      "text": "Was wir brauchen: Tools, Skills, MCP",
+      "type": "container",
+      "w": 1568,
+      "x": -24,
+      "y": 1060
+    },
+    "e45": {
+      "cols": {
+        "c1": {
+          "at": 1,
+          "w": 200
+        },
+        "c2": {
+          "at": 2,
+          "w": 420
+        },
+        "c3": {
+          "at": 3,
+          "w": 500
+        },
+        "c4": {
+          "at": 4,
+          "w": 400
+        }
+      },
+      "fills": {
+        "r3": {
+          "c2": ""
+        },
+        "r4": {
+          "c1": "peach"
+        },
+        "r9": {
+          "c1": "peach"
+        }
+      },
+      "rows": {
+        "r1": {
+          "at": 1,
+          "c1": "Baustein",
+          "c2": "Open-Source-Tools (selbst gehostet)",
+          "c3": "Claude-Skills",
+          "c4": "MCP (Open Source)"
+        },
+        "r2": {
+          "at": 2,
+          "c1": "Lead-Magnet-Seite",
+          "c2": "statisches HTML/CSS/JS, Umami oder Matomo",
+          "c3": "design-taste-frontend, lead-magnets, cro",
+          "c4": "Playwright MCP"
+        },
+        "r3": {
+          "at": 3,
+          "c1": "Röntgen-Scan",
+          "c2": "Lighthouse CLI, axe-core, Activepieces/Node-RED",
+          "c3": "seo-audit, seo-technical, schema",
+          "c4": "Playwright MCP, Lighthouse MCP"
+        },
+        "r4": {
+          "at": 4,
+          "c1": "3 Hebel + Freigabe",
+          "c2": "Bericht als HTML/PDF (Gotenberg), ntfy, Listmonk",
+          "c3": "copywriting, tone-of-voice",
+          "c4": "Filesystem MCP"
+        },
+        "r5": {
+          "at": 5,
+          "c1": "Mitbewerber-Radar",
+          "c2": "Crawl4AI, changedetection.io, Postiz",
+          "c3": "competitor-profiling, reverse-engineer-marketing, social",
+          "c4": "Firecrawl MCP (selbst gehostet)"
+        },
+        "r6": {
+          "at": 6,
+          "c1": "Tiefen-Recherche",
+          "c2": "SearXNG, Crawl4AI",
+          "c3": "tiefe-recherche, marketing-plan, content-strategy",
+          "c4": "SearXNG MCP"
+        },
+        "r7": {
+          "at": 7,
+          "c1": "Angebot + CRM",
+          "c2": "Twenty CRM, Supabase, Cal.com",
+          "c3": "offers, pricing, referrals",
+          "c4": "Supabase MCP, Postgres MCP"
+        },
+        "r8": {
+          "at": 8,
+          "c1": "Content",
+          "c2": "Postiz, Penpot",
+          "c3": "social, ad-creative",
+          "c4": "Postiz MCP"
+        },
+        "r9": {
+          "at": 9,
+          "c1": "Video-Cutter",
+          "c2": "Kdenlive, LosslessCut, auto-editor, FFmpeg",
+          "c3": "video, social",
+          "c4": "FFmpeg MCP (Community)"
+        }
+      },
+      "type": "table",
+      "x": 0,
+      "y": 1084
+    },
+    "e46": {
+      "color": "blue",
+      "h": 90,
+      "kind": "rounded",
+      "size": "body",
+      "text": "**Video schneiden**\nKdenlive, auto-editor: Clips aus Langvideos",
+      "type": "shape",
+      "w": 190,
+      "x": 0,
+      "y": 554
+    },
+    "e47": {
+      "from": "e46",
+      "fromSide": "top",
+      "to": "e17",
+      "toSide": "bottom",
+      "type": "arrow"
+    }
+  }
+}

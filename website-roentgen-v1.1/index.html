@@ -1,0 +1,543 @@
+<!doctype html>
+<!-- Website-Röntgen · Musterseite v1.1 · Stand 26.11.2026
+     v1.1: Video-Cutter ergänzt (Radar-Kreislauf mit Schritt „Clips schneiden“, Werkzeug-Tabelle)
+     v1.0: Erste Fassung – Problem, Prozess-Ansicht, CRM-Pipeline, Prüf-Ablauf, Live-Demo Check, Mitbewerber-Radar, Recherche, Open-Source-Werkzeuge -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Website-Röntgen · Akquise-System</title>
+<meta name="description" content="Website-Röntgen: Akquise-System mit kostenlosem Webseiten-Check als Lead-Magnet, festem Prüf-Ablauf, den 3 Hebeln als Ergebnis und einem Mitbewerber-Radar.">
+<link rel="canonical" href="https://example.com/website-roentgen/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Website-Röntgen · Akquise-System">
+<meta property="og:description" content="Kostenloser Check bringt Leads, die 3 Hebel bringen Aufträge.">
+<meta property="og:url" content="https://example.com/website-roentgen/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0f1e">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebPage","name":"Website-Röntgen · Akquise-System","description":"Akquise-System mit kostenlosem Webseiten-Check, festem Prüf-Ablauf und den 3 Hebeln als Ergebnis.","inLanguage":"de","dateModified":"2026-11-26"}
+</script>
+<style>
+:root{
+  --bg:#0a0f1e; --bg2:#0e1528; --panel:#131b31; --panel2:#18213b;
+  --line:rgba(160,180,230,.12); --ink:#eef1f8; --soft:#aab3c7; --mute:#7c869d;
+  --amber:#f7b955; --orange:#f0922b; --blue:#5b8cff; --teal:#2ec4b0; --pink:#e5579b; --violet:#9b7cf6;
+  --ok:#3ccf8e; --warn:#f7b955; --bad:#f2635b;
+  --r:14px;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --display:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 var(--font);
+  background-image:
+    radial-gradient(900px 500px at 12% -5%, rgba(70,110,255,.16), transparent 60%),
+    radial-gradient(800px 600px at 95% 30%, rgba(240,146,43,.08), transparent 60%),
+    radial-gradient(rgba(150,170,220,.10) 1px, transparent 1px);
+  background-size:auto,auto,26px 26px;
+  background-attachment:fixed,fixed,fixed;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--amber);text-decoration:none}
+a:hover,a:focus-visible{color:#ffd28a}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1500px;margin:0 auto;padding-inline:max(20px,env(safe-area-inset-left,0px)) max(20px,env(safe-area-inset-right,0px))}
+@media(min-width:900px){.wrap{padding-inline:54px}}
+
+/* Kopf */
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;padding-block:42px 28px}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--orange);margin:0 0 10px}
+h1{font:600 clamp(28px,3.4vw,40px)/1.15 var(--display);margin:0;letter-spacing:-.01em}
+h1 span{color:var(--soft);font-weight:400}
+.stand{font-size:12px;color:var(--mute);text-align:right;line-height:1.7}
+nav.chap{position:sticky;top:0;z-index:20;background:rgba(10,15,30,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav.chap .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:10px;scrollbar-width:none}
+nav.chap a{white-space:nowrap;color:var(--soft);font-size:14px;padding:6px 12px;border-radius:999px;transition:background .2s,color .2s}
+nav.chap a:hover,nav.chap a:focus-visible,nav.chap a.on{color:var(--ink);background:var(--panel2)}
+
+/* Kapitel */
+section.k{padding-block:72px 40px;scroll-margin-top:60px}
+.khead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+h2{font:600 clamp(24px,2.6vw,34px)/1.2 var(--display);margin:0;letter-spacing:-.01em}
+h2 span{color:var(--soft);font-weight:400}
+.lead{color:var(--soft);max-width:70ch;margin:10px 0 0}
+.ref{font-size:12px;color:var(--mute)}
+.hl{color:var(--amber)}
+
+/* Zitat-Karte */
+.quote{position:relative;border:1px solid rgba(240,146,43,.55);border-radius:var(--r);
+  background:linear-gradient(180deg,rgba(40,30,30,.55),rgba(22,22,36,.7));
+  box-shadow:0 0 60px rgba(240,146,43,.13), inset 0 0 0 1px rgba(255,255,255,.02);
+  padding:clamp(28px,5vw,72px) clamp(22px,5vw,80px) clamp(28px,4vw,56px) clamp(40px,6vw,96px)}
+.quote::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:4px;border-radius:4px;background:var(--orange);box-shadow:0 0 14px rgba(240,146,43,.7)}
+.quote .mark{position:absolute;left:clamp(10px,2vw,30px);top:clamp(88px,9vw,150px);font:italic 800 clamp(40px,5vw,72px)/1 var(--display);color:var(--orange)}
+.quote blockquote{margin:16px 0 0;font:500 clamp(22px,2.7vw,40px)/1.36 var(--display);letter-spacing:-.005em;max-width:46ch}
+.quote cite{display:block;margin-top:26px;font-style:normal;font-size:14px;color:var(--mute)}
+.label{font-size:11.5px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;margin:0}
+.label.o{color:var(--orange)}
+
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.05fr);gap:16px;margin-top:36px;align-items:stretch}
+.tile{position:relative;background:rgba(19,27,49,.8);border:1px solid var(--line);border-radius:12px;padding:16px 18px 16px 22px;transition:transform .25s,border-color .25s}
+.tile:hover{transform:translateY(-3px);border-color:rgba(160,180,230,.25)}
+.tile::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--c,var(--blue))}
+.tile .label{color:var(--c,var(--blue));font-size:10.5px}
+.tile b{display:block;font-weight:500;font-size:17px;margin:6px 0 4px}
+.tile small{color:var(--mute);font-size:12.5px}
+.note{font-size:13px;color:var(--soft);line-height:1.6;padding:8px 4px}
+.note b{color:var(--ink)}
+
+/* Prozess */
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;position:relative;counter-reset:s}
+.step{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 18px 18px;min-height:190px;display:flex;flex-direction:column;gap:8px}
+.step::after{content:"";position:absolute;top:44px;right:-19px;width:20px;height:2px;background:linear-gradient(90deg,var(--c),transparent)}
+.step:last-child::after{display:none}
+.step .dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--bg);background:var(--c)}
+.step h3{margin:6px 0 0;font:600 17px/1.3 var(--display)}
+.step p{margin:0;color:var(--soft);font-size:14px}
+.step .who{margin-top:auto;font-size:12px;color:var(--mute)}
+.step.key{border-color:rgba(240,146,43,.6);box-shadow:0 0 40px rgba(240,146,43,.12)}
+.loop{margin-top:14px;display:flex;align-items:center;gap:12px;color:var(--mute);font-size:13.5px}
+.loop svg{flex:0 0 auto}
+
+/* CRM-Pipeline */
+.pipe{margin-top:40px;background:rgba(14,21,40,.75);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.pipe-h{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.pipe-h h3{margin:0;font:600 19px var(--display)}
+.cols{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:14px;overflow-x:auto;padding-bottom:6px}
+.col{background:var(--bg2);border-radius:10px;padding:12px;min-height:180px}
+.col h4{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--soft);display:flex;justify-content:space-between}
+.col h4 i{font-style:normal;color:var(--mute)}
+.card{background:var(--panel2);border-radius:8px;padding:10px 12px;margin-bottom:8px;border-left:3px solid var(--c,var(--blue));font-size:13.5px;cursor:grab;transition:transform .15s}
+.card:hover{transform:translateX(2px)}
+.card span{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;background:rgba(240,146,43,.15);color:var(--amber);margin-top:6px}
+
+/* Prüf-Ablauf */
+.areas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.area{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;border-top:3px solid var(--c)}
+.area h3{margin:0 0 4px;font:600 18px var(--display)}
+.area>p{margin:0 0 14px;color:var(--mute);font-size:13px}
+.area ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.area li{background:var(--bg2);border-radius:8px;padding:10px 12px;font-size:14px}
+.area li small{display:block;color:var(--mute);font-size:12px}
+.formula{margin-top:22px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;background:linear-gradient(90deg,rgba(240,146,43,.12),rgba(240,146,43,.02));border:1px solid rgba(240,146,43,.4);border-radius:12px;padding:18px 22px}
+.formula strong{font:600 20px var(--display)}
+.formula .eq{font:600 18px var(--display);color:var(--amber)}
+.formula p{margin:0;color:var(--soft);font-size:14px;flex:1 1 320px}
+
+/* Demo */
+.demo{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:24px}
+form label{display:block;font-size:13px;color:var(--soft);margin:14px 0 6px}
+input[type=url],input[type=email],input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--bg2);border:1px solid rgba(160,180,230,.2);border-radius:10px;padding:12px 14px}
+input:focus{outline:none;border-color:var(--amber);box-shadow:0 0 0 3px rgba(247,185,85,.18)}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--soft);margin-top:14px}
+.consent input{margin-top:4px;accent-color:var(--orange)}
+.btn{display:inline-flex;align-items:center;gap:10px;margin-top:18px;font:600 15px var(--font);color:#1a1206;background:var(--amber);border:0;border-radius:999px;padding:13px 24px;cursor:pointer;transition:transform .15s,background .2s,box-shadow .2s}
+.btn:hover{background:#ffcb73;box-shadow:0 0 24px rgba(247,185,85,.35)}
+.btn:active{transform:scale(.97)}
+.btn[disabled]{opacity:.6;cursor:progress}
+.err{color:var(--bad);font-size:13px;min-height:20px;margin:8px 0 0}
+.hint{font-size:12.5px;color:var(--mute);margin-top:14px}
+.browser{background:var(--bg2);border-radius:10px;overflow:hidden;border:1px solid var(--line);position:relative}
+.bar{display:flex;align-items:center;gap:6px;padding:9px 12px;background:#0c1222}
+.bar i{width:9px;height:9px;border-radius:50%;background:#2a3350}
+.bar span{margin-left:10px;font-size:12px;color:var(--mute);background:var(--panel);padding:3px 10px;border-radius:6px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mock{padding:18px;display:grid;gap:10px;position:relative;min-height:170px}
+.mock div{background:#1c2643;border-radius:6px;height:14px}
+.mock .h{height:36px;width:70%}
+.mock .row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:none;height:auto}
+.mock .row div{height:60px}
+.beam{position:absolute;left:0;right:0;height:60px;top:-60px;background:linear-gradient(180deg,transparent,rgba(46,196,176,.28),transparent);border-bottom:2px solid var(--teal);pointer-events:none;opacity:0}
+.scanning .beam{opacity:1;animation:beam 1.4s linear infinite}
+@keyframes beam{to{top:100%}}
+.checks{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:13px}
+.checks li{display:flex;gap:8px;align-items:center;color:var(--mute);transition:color .2s}
+.checks li b{width:10px;height:10px;border-radius:50%;background:#2a3350;flex:0 0 auto;transition:background .2s}
+.checks li.ok{color:var(--soft)} .checks li.ok b{background:var(--ok)}
+.checks li.warn{color:var(--soft)} .checks li.warn b{background:var(--warn)}
+.checks li.bad{color:var(--ink)} .checks li.bad b{background:var(--bad)}
+.result{margin-top:20px}
+.scores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.score{background:var(--bg2);border-radius:10px;padding:10px 12px}
+.score small{color:var(--mute);font-size:11.5px;display:block}
+.score b{font:600 22px var(--display);font-variant-numeric:tabular-nums}
+.meter{height:4px;background:#232d4a;border-radius:4px;margin-top:6px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:4px;width:0;transition:width .8s ease}
+.levers{display:grid;gap:10px}
+.lever{position:relative;background:linear-gradient(90deg,rgba(240,146,43,.12),rgba(19,27,49,.6));border:1px solid rgba(240,146,43,.35);border-radius:12px;padding:14px 16px 14px 60px;opacity:0;transform:translateY(10px);transition:opacity .4s,transform .4s}
+.lever.in{opacity:1;transform:none}
+.lever .n{position:absolute;left:16px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--orange);color:#1a1206;display:grid;place-items:center;font-weight:700}
+.lever h4{margin:0;font:600 16px var(--display)}
+.lever p{margin:3px 0 0;color:var(--soft);font-size:13.5px}
+.lever small{color:var(--mute);font-size:12px}
+.demo-badge{display:inline-block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);border:1px solid rgba(46,196,176,.4);border-radius:99px;padding:2px 10px}
+
+/* Radar */
+.radar{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:22px;align-items:start}
+.cycle{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:grid;place-items:center}
+.cycle svg{width:100%;max-width:420px;height:auto}
+.crit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.crit div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;border-left:3px solid var(--c)}
+.crit h3{margin:0 0 4px;font:600 16px var(--display)}
+.crit p{margin:0;color:var(--soft);font-size:13.5px}
+.research{margin-top:22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.research div{background:rgba(14,21,40,.75);border:1px solid var(--line);border-radius:12px;padding:18px}
+.research h3{margin:0 0 6px;font:600 16px var(--display)}
+.research p{margin:0;color:var(--soft);font-size:14px}
+
+/* Werkzeuge */
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:900px;font-size:14px}
+th,td{text-align:left;padding:13px 16px;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--orange);background:#111930}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600;white-space:nowrap}
+td small{color:var(--mute)}
+.lic{display:inline-block;font-size:11px;color:var(--teal);background:rgba(46,196,176,.1);border-radius:6px;padding:0 6px;margin-left:4px;white-space:nowrap}
+.skill{display:inline-block;font-size:12.5px;background:var(--bg2);border-radius:6px;padding:1px 7px;margin:2px 4px 2px 0;color:var(--soft)}
+
+footer{margin-top:60px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:26px 40px;font-size:13px;color:var(--mute)}
+footer strong{color:var(--ink);font-weight:600}
+
+/* Einblenden */
+.rv{opacity:1;transform:none}
+.ready .rv.pre{opacity:0;transform:translateY(18px);transition:opacity .45s ease,transform .45s ease}
+.ready .rv.pre.in{opacity:1;transform:none}
+
+@media(max-width:1180px){
+  .flow{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .step:nth-child(3)::after{display:none}
+  .areas{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tri{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tri .note{grid-column:1/-1}
+}
+@media(max-width:860px){
+  .demo,.radar{grid-template-columns:minmax(0,1fr)}
+  .research{grid-template-columns:minmax(0,1fr)}
+  .scores{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+  .flow,.areas,.tri,.crit{grid-template-columns:minmax(0,1fr)}
+  .step::after{display:none}
+  .stand{text-align:left}
+  .checks{grid-template-columns:1fr}
+  .quote .mark{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .ready .rv.pre{opacity:1;transform:none}
+  .lever{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<header class="wrap top">
+  <div>
+    <p class="kicker">Website-Röntgen · Warum es das gibt</p>
+    <h1>Website-Röntgen <span>· Akquise-System</span></h1>
+  </div>
+  <div class="stand">Stand 26.11.2026<br>Musterseite v1.1 · Die Building Challenge</div>
+</header>
+
+<nav class="chap" aria-label="Kapitel">
+  <div class="wrap">
+    <a href="#problem">Problem</a>
+    <a href="#prozess">Prozess-Ansicht</a>
+    <a href="#crm">CRM-Pipeline</a>
+    <a href="#pruefung">Prüf-Ablauf</a>
+    <a href="#check">Check testen</a>
+    <a href="#radar">Mitbewerber-Radar</a>
+    <a href="#werkzeuge">Werkzeuge</a>
+  </div>
+</nav>
+
+<main>
+<!-- Kapitel 1: Problem -->
+<section class="k wrap" id="problem" style="padding-top:44px">
+  <div class="quote rv">
+    <span class="mark" aria-hidden="true">„</span>
+    <p class="label o">Das Problem, das Website-Röntgen löst</p>
+    <blockquote>Ich will <span class="hl">Leads, die von selbst kommen</span>, eine Werbe-Strategie aus echter Recherche, und ich will wissen, <span class="hl">warum die Mitbewerber besser viral gehen</span>, damit wir uns anpassen können. Als Einstieg: ein <span class="hl">kostenloser Webseiten-Check mit 3 Hebeln</span>.“</blockquote>
+    <cite>Projektidee, 26.11.2026</cite>
+  </div>
+  <div class="tri">
+    <div class="tile rv" style="--c:var(--blue)"><p class="label">Leads</p><b>Kunden melden sich selbst</b><small>über den kostenlosen Check</small></div>
+    <div class="tile rv" style="--c:var(--teal)"><p class="label">Strategie</p><b>Recherche + Mitbewerber-Radar</b><small>wöchentlich auswerten, anpassen</small></div>
+    <div class="tile rv" style="--c:var(--pink)"><p class="label">Lead-Magnet</p><b>12 Prüfpunkte → 3 Hebel</b><small>fester Ablauf, immer gleich</small></div>
+    <p class="note rv"><b>Ziel:</b> Aus einer Webseiten-Adresse wird in wenigen Minuten ein verständlicher Bericht mit den drei größten Hebeln. Der Bericht öffnet das Gespräch, das CRM hält den Faden.</p>
+  </div>
+</section>
+
+<!-- Kapitel 2: Prozess -->
+<section class="k wrap" id="prozess">
+  <div class="khead">
+    <div><h2>Prozess-Ansicht <span>· vom Fremden zum Kunden</span></h2>
+    <p class="lead">Sechs Schritte, jeder mit klarer Verantwortung. Der Scan läuft automatisch, gesendet wird erst nach Freigabe durch einen Menschen.</p></div>
+    <span class="ref">Kapitel 2 · Ablauf</span>
+  </div>
+  <div class="flow">
+    <article class="step rv" style="--c:var(--blue)"><span class="dot">1</span><h3>Sichtbar werden</h3><p>Posts, Carousels und Empfehlungen führen auf die Check-Seite.</p><span class="who">Content + Radar</span></article>
+    <article class="step rv" style="--c:var(--blue)"><span class="dot">2</span><h3>Webseiten-Check</h3><p>Formular: Adresse, E-Mail, Einwilligung. Mehr nicht.</p><span class="who">Lead-Magnet-Seite</span></article>
+    <article class="step rv" style="--c:var(--teal)"><span class="dot">3</span><h3>Röntgen-Scan</h3><p>Lighthouse und 12 Prüfregeln laufen nach festem Ablauf.</p><span class="who">automatisch</span></article>
+    <article class="step key rv" style="--c:var(--orange)"><span class="dot">4</span><h3>3 Hebel</h3><p>Die drei größten Hebel, in einfachen Worten erklärt.</p><span class="who">automatisch + Vorlage</span></article>
+    <article class="step rv" style="--c:var(--pink)"><span class="dot">5</span><h3>Freigabe</h3><p>Der Entwurf landet im CRM. Ein Mensch prüft und sendet.</p><span class="who">Vertrieb</span></article>
+    <article class="step rv" style="--c:var(--violet)"><span class="dot">6</span><h3>Angebot + CRM</h3><p>Festpreis-Angebot, Eintrag in die Pipeline, nach 7 Tagen nachfassen.</p><span class="who">Vertrieb</span></article>
+  </div>
+  <div class="loop rv">
+    <svg width="46" height="22" viewBox="0 0 46 22" aria-hidden="true"><path d="M44 4 C44 18 2 18 2 6" fill="none" stroke="#7c869d" stroke-width="1.6" stroke-dasharray="4 4"/><path d="M0 10 L2 4 L7 8" fill="none" stroke="#7c869d" stroke-width="1.6"/></svg>
+    Zufriedene Kunden empfehlen weiter: Empfehlungen landen wieder bei Schritt 2.
+  </div>
+
+  <div class="pipe rv" id="crm">
+    <div class="pipe-h"><h3>CRM-Pipeline</h3><span class="ref">Beispieldaten · Karten lassen sich verschieben</span></div>
+    <div class="cols" id="cols">
+      <div class="col" data-col="neu"><h4>Neue Anfrage <i>2</i></h4>
+        <div class="card" draggable="true" style="--c:var(--blue)">Café Muster<span>cafe-muster.example · heute</span></div>
+        <div class="card" draggable="true" style="--c:var(--blue)">Malerbetrieb Beispiel<span>maler-beispiel.example · gestern</span></div>
+      </div>
+      <div class="col" data-col="check"><h4>Check gesendet <i>2</i></h4>
+        <div class="card" draggable="true" style="--c:var(--teal)">Praxis Demo<span>Hebel: Tempo, Kontakt, Google</span><em class="tag">nachfassen in 3 Tagen</em></div>
+        <div class="card" draggable="true" style="--c:var(--teal)">Fahrschule Test<span>Hebel: Handy, Vertrauen, Tempo</span></div>
+      </div>
+      <div class="col" data-col="gespraech"><h4>Gespräch <i>1</i></h4>
+        <div class="card" draggable="true" style="--c:var(--pink)">Hofladen Probe<span>Termin Do 10:00</span></div>
+      </div>
+      <div class="col" data-col="angebot"><h4>Angebot <i>1</i></h4>
+        <div class="card" draggable="true" style="--c:var(--orange)">Studio Platzhalter<span>Festpreis-Angebot offen</span></div>
+      </div>
+      <div class="col" data-col="kunde"><h4>Kunde <i>0</i></h4></div>
+    </div>
+  </div>
+</section>
+
+<!-- Kapitel 3: Prüf-Ablauf -->
+<section class="k wrap" id="pruefung">
+  <div class="khead">
+    <div><h2>Fester Prüf-Ablauf <span>· 12 Prüfpunkte</span></h2>
+    <p class="lead">Jede Seite wird gleich geprüft: vier Bereiche mit je drei Punkten. So sind Ergebnisse vergleichbar und der Bericht schreibt sich fast von selbst.</p></div>
+    <span class="ref">Kapitel 3 · Prüfregeln</span>
+  </div>
+  <div class="areas">
+    <div class="area rv" style="--c:var(--blue)"><h3>Erster Eindruck</h3><p>Versteht man in 5 Sekunden, worum es geht?</p>
+      <ol><li>Klare Botschaft oben<small>Was, für wen, wo</small></li><li>Sichtbarer Button<small>ein Hauptweg zur Anfrage</small></li><li>Echte Bilder<small>keine Stockfoto-Kulisse</small></li></ol></div>
+    <div class="area rv" style="--c:var(--teal)"><h3>Tempo &amp; Handy</h3><p>Lädt die Seite schnell, auch unterwegs?</p>
+      <ol><li>Ladezeit Hauptinhalt (LCP)<small>Ziel: unter 2,5 Sekunden</small></li><li>Layout-Springen (CLS)<small>Ziel: unter 0,1</small></li><li>Handy-Ansicht<small>lesbar ohne Zoomen</small></li></ol></div>
+    <div class="area rv" style="--c:var(--violet)"><h3>Bei Google gefunden</h3><p>Kann Google die Seite verstehen?</p>
+      <ol><li>Title + Description<small>eindeutig pro Seite</small></li><li>Überschriften-Struktur<small>eine H1, sinnvolle H2</small></li><li>Schema + Sitemap<small>strukturierte Daten vorhanden</small></li></ol></div>
+    <div class="area rv" style="--c:var(--pink)"><h3>Vertrauen &amp; Kontakt</h3><p>Traut man sich, anzufragen?</p>
+      <ol><li>HTTPS aktiv<small>gültiges Zertifikat</small></li><li>Impressum + Datenschutz<small>leicht auffindbar</small></li><li>Kontakt mit 1 Klick<small>Telefon, Formular, Termin</small></li></ol></div>
+  </div>
+  <div class="formula rv">
+    <strong>Bewertung</strong><span class="eq">Hebel = Wirkung × Schwere ÷ Aufwand</span>
+    <p>Jeder Prüfpunkt hat eine feste Wirkung (1–3) und einen typischen Aufwand (1–3). Die drei Punkte mit der höchsten Zahl sind <span class="hl">die 3 Hebel</span> im Bericht.</p>
+  </div>
+</section>
+
+<!-- Kapitel 4: Live-Demo -->
+<section class="k wrap" id="check">
+  <div class="khead">
+    <div><h2>Kostenloser Webseiten-Check <span>· so sieht ihn der Lead</span></h2>
+    <p class="lead">Probier den Ablauf aus. In dieser Musterseite ist das Ergebnis simuliert; im echten System liefern Lighthouse und die Prüfregeln die Werte.</p></div>
+    <span class="demo-badge">Demo · simuliert</span>
+  </div>
+  <div class="demo">
+    <form class="panel rv" id="f" novalidate>
+      <h3 style="margin:0;font:600 20px var(--display)">Deine Seite röntgen</h3>
+      <p style="margin:6px 0 0;color:var(--soft);font-size:14px">Adresse eingeben, Ergebnis mit den 3 größten Hebeln sehen.</p>
+      <label for="url">Webseiten-Adresse</label>
+      <input id="url" type="url" inputmode="url" placeholder="www.deine-seite.de" value="www.beispiel-baeckerei.de" autocomplete="url">
+      <label for="mail">E-Mail für den Bericht</label>
+      <input id="mail" type="email" placeholder="name@firma.de" autocomplete="email">
+      <label class="consent"><input id="ok" type="checkbox" checked> Ich bin einverstanden, dass meine Seite geprüft wird und ich den Bericht per E-Mail bekomme.</label>
+      <button class="btn" id="go" type="submit">Röntgen starten <span aria-hidden="true">→</span></button>
+      <p class="err" id="err" role="alert"></p>
+      <p class="hint">Demo: Es wird nichts gesendet und nichts gespeichert.</p>
+    </form>
+    <div class="panel rv" aria-live="polite">
+      <div class="browser" id="br">
+        <div class="bar"><i></i><i></i><i></i><span id="addr">www.beispiel-baeckerei.de</span></div>
+        <div class="mock"><div class="h"></div><div style="width:90%"></div><div style="width:60%"></div><div class="row"><div></div><div></div><div></div></div><div class="beam"></div></div>
+      </div>
+      <ul class="checks" id="checks"></ul>
+      <div class="result" id="res" hidden>
+        <div class="scores" id="scores"></div>
+        <div class="levers" id="levers"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Kapitel 5: Radar -->
+<section class="k wrap" id="radar">
+  <div class="khead">
+    <div><h2>Mitbewerber-Radar <span>· warum gehen die viral?</span></h2>
+    <p class="lead">Jede Woche dieselbe Schleife: fünf Mitbewerber und drei große Creator beobachten, nach festen Merkmalen auswerten, eigene Vorlagen anpassen, Clips schneiden, posten und messen.</p></div>
+    <span class="ref">Kapitel 5 · Strategie</span>
+  </div>
+  <div class="radar">
+    <div class="cycle rv">
+      <svg viewBox="0 0 420 420" role="img" aria-label="Kreislauf: Beobachten, Auswerten, Anpassen, Clips schneiden, Posten und Messen">
+        <circle cx="210" cy="210" r="140" fill="none" stroke="rgba(160,180,230,.18)" stroke-width="2" stroke-dasharray="6 8"/>
+        <circle cx="210" cy="210" r="140" fill="none" stroke="#2ec4b0" stroke-width="3" stroke-dasharray="70 810" stroke-linecap="round" id="orbit"/>
+        <g font-family="Segoe UI, system-ui, sans-serif" text-anchor="middle">
+          <circle cx="210" cy="70" r="48" fill="#18213b" stroke="#5b8cff" stroke-width="2"/><text x="210" y="75" fill="#eef1f8" font-size="14" font-weight="600">Beobachten</text>
+          <circle cx="343" cy="167" r="48" fill="#18213b" stroke="#2ec4b0" stroke-width="2"/><text x="343" y="172" fill="#eef1f8" font-size="14" font-weight="600">Auswerten</text>
+          <circle cx="292" cy="323" r="48" fill="#18213b" stroke="#f0922b" stroke-width="2"/><text x="292" y="328" fill="#eef1f8" font-size="14" font-weight="600">Anpassen</text>
+          <circle cx="128" cy="323" r="48" fill="#18213b" stroke="#9b7cf6" stroke-width="2"/><text x="128" y="319" fill="#eef1f8" font-size="14" font-weight="600">Clips</text><text x="128" y="337" fill="#eef1f8" font-size="14" font-weight="600">schneiden</text>
+          <circle cx="77" cy="167" r="48" fill="#18213b" stroke="#e5579b" stroke-width="2"/><text x="77" y="163" fill="#eef1f8" font-size="14" font-weight="600">Posten +</text><text x="77" y="181" fill="#eef1f8" font-size="14" font-weight="600">messen</text>
+          <text x="210" y="205" fill="#aab3c7" font-size="14">jede</text><text x="210" y="225" fill="#aab3c7" font-size="14">Woche</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="crit">
+        <div class="rv" style="--c:var(--blue)"><h3>Hook</h3><p>Was passiert in den ersten 2 Sekunden? Frage, Behauptung, Vorher-nachher?</p></div>
+        <div class="rv" style="--c:var(--teal)"><h3>Format</h3><p>Carousel, Kurzvideo, Text? Welche Länge, welches Seitenverhältnis?</p></div>
+        <div class="rv" style="--c:var(--violet)"><h3>Timing</h3><p>Wochentag und Uhrzeit der Beiträge, die deutlich über dem Schnitt liegen.</p></div>
+        <div class="rv" style="--c:var(--pink)"><h3>Reaktionen</h3><p>Worüber wird in den Kommentaren gesprochen? Fragen sind Themen für uns.</p></div>
+      </div>
+      <div class="research">
+        <div class="rv"><h3>Tiefen-Recherche</h3><p>Einmal im Quartal: Zielgruppe, Kanäle, Suchbegriffe, Budget.</p></div>
+        <div class="rv"><h3>Werbe-Strategie</h3><p>Daraus ein Plan: drei Themen, zwei Formate, ein Kanal im Fokus.</p></div>
+        <div class="rv"><h3>Messen</h3><p>Zählt nur, was Anfragen bringt: Klicks auf den Check und gestartete Scans.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Kapitel 6: Werkzeuge -->
+<section class="k wrap" id="werkzeuge">
+  <div class="khead">
+    <div><h2>Was wir brauchen <span>· nur Open Source</span></h2>
+    <p class="lead">Alle Werkzeuge lassen sich selbst hosten. Lizenzen bitte vor dem Einsatz noch einmal prüfen, sie können sich ändern.</p></div>
+    <span class="ref">Kapitel 6 · Werkzeuge, Skills, MCP</span>
+  </div>
+  <div class="tablebox rv">
+    <table>
+      <thead><tr><th>Baustein</th><th>Open-Source-Tools</th><th>Claude-Skills</th><th>MCP-Server</th></tr></thead>
+      <tbody>
+        <tr><td>Lead-Magnet-Seite</td><td>statisches HTML/CSS/JS · Umami <span class="lic">MIT</span> oder Matomo <span class="lic">GPL-3.0</span></td><td><span class="skill">design-taste-frontend</span><span class="skill">lead-magnets</span><span class="skill">cro</span></td><td>Playwright MCP <span class="lic">Apache-2.0</span></td></tr>
+        <tr><td>Röntgen-Scan</td><td>Lighthouse CLI <span class="lic">Apache-2.0</span> · axe-core <span class="lic">MPL-2.0</span> · Node-RED <span class="lic">Apache-2.0</span> oder Activepieces <span class="lic">MIT</span></td><td><span class="skill">seo-audit</span><span class="skill">seo-technical</span><span class="skill">schema</span></td><td>Playwright MCP · Lighthouse-MCP <small>(Community, prüfen)</small></td></tr>
+        <tr><td>3 Hebel + Bericht</td><td>Gotenberg (PDF) <span class="lic">MIT</span> · Listmonk (E-Mail) <span class="lic">AGPL-3.0</span> · ntfy (Hinweis) <span class="lic">Apache-2.0</span></td><td><span class="skill">copywriting</span><span class="skill">tone-of-voice</span></td><td>Filesystem MCP <span class="lic">MIT</span></td></tr>
+        <tr><td>Mitbewerber-Radar</td><td>Crawl4AI <span class="lic">Apache-2.0</span> · changedetection.io <span class="lic">Apache-2.0</span> · Postiz <span class="lic">AGPL-3.0</span></td><td><span class="skill">competitor-profiling</span><span class="skill">reverse-engineer-marketing</span><span class="skill">social</span></td><td>Firecrawl MCP <span class="lic">MIT</span> <small>(mit selbst gehostetem Firecrawl)</small></td></tr>
+        <tr><td>Tiefen-Recherche</td><td>SearXNG <span class="lic">AGPL-3.0</span> · Crawl4AI</td><td><span class="skill">tiefe-recherche</span><span class="skill">marketing-plan</span><span class="skill">content-strategy</span></td><td>SearXNG-MCP <small>(Community, prüfen)</small></td></tr>
+        <tr><td>Angebot + CRM</td><td>Twenty CRM <span class="lic">AGPL-3.0</span> · Supabase <span class="lic">Apache-2.0</span> · Cal.com <span class="lic">AGPL-3.0</span></td><td><span class="skill">offers</span><span class="skill">pricing</span><span class="skill">referrals</span></td><td>Supabase MCP <span class="lic">Apache-2.0</span> · Postgres MCP</td></tr>
+        <tr><td>Content</td><td>Postiz · Penpot <span class="lic">MPL-2.0</span></td><td><span class="skill">social</span><span class="skill">ad-creative</span></td><td>Postiz MCP <small>(eingebaut)</small></td></tr>
+        <tr><td>Video-Cutter</td><td>Kdenlive <span class="lic">GPL-3.0</span> · LosslessCut <span class="lic">GPL-2.0</span> · auto-editor <span class="lic">Unlicense</span> · FFmpeg <span class="lic">LGPL-2.1</span></td><td><span class="skill">video</span><span class="skill">social</span></td><td>FFmpeg-MCP <small>(Community, prüfen)</small></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><strong>Website-Röntgen</strong> · Musterseite v1.1 · Stand 26.11.2026</span>
+    <span>Alle Firmennamen und Ergebnisse auf dieser Seite sind Beispiele.</span>
+  </div>
+</footer>
+
+<script>
+
+(function(){
+  /* Einblenden beim Scrollen: nur was unterhalb des Bildschirms liegt, mit Sicherheitsnetz */
+  var els=[].slice.call(document.querySelectorAll('.rv'));
+  function reveal(){var h=window.innerHeight;els=els.filter(function(el){var r=el.getBoundingClientRect();if(r.top<h*0.92){var d=[].indexOf.call(el.parentNode.children,el);el.style.transitionDelay=(Math.min(d,4)*60)+'ms';el.classList.add('in');return false}return true})}
+  els.forEach(function(el){if(el.getBoundingClientRect().top>=window.innerHeight)el.classList.add('pre')});
+  document.documentElement.classList.add('ready');
+  window.addEventListener('scroll',reveal,{passive:true});window.addEventListener('resize',reveal);
+  setTimeout(function(){els.forEach(function(el){el.classList.add('in')});els=[]},6000);
+  /* Aktives Kapitel in der Navigation */
+  var links=[].slice.call(document.querySelectorAll('nav.chap a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+  window.addEventListener('scroll',function(){var y=window.scrollY+120,cur=0;secs.forEach(function(s,i){if(s&&s.offsetTop<=y)cur=i});links.forEach(function(a,i){a.classList.toggle('on',i===cur)})},{passive:true});
+
+  /* Radar-Bogen dreht sich */
+  var orbit=document.getElementById('orbit'),off=0,reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(orbit&&!reduce){(function spin(){off-=2.2;orbit.setAttribute('stroke-dashoffset',off);requestAnimationFrame(spin)})()}
+
+  /* CRM-Karten verschieben (Drag & Drop) */
+  var dragged=null;
+  document.querySelectorAll('.card').forEach(function(c){c.addEventListener('dragstart',function(){dragged=c;c.style.opacity=.5});c.addEventListener('dragend',function(){c.style.opacity=1;count()})});
+  document.querySelectorAll('.col').forEach(function(col){col.addEventListener('dragover',function(e){e.preventDefault()});col.addEventListener('drop',function(e){e.preventDefault();if(dragged)col.appendChild(dragged)})});
+  function count(){document.querySelectorAll('.col').forEach(function(col){col.querySelector('h4 i').textContent=col.querySelectorAll('.card').length})}
+
+  /* Demo-Check */
+  var CHECKS=[
+    {a:0,t:'Klare Botschaft oben',w:3,e:1,fix:'Oben in einem Satz sagen: was, für wen, wo.',gain:'Mehr Besucher bleiben und lesen weiter.'},
+    {a:0,t:'Sichtbarer Button',w:3,e:1,fix:'Ein Hauptbutton „Termin anfragen“ im sichtbaren Bereich.',gain:'Mehr Anfragen aus denselben Besuchen.'},
+    {a:0,t:'Echte Bilder',w:2,e:2,fix:'Eigene Fotos statt Stockbilder.',gain:'Mehr Vertrauen beim ersten Blick.'},
+    {a:1,t:'Ladezeit Hauptinhalt',w:3,e:2,fix:'Bilder verkleinern (WebP) und das Startbild zuerst laden.',gain:'Weniger Absprünge, besser bei Google.'},
+    {a:1,t:'Layout-Springen',w:2,e:1,fix:'Bildern feste Maße geben.',gain:'Ruhige Seite, keine Fehlklicks.'},
+    {a:1,t:'Handy-Ansicht',w:3,e:2,fix:'Schrift größer, Buttons daumengroß.',gain:'Die meisten Besucher kommen vom Handy.'},
+    {a:2,t:'Title + Description',w:3,e:1,fix:'Pro Seite eigenen Titel mit Ort und Leistung.',gain:'Mehr Klicks aus der Google-Suche.'},
+    {a:2,t:'Überschriften-Struktur',w:2,e:1,fix:'Eine H1, darunter klare H2.',gain:'Google versteht die Seite besser.'},
+    {a:2,t:'Schema + Sitemap',w:2,e:1,fix:'Firmendaten als Schema.org und eine sitemap.xml.',gain:'Bessere Darstellung in den Suchergebnissen.'},
+    {a:3,t:'HTTPS aktiv',w:3,e:1,fix:'SSL-Zertifikat aktivieren und weiterleiten.',gain:'Keine Browser-Warnung mehr.'},
+    {a:3,t:'Impressum + Datenschutz',w:2,e:1,fix:'Beide Seiten im Fuß verlinken.',gain:'Rechtssicher und vertrauenswürdig.'},
+    {a:3,t:'Kontakt mit 1 Klick',w:3,e:1,fix:'Telefon als Klick-Link, kurzes Formular.',gain:'Anfragen ohne Umweg.'}
+  ];
+  var AREAS=['Erster Eindruck','Tempo & Handy','Google','Vertrauen'], COLORS=['#5b8cff','#2ec4b0','#9b7cf6','#e5579b'];
+  var ul=document.getElementById('checks');
+  CHECKS.forEach(function(c){var li=document.createElement('li');li.innerHTML='<b></b>';li.appendChild(document.createTextNode(c.t));ul.appendChild(li)});
+  function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+  function rnd(seed){return function(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
+  var f=document.getElementById('f'),go=document.getElementById('go'),err=document.getElementById('err');
+  f.addEventListener('submit',function(e){
+    e.preventDefault();err.textContent='';
+    var raw=document.getElementById('url').value.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
+    if(!/^[a-z0-9äöü-]+(\.[a-z0-9äöü-]+)+$/.test(raw)){err.textContent='Bitte eine Adresse wie www.deine-seite.de eingeben.';return}
+    if(!document.getElementById('ok').checked){err.textContent='Bitte die Einwilligung ankreuzen, sonst dürfen wir nicht prüfen.';return}
+    run(raw);
+  });
+  function run(host){
+    var r=rnd(hash(host)),lis=ul.children,res=document.getElementById('res');
+    document.getElementById('addr').textContent=host;
+    res.hidden=true;go.disabled=true;go.firstChild.textContent='Röntgen läuft … ';
+    [].forEach.call(lis,function(li){li.className=''});
+    var br=document.getElementById('br');br.classList.add('scanning');
+    var st=CHECKS.map(function(){var x=r();return x<.42?'ok':x<.72?'warn':'bad'});
+    var i=0,delay=reduce?0:220;
+    (function next(){
+      if(i<CHECKS.length){lis[i].className=st[i];i++;setTimeout(next,delay);return}
+      br.classList.remove('scanning');go.disabled=false;go.firstChild.textContent='Nochmal röntgen ';
+      show(st);
+    })();
+  }
+  function show(st){
+    var sc=document.getElementById('scores'),lv=document.getElementById('levers');
+    sc.innerHTML='';lv.innerHTML='';
+    AREAS.forEach(function(name,a){
+      var pts=0,max=0;CHECKS.forEach(function(c,i){if(c.a===a){max+=2;pts+=st[i]==='ok'?2:st[i]==='warn'?1:0}});
+      var p=Math.round(pts/max*100),d=document.createElement('div');d.className='score';
+      d.innerHTML='<small></small><b></b><div class="meter"><i></i></div>';
+      d.querySelector('small').textContent=name;d.querySelector('b').textContent=p+' %';
+      var m=d.querySelector('i');m.style.background=COLORS[a];sc.appendChild(d);
+      setTimeout(function(){m.style.width=p+'%'},30);
+    });
+    var ranked=CHECKS.map(function(c,i){var s=st[i]==='bad'?2:st[i]==='warn'?1:0;return{c:c,v:c.w*s/c.e,s:st[i]}}).filter(function(x){return x.v>0}).sort(function(a,b){return b.v-a.v}).slice(0,3);
+    if(!ranked.length){lv.innerHTML='<p class="hint">Keine großen Hebel gefunden. Diese Seite ist gut aufgestellt.</p>'}
+    ranked.forEach(function(x,k){
+      var d=document.createElement('div');d.className='lever';
+      d.innerHTML='<span class="n"></span><h4></h4><p></p><small></small>';
+      d.querySelector('.n').textContent=k+1;
+      d.querySelector('h4').textContent=x.c.t+(x.s==='bad'?' · fehlt':' · ausbaufähig');
+      d.querySelector('p').textContent=x.c.fix+' '+x.c.gain;
+      d.querySelector('small').textContent='Bereich: '+AREAS[x.c.a]+' · Aufwand: '+['','klein','mittel','groß'][x.c.e];
+      lv.appendChild(d);setTimeout(function(){d.classList.add('in')},120+k*160);
+    });
+    document.getElementById('res').hidden=false;
+  }
+  /* Beim Laden einmal mit Beispiel-Adresse zeigen */
+  run('www.beispiel-baeckerei.de');
+})();
+</script>
+</body>
+</html>
