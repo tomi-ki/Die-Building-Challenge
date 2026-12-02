@@ -1,0 +1,116 @@
+import { ABSENDER, type GespeicherteMail } from "../mail/mailer.js";
+import { datumZeit, Seite } from "./layout.js";
+
+const HINWEIS =
+  "Demo-Postfach: Hier steht jede Mail, die ImmoBoost verschickt hätte. Es verlässt keine Mail diesen Rechner. In einem echten Betrieb gäbe es diese Ansicht nicht.";
+
+export function PostfachListe(p: { mails: GespeicherteMail[] }) {
+  return (
+    <Seite titel="ImmoBoost: Demo-Postfach">
+      <main class="blatt">
+        <section class="held">
+          <p class="ueber">Demo</p>
+          <h1>Postfach</h1>
+          <p class="banner banner-leise" role="note">
+            {HINWEIS}
+          </p>
+        </section>
+        {p.mails.length === 0 ? (
+          <p class="karte">Noch keine Mail. Fordern Sie auf einer Ergebnisseite den Report an.</p>
+        ) : (
+          <ul class="postfach">
+            {p.mails.map((m) => (
+              <li>
+                <a href={`/postfach/${m.id}`}>
+                  <span class="p-betreff">{m.betreff}</span>
+                  <span class="p-zeile">
+                    An {m.empfaenger} · {datumZeit(m.erstelltAm)}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </main>
+    </Seite>
+  );
+}
+
+/** Macht aus Adressen des eigenen Servers anklickbare Links. Fremde Adressen bleiben Text. */
+function MailText(p: { text: string; basisUrl: string }) {
+  const teile = p.text.split(/(https?:\/\/[^\s]+)/);
+  return (
+    <div class="mailtext">
+      {teile.map((t) =>
+        t.startsWith(`${p.basisUrl}/`) ? <a href={t.slice(p.basisUrl.length)}>{t}</a> : t,
+      )}
+    </div>
+  );
+}
+
+export function PostfachMail(p: { mail: GespeicherteMail; basisUrl: string }) {
+  const m = p.mail;
+  return (
+    <Seite titel={`Demo-Postfach: ${m.betreff}`}>
+      <main class="blatt">
+        <p class="zurueck">
+          <a href="/postfach">Zurück zum Postfach</a>
+        </p>
+        <article class="karte mail">
+          <h1>{m.betreff}</h1>
+          <dl class="mailkopf">
+            <dt>Von</dt>
+            <dd>{ABSENDER}</dd>
+            <dt>An</dt>
+            <dd>{m.empfaenger}</dd>
+            <dt>Gesendet</dt>
+            <dd>{datumZeit(m.erstelltAm)}</dd>
+          </dl>
+          <MailText text={m.text} basisUrl={p.basisUrl} />
+        </article>
+        <p class="banner banner-leise" role="note">
+          {HINWEIS}
+        </p>
+      </main>
+    </Seite>
+  );
+}
+
+export function Abmelden(p: { id: string; signatur: string; token: string; erledigt: boolean }) {
+  return (
+    <Seite titel="ImmoBoost: Einwilligung widerrufen">
+      <main class="blatt">
+        <section class="karte">
+          {p.erledigt ? (
+            <>
+              <h1>Ihre Einwilligung ist widerrufen</h1>
+              <p>
+                Wir schicken Ihnen keine Mails mehr. Ihre E-Mail-Adresse und die an Sie gesendeten Mails haben wir
+                gelöscht. Ihr Report bleibt über seinen Link erreichbar.
+              </p>
+              <p>
+                <a class="knopf" href={`/v/${p.id}`}>
+                  Zum Ergebnis
+                </a>
+              </p>
+            </>
+          ) : (
+            <>
+              <h1>Einwilligung widerrufen</h1>
+              <p>
+                Mit dem Knopf widerrufen Sie Ihre Einwilligung für Mails von ImmoBoost. Wir löschen dann Ihre
+                E-Mail-Adresse und die an Sie gesendeten Mails.
+              </p>
+              <form method="post" action={`/abmelden/${p.id}/${p.signatur}`}>
+                <input type="hidden" name="_t" value={p.token} />
+                <button type="submit" class="haupt">
+                  Einwilligung widerrufen
+                </button>
+              </form>
+            </>
+          )}
+        </section>
+      </main>
+    </Seite>
+  );
+}

@@ -1,0 +1,148 @@
+import type { VorgangAnsicht } from "../vorgang/dienst.js";
+import { euro, Seite } from "./layout.js";
+
+export interface MusterAbschnitt {
+  titel: string;
+  text?: string[];
+  liste?: string[];
+  tabelle?: [string, string][];
+  bild?: { datei: string; unter: string };
+}
+
+/** Inhalt des festen Musterexposés aus demo/musterexpose.json. */
+export interface MusterExposeInhalt {
+  titel: string;
+  unterzeile: string;
+  preis: string;
+  titelbild: string;
+  leiste: [string, string][];
+  abschnitte: MusterAbschnitt[];
+  bilder: { datei: string; unter: string }[];
+}
+
+/** Alle Bilddateien, die das Muster zeigt. Nur diese liefert der Server aus. */
+export function musterBilder(m: MusterExposeInhalt): string[] {
+  const aus = m.abschnitte.flatMap((a) => (a.bild ? [a.bild.datei] : []));
+  return [m.titelbild, ...aus, ...m.bilder.map((b) => b.datei)];
+}
+
+function Bild(p: { datei: string; unter: string }) {
+  return (
+    <figure class="ex-bild">
+      <img src={`/muster/bild/${p.datei}`} alt={p.unter} loading="lazy" width="640" height="480" />
+      <figcaption>{p.unter}</figcaption>
+    </figure>
+  );
+}
+
+export function MusterExpose(p: {
+  v: VorgangAnsicht;
+  m: MusterExposeInhalt;
+  frei: boolean;
+  preisEur: number;
+  token: string;
+  zurueck: string;
+}) {
+  const { m } = p;
+  return (
+    <Seite titel="ImmoBoost: Musterexposé">
+      <main class="blatt">
+        <section class="held">
+          <p class="ueber">Muster</p>
+          <h1>So könnte Ihr Exposé aussehen</h1>
+          <p class="banner banner-leise" role="note">
+            Festes Muster: Dieses Haus gibt es nicht. Alle Angaben sind erfunden, die Bilder sind Platzhalter.
+          </p>
+        </section>
+
+        <article class="karte expose">
+          <header class="ex-kopf">
+            <img src={`/muster/bild/${m.titelbild}`} alt="Titelbild des Musterexposés" width="640" height="480" />
+            <div>
+              <p class="ueber">Exposé</p>
+              <h2 class="ohne-abstand">{m.titel}</h2>
+              <p>{m.unterzeile}</p>
+              <p class="ex-preis">{m.preis}</p>
+            </div>
+          </header>
+          <dl class="ex-leiste">
+            {m.leiste.map(([name, wert]) => (
+              <div>
+                <dt>{name}</dt>
+                <dd>{wert}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {p.frei ? (
+            <>
+              {m.abschnitte.map((a) => (
+                <section class="ex-abschnitt">
+                  <h3>{a.titel}</h3>
+                  {a.text?.map((t) => <p>{t}</p>)}
+                  {a.liste && (
+                    <ul>
+                      {a.liste.map((x) => (
+                        <li>{x}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {a.tabelle && (
+                    <table class="tabelle">
+                      <tbody>
+                        {a.tabelle.map(([name, wert]) => (
+                          <tr>
+                            <th scope="row">{name}</th>
+                            <td>{wert}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                  {a.bild && <Bild datei={a.bild.datei} unter={a.bild.unter} />}
+                </section>
+              ))}
+              <section class="ex-abschnitt">
+                <h3>Bilder</h3>
+                <div class="ex-bilder">
+                  {m.bilder.map((b) => (
+                    <Bild datei={b.datei} unter={b.unter} />
+                  ))}
+                </div>
+              </section>
+            </>
+          ) : (
+            <form class="ex-sperre" method="post" action={`/v/${p.v.id}/expose-kaufen`}>
+              <input type="hidden" name="_t" value={p.token} />
+              <p>
+                Das ganze Muster zeigt Raumaufteilung, Modernisierungen, Energieausweis, Lage, Unterlagen und
+                Besichtigung.
+              </p>
+              <button type="submit" class="haupt">
+                Musterexposé für {euro(p.preisEur)} freischalten
+              </button>
+              <p class="hilfe mitte">Demo: Der Knopf simuliert die Zahlung. Es wird kein Geld abgebucht.</p>
+            </form>
+          )}
+        </article>
+
+        <section class="karte angebot">
+          <p class="ueber">Der nächste Schritt</p>
+          <h2>Ihr eigenes Hausdossier</h2>
+          <p>
+            Für Ihr Haus entsteht so ein Dokument mit dem Hausdossier: unser ganzer Befund, eine Marktwertschätzung und
+            alle Annahmen offen ausgewiesen. Ein Mensch prüft es, bevor es zu Ihnen geht.
+          </p>
+          <button type="button" class="haupt" disabled>
+            Hausdossier für {euro(300)}
+          </button>
+          <p class="hilfe mitte">Dieser Schritt folgt im nächsten Bauabschnitt.</p>
+        </section>
+
+        <p class="mitte">
+          <a href={p.zurueck}>Zurück</a>
+        </p>
+      </main>
+    </Seite>
+  );
+}

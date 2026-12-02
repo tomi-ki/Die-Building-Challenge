@@ -1,0 +1,71 @@
+{
+  "hinweis": "Festes Muster für die Stufe Musterexposé. Alle Angaben sind erfunden, die Bilder sind Platzhalter.",
+  "titel": "Familienhaus mit Garten am Stadtrand",
+  "unterzeile": "Einfamilienhaus in Musterstadt, freistehend, sofort frei",
+  "preis": "Kaufpreis 498.000 €",
+  "titelbild": "01-aussen-strasse.jpg",
+  "leiste": [
+    ["Wohnfläche", "145 m²"],
+    ["Grundstück", "610 m²"],
+    ["Zimmer", "6"],
+    ["Baujahr", "1984"]
+  ],
+  "abschnitte": [
+    {
+      "titel": "Das Haus",
+      "text": [
+        "Ein freistehendes Einfamilienhaus für eine Familie mit zwei bis drei Kindern. Im Erdgeschoss liegen Wohnen, Essen und Küche auf einer Ebene, mit direktem Zugang zur Terrasse und zum Garten.",
+        "Das Haus wurde von den Eigentümern selbst bewohnt und laufend instand gehalten. Jede größere Erneuerung ist mit Jahr und Rechnung belegt."
+      ]
+    },
+    {
+      "titel": "Raumaufteilung",
+      "liste": [
+        "Erdgeschoss: Wohnzimmer mit Essbereich, Küche, Gäste-WC, Arbeitszimmer, Diele",
+        "Obergeschoss: Schlafzimmer, drei Kinderzimmer, Bad mit Wanne und Dusche",
+        "Keller: Heizungsraum, Waschküche, zwei Lagerräume",
+        "Außen: Terrasse nach Südwesten, Garten, Garage, ein Stellplatz"
+      ],
+      "bild": { "datei": "02-aussen-garten.jpg", "unter": "Platz für den Grundriss beider Etagen" }
+    },
+    {
+      "titel": "Modernisierungen",
+      "liste": [
+        "2019: Gas-Brennwertheizung",
+        "2016: Fenster mit Dreifachverglasung",
+        "2012: Bad im Obergeschoss",
+        "2008: Dach neu eingedeckt und gedämmt"
+      ]
+    },
+    {
+      "titel": "Energieausweis",
+      "tabelle": [
+        ["Art des Ausweises", "Verbrauchsausweis"],
+        ["Endenergieverbrauch", "112 kWh je m² und Jahr"],
+        ["Energieträger", "Erdgas"],
+        ["Baujahr laut Ausweis", "1984"],
+        ["Energieeffizienzklasse", "D"]
+      ]
+    },
+    {
+      "titel": "Lage",
+      "text": [
+        "Ruhige Anliegerstraße am Stadtrand. Grundschule, Kindergarten und Supermarkt sind zu Fuß erreichbar, die Bushaltestelle liegt an der nächsten Ecke."
+      ]
+    },
+    {
+      "titel": "Unterlagen auf Anfrage",
+      "liste": ["Grundriss beider Etagen", "Energieausweis", "Flurkarte", "Wohnflächenberechnung", "Grundbuchauszug"]
+    },
+    {
+      "titel": "Besichtigung",
+      "text": ["Feste Termine jeden Samstag von 10 bis 12 Uhr und nach Absprache. Bitte melden Sie sich mit Ihrem Wunschtermin."]
+    }
+  ],
+  "bilder": [
+    { "datei": "02-aussen-garten.jpg", "unter": "Gartenseite" },
+    { "datei": "04-terrasse.jpg", "unter": "Terrasse" },
+    { "datei": "06-bad.jpg", "unter": "Bad" },
+    { "datei": "07-schlafzimmer.jpg", "unter": "Schlafzimmer" }
+  ]
+}

@@ -1,0 +1,83 @@
+import { appendFileSync, existsSync, mkdirSync } from "node:fs";
+import path from "node:path";
+import { serve } from "@hono/node-server";
+import { erstelleAbrufer } from "./anzeige/abruf.js";
+import { erstelleApp } from "./app.js";
+import { ladeKonfig, WURZEL } from "./config.js";
+import { holeGeheimnis, oeffneDb, saeeDemoDaten } from "./db.js";
+import { erstelleAttrappe, erstelleSchreibAttrappe } from "./ki/attrappe.js";
+import { erstelleClaudePruefer, erstelleClaudeSchreiber } from "./ki/claude.js";
+import { erstellePostfachMailer } from "./mail/mailer.js";
+import { erstellePlaywrightPdf } from "./pdf/erzeuger.js";
+import { Mengenbegrenzer } from "./sitzung.js";
+import type { Protokoll } from "./vorgang/dienst.js";
+import { loescheUnbestaetigte } from "./vorgang/loeschen.js";
+
+const envDatei = path.join(WURZEL, ".env");
+if (existsSync(envDatei)) process.loadEnvFile(envDatei);
+
+const konfig = ladeKonfig();
+mkdirSync(path.join(konfig.datenOrdner, "log"), { recursive: true });
+const logDatei = path.join(konfig.datenOrdner, "log", "immoboost.log");
+
+const log: Protokoll = (ereignis, daten = {}) => {
+  const zeile = JSON.stringify({ zeit: new Date().toISOString(), ereignis, ...daten });
+  console.log(zeile);
+  appendFileSync(logDatei, zeile + "\n");
+};
+
+const db = oeffneDb(path.join(konfig.datenOrdner, "immoboost.sqlite"));
+saeeDemoDaten(db);
+
+const demo = (datei: string): string => path.join(konfig.demoOrdner, datei);
+const pruefer = konfig.apiSchluesselDa
+  ? erstelleClaudePruefer(konfig.modell)
+  : erstelleAttrappe({ check: demo("attrappe-bewertung.json"), nachher: demo("attrappe-nachher.json") });
+const schreiber = konfig.apiSchluesselDa
+  ? erstelleClaudeSchreiber(konfig.modell)
+  : erstelleSchreibAttrappe(demo("attrappe-anzeige.json"));
+const pdf = erstellePlaywrightPdf();
+
+const app = erstelleApp({
+  db,
+  konfig,
+  pruefer,
+  schreiber,
+  mailer: erstellePostfachMailer(db),
+  pdf,
+  log,
+  geheimnis: holeGeheimnis(db),
+  begrenzer: new Mengenbegrenzer(konfig.checksProStunde, 60 * 60 * 1000),
+  abrufer: erstelleAbrufer(),
+  abrufBegrenzer: new Mengenbegrenzer(konfig.abrufeProStunde, 60 * 60 * 1000),
+});
+
+// Vorgänge ohne bestätigte E-Mail leben höchstens 24 Stunden: beim Start und danach stündlich aufräumen.
+const raeumeAuf = (): void => {
+  try {
+    const anzahl = loescheUnbestaetigte(db, konfig.datenOrdner);
+    if (anzahl > 0) log("geloescht", { unbestaetigte_vorgaenge: anzahl });
+  } catch (fehler) {
+    log("loesch_fehler", { fehler: String(fehler) });
+  }
+};
+raeumeAuf();
+setInterval(raeumeAuf, 60 * 60 * 1000).unref();
+
+const server = serve({ fetch: app.fetch, hostname: konfig.host, port: konfig.port }, (info) => {
+  log("start", { adresse: `http://${konfig.host}:${info.port}`, ki: pruefer.name, modell: konfig.modell });
+  if (pruefer.name === "attrappe") {
+    console.log("Hinweis: Kein ANTHROPIC_API_KEY gesetzt. Die Demo arbeitet nur mit der Beispiel-Anzeige und festen Antworten.");
+  }
+  console.log(`ImmoBoost läuft: http://${konfig.host}:${info.port}`);
+});
+
+// Beim Beenden den Browser der PDF-Erzeugung schließen, sonst bleibt er als Prozess zurück.
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.once(signal, () => {
+    void pdf.schliesse().finally(() => {
+      server.close();
+      process.exit(0);
+    });
+  });
+}

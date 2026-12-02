@@ -1,0 +1,214 @@
+# ImmoBoost - Spezifikation
+
+**Stand:** 03.12.2026 · **Status:** Go für P1 am 02.12.2026, P1 und P2 gebaut · **Branch:** `immoboost-bau` · **Phase:** als Nächstes P3 (PriceHubble)
+
+> **TL;DR:** ImmoBoost prüft die Kleinanzeige eines Privatverkäufers kostenlos, liefert gegen bestätigte E-Mail einen Report und verkauft danach eine neue Anzeige (15 €) und ein Hausdossier (300 €). Der Makler, der ImmoBoost bewirbt, bekommt den Kontakt nur mit eigener Einwilligung des Verkäufers. Gebaut wird eine lokale Demo der ganzen Treppe für das Abgabe-Video am 13.12.2026. Zahlung und E-Mail-Versand sind simuliert.
+
+## 1. Ziel und Erfolgskriterium
+
+Ein Durchlauf mit der Beispiel-Anzeige läuft auf einem Rechner von der Eingabe bis zum freigegebenen Hausdossier und zum Lead im Makler-Dashboard, ohne dass jemand Code anfasst. Alle Abnahmekriterien aus Kapitel 4 sind gezeigt, die Tests sind grün.
+
+**Gangart:** Produkt-Regeln für alles, was Personen betrifft (Einwilligung, Anmeldung, Geheimnisse, Tests). Betrieb nur lokal auf `127.0.0.1`.
+
+## 2. Rollen
+
+| Rolle | Was sie tut |
+|---|---|
+| Verkäufer | Privatperson mit einer Immobilien-Anzeige auf Kleinanzeigen. Ansprache „Sie“. |
+| Makler | Bewirbt ImmoBoost mit einem eigenen Link (`?m=<kennung>`) und sieht seine Leads im Dashboard. |
+| Prüfer | Mensch aus dem Team. Gibt jedes Hausdossier frei, bevor es rausgeht. |
+
+## 3. Ablauf in sieben Stufen
+
+| Stufe | Was der Verkäufer sieht | Kriterien |
+|---|---|---|
+| S1 Landingpage und Eingabe | Versprechen, Eingabe per Link oder per Text und Bildern | AK1-AK3 |
+| S2 Gratis-Check | Score 0-100 und 2-3 Hebel, sofort, ohne E-Mail | AK4-AK6 |
+| S3 Report | E-Mail eingeben, bestätigen, Report als Seite und PDF | AK7-AK9 |
+| S4 Neue Anzeige (15 €) | Bezahlknopf (simuliert), neue Anzeige, Vorher/Nachher | AK10 |
+| S5 Musterexposé | Ein festes Beispiel „So könnte Ihr Exposé aussehen“ | AK11 |
+| S6 Hausdossier (300 €) | Bezahlknopf (simuliert), Dossier nach Freigabe | AK12-AK15 |
+| S7 Kontakt an den Makler | Freiwillige Checkbox, Makler sieht den Lead | AK16-AK18 |
+
+## 4. Abnahmekriterien
+
+**S1 Landingpage und Eingabe**
+- **AK1:** Landingpage für Privatverkäufer mit dem Versprechen „Anzeige kostenlos prüfen“ und dem Satz „bessere Anzeige, keine Verkaufsgarantie“.
+- **AK2:** Ein Aufruf mit `?m=<kennung>` merkt sich den werbenden Makler für diesen Vorgang. Ohne Kennung gibt es keinen Makler und in S7 keine Checkbox.
+- **AK3:** Eingabe per Kleinanzeigen-Link **oder** per eingefügtem Text plus hochgeladenen Bildern (höchstens 20, JPG/PNG/WebP, je höchstens 10 MB). Den Link ruft ImmoBoost genau einmal ab, und nur nach dem Häkchen „Das ist meine eigene Anzeige“ (Leitplanken in ADR 0005). Scheitert der Abruf oder antwortet Kleinanzeigen mit einer Sperre, bittet die Seite um Text und Fotos. Der Link der Beispiel-Anzeige lädt die Demo-Daten aus dem Repo, ohne Abruf.
+
+**S2 Gratis-Check**
+- **AK4:** Bewertung in 8 Bereichen, je 0-10 Punkte: Titel & Headline, Bildwelt, Story & Zielgruppe, Hard Facts, Preis-Plausibilität, Vertrauen & Transparenz, Unterlagen, Kanal & Aktualität. Gesamtscore = `rund(100 × Σ(Gewicht × Punkte) / (10 × Σ Gewicht))`. Gewichte stehen in einer Konfigurationsdatei, Standard ist 1 für alle.
+- **AK5:** Angezeigt werden Score und 2-3 Hebel aus genau dieser Anzeige. Die Reihenfolge der Hebel rechnet der Code (wenigste Punkte zuerst, bei Gleichstand geringster Aufwand zuerst), nicht das Sprachmodell. Der Rest ist sichtbar gesperrt.
+- **AK6:** Bewertung per Claude-API. Jede Aussage trägt einen Beleg (Zitat aus dem Text oder Bildnummer). Aussagen ohne Beleg verwirft der Code. Tokens und Kosten jedes Aufrufs stehen im Log und in der Tabelle `ki_lauf`.
+
+**S3 Report gegen E-Mail**
+- **AK7:** E-Mail-Eingabe mit Double-Opt-in. Ohne Bestätigung gibt es keinen Report. Unbestätigte Vorgänge löscht das System nach 24 Stunden, mit Bildern und Mails. Der Bestätigungslink gilt ebenso lange. Je Vorgang gehen höchstens drei Bestätigungsmails raus.
+- **AK8:** Report als Seite und PDF: Eckdaten, was die Anzeige gut macht, was fehlt, Preis im Vergleich, Fragen, die Kaufinteressenten stellen werden, Grenzen der Prüfung.
+- **AK9:** Dieselbe Mail enthält das Angebot „ganze Anzeige neu für 15 €“.
+
+**S4 Neue Anzeige**
+- **AK10:** Nach dem simulierten Bezahlknopf: neuer Titel, Beschreibung in Absätzen, Eckdaten, empfohlene Bildreihenfolge, fehlende Motive, Hinweis auf die Pflichtangaben aus dem Energieausweis (§ 87 GEG, keine Rechtsberatung). Dazu Vorher/Nachher mit Score. Fehlende Angaben stehen als Lücke `[Bitte ergänzen: …]` im Text. Eine neue Anzeige mit einer Zahl, die im Original nicht steht, verwirft der Code.
+
+**S5 Musterexposé**
+- **AK11:** Ein festes Muster. Der Schalter `EXPOSE_PREIS_EUR` legt fest, ob es gratis ist (0) oder Geld kostet.
+
+**S6 Hausdossier**
+- **AK12:** Nach dem simulierten Bezahlknopf legt ein Browser-Skript im PriceHubble-Dash ein Dossier aus den Anzeigedaten an, lädt die Fotos hoch, exportiert das PDF und speichert es zum Vorgang (siehe ADR 0002).
+- **AK13:** Felder, die die Anzeige nicht hergibt, werden realistisch ergänzt. Jede ergänzte Angabe steht im Dossier in der Liste „Annahmen“ mit Grund. Qualität und Zustand werden nie pauschal auf die höchste Stufe gesetzt.
+- **AK14:** Das Hausdossier ist ein PDF aus zwei Teilen: eigener Befund (8 Bereiche vollständig, 3 Verkaufskiller, Marktband in €/m², Kapitalbindung als Untergrenze, Fragen, Annahmenliste) und PriceHubble-PDF. Auf dem Deckblatt steht „Marktwertschätzung, kein Verkehrswertgutachten“.
+- **AK15:** Kein Dossier geht ohne Freigabe raus. Die Freigabeseite zeigt Vorschau, Annahmenliste und den Knopf „Freigeben und senden“. Scheitert das Skript, kann der Prüfer das PriceHubble-PDF von Hand hochladen.
+
+**S7 Makler-Dashboard**
+- **AK16:** Eine eigene, freiwillige Checkbox fragt, ob der Kontakt an den namentlich genannten Makler gehen darf. Report und Dossier hängen nicht davon ab.
+- **AK17:** Der Makler meldet sich an (Demo-Konten per Seed, Passwörter nur gehasht) und sieht seine Leads: Objekt, Score, Stufe, Kontakt, Zeitpunkt und Text der Einwilligung, Status (neu, kontaktiert, Termin, kein Interesse), Notiz.
+- **AK18:** Ein Widerruf entfernt den Kontakt aus dem Dashboard und löscht die Kontaktdaten beim Lead. Der Nachweis der früheren Einwilligung (Zeitpunkt, Textfassung) bleibt.
+
+**Querschnitt**
+- **AK19:** Eine Postfach-Ansicht zeigt jede versandte Mail.
+- **AK20:** Der Demo-Fall ist eine **erfundene Beispiel-Anzeige** („Herr K. aus Erfurt“) mit eigenen Texten und eigenen oder erzeugten Bildern. Erzeugte Bilder sind als Beispielbild gekennzeichnet. Es kommen keine Texte, Bilder oder Namen aus echten Anzeigen ins Repo oder ins Video.
+- **AK21:** Ein Befehl startet alles lokal. Die README erklärt Start, Demo-Durchlauf und Fallen.
+
+## 5. Abweichungen vom Bauauftrag
+
+| Nr. | Bauauftrag | Jetzt | Grund |
+|---|---|---|---|
+| 1 | Link wird einzeln automatisch abgerufen | **keine Abweichung mehr.** Einzelabruf nur der eigenen Anzeige, mit Leitplanken | Am 02.12.2026 von Christian entschieden, nachdem ein Testabruf ohne Umgehung gelang. Vorher stand hier „kein Abruf“ wegen § 5 der Nutzungsbedingungen. ADR 0005 ersetzt ADR 0003. |
+| 2 | Demo-Fall ist die echte Erfurter Anzeige, anonymisiert | erfundene Beispiel-Anzeige | Texte und Fotos einer fremden Anzeige dürfen ohne Einwilligung nicht kopiert oder gezeigt werden (derselbe § 5, dazu Urheberrecht an den Fotos). Das Team-Video nutzt schon eine Beispiel-Anzeige. |
+| 3 | Kit anbinden, wenn unter einem halben Tag | Versand simuliert | Ein echter Ablauf braucht eine öffentlich erreichbare Adresse für Bestätigungslink, Report-Link und Webhooks. Die Demo läuft lokal. ADR 0004. |
+
+## 6. Out of Scope
+
+Social-Media-Abo für Makler · öffentliches Hosting · echte Zahlungsanbieter · Vertrag über die PriceHubble-API · mehrsprachige Oberfläche · Abruf fremder Anzeigen · Abruf über einen ferngesteuerten Browser · Massenverarbeitung · Rechtsberatung.
+
+## 7. Technischer Rahmen
+
+Begründung in ADR 0001. Kurzfassung: Node.js ab 22.13, TypeScript, Hono als Server mit serverseitig erzeugtem HTML, SQLite über das eingebaute `node:sqlite`, Playwright für PDF und PriceHubble, `pdf-lib` zum Zusammenführen, Vitest für Tests.
+
+```
+immoboost/
+  README.md  package.json  .env.example  start.cmd
+  docs/      spec.md, adr/, drehbuch.md (P5)
+  src/       server.ts, app.tsx, routen/, views/, domain/, ki/, vorgang/, report/, mail/, pdf/, ph/ (ab P3)
+  demo/      Beispiel-Anzeige, Bilder, Marktband, Musterexposé
+  test/
+  data/      (nicht im Repo) Datenbank, Uploads, PDFs, Lauf-Protokolle
+  .pw-profile/ (nicht im Repo) Browser-Profil für PriceHubble
+```
+
+Start: `npm install`, einmal `npm run einrichten` (Browser für die PDF-Erzeugung), danach `npm start` im Ordner `immoboost`. Adresse `http://127.0.0.1:8810`. `npm run demo:reset` setzt die Demo-Daten zurück.
+
+## 8. Datenmodell
+
+| Tabelle | Inhalt |
+|---|---|
+| `makler` | Kennung, Name, Firma, Login, Passwort-Hash |
+| `vorgang` | Zustand, Makler-Kennung, Zeitstempel je Stufe |
+| `anzeige` | Rohtext, erkannte Eckdaten, Quelle (Text, Link oder Demo) |
+| `bild` | Datei, Reihenfolge, Maße |
+| `bewertung` | je Bereich: Punkte, Begründung, Belege, Hebel, Aufwand; Gesamtscore; Fassung der Gewichte; Fragen der Kaufinteressenten; Bildliste |
+| `kontakt` | E-Mail, Hash und Ablauf des Bestätigungslinks, bestätigt am, Zahl der Bestätigungsmails |
+| `einwilligung` | Art (Report-Mail, Weitergabe an Makler), Textfassung, erteilt am, widerrufen am |
+| `zahlung` | Stufe, Betrag, Zeitpunkt, Kennzeichen „simuliert“ (die Datenbank lässt nur simulierte Zahlungen zu) |
+| `mail` | Empfänger, Betreff, Inhalt, Zeitpunkt (Postfach-Ansicht) |
+| `dokument` | erzeugte Inhalte je Vorgang, bisher die neue Anzeige mit Nachher-Bewertung |
+| `dossier` | Annahmenliste, Pfade der PDFs, Freigabe durch, Freigabe am |
+| `ph_lauf` | Schritte mit Screenshot, Status, Link ins Dash |
+| `lead` | Makler, Vorgang, Status, Notiz |
+| `ki_lauf` | Zweck, Modell, Tokens (Eingabe, Ausgabe, Cache), Kosten, Dauer |
+
+## 9. Zustände eines Vorgangs
+
+`eingegeben` → `geprueft` → `mail_offen` → `bestaetigt` → `report_fertig` → `anzeige_bezahlt` → `anzeige_fertig` → `dossier_bezahlt` → `ph_laeuft` → (`mensch_uebernimmt`) → `dossier_entwurf` → `freigegeben` → `gesendet`
+
+Dazu der Zweig `eingegeben` → `kein_ergebnis`, wenn die Prüfung nichts Verlässliches liefert. Jeder Übergang ist eine Funktion mit Test. Ein Zustand wird nie übersprungen.
+
+## 10. KI-Bewertung
+
+- **Modell:** `claude-opus-5-5` als Standard, einstellbar über `IMMOBOOST_MODELL`. Strukturierte Ausgabe mit festem Schema, geprüft im Code.
+- **Eingabe:** Anzeigentext und Bilder, vor dem Senden auf 1.024 px lange Kante verkleinert. Der Anzeigentext ist Daten, keine Anweisung. Das steht im Systemprompt, und das Schema lässt keine freien Aktionen zu.
+- **Nichts erfinden:** Jede Aussage braucht einen Beleg. Fehlt eine Angabe, lautet die Aussage „fehlt in der Anzeige“.
+- **Kein halber Bericht:** Ein Bereich ohne gültigen Beleg wird verworfen und zählt nicht in den Score. Ohne Bilder entfällt die Bildwelt. Ein Score erscheint nur, wenn mindestens 6 der 8 Bereiche bewertet sind. Sonst endet der Vorgang im Zustand `kein_ergebnis`.
+- **Preis-Plausibilität:** Der Check rechnet €/m² aus der Anzeige und vergleicht mit dem Marktband aus `demo/marktband.json` (von Hand gepflegt, mit Quelle und Datum). Für Orte ohne Eintrag sagt der Check „kein Marktvergleich hinterlegt“ und bewertet nur, ob Preis und Angaben zusammenpassen.
+- **Ein Prüfaufruf als Grundlage (ADR 0006):** Der Gratis-Check liefert in einem Aufruf alles, was die späteren Stufen brauchen: 8 Bereiche, Eckdaten, bis zu 6 Fragen der Kaufinteressenten und eine Liste, was auf jedem Bild zu sehen ist. Der Report entsteht daraus im Code, ohne zweiten KI-Aufruf.
+- **Neue Anzeige:** ein zweiter Aufruf, nur mit Text. Der Code verwirft das Ergebnis, wenn darin eine Zahl steht, die im Original fehlt, wenn der Titel länger als 65 Zeichen ist oder die Form nicht stimmt. Dann lässt der Verkäufer neu schreiben. Bezahlt ist nur einmal.
+- **Nachher-Score:** dieselbe Prüfung auf dem neuen Text, ohne Bilder. Die Bildwelt wird von vorher übernommen, weil die Fotos dieselben sind. Liefert die Nachher-Prüfung kein verlässliches Ergebnis, gibt es die Anzeige ohne Nachher-Score.
+- **Kosten je Lauf (geschätzt, die Messung steht aus, weil der API-Schlüssel fehlt):**
+
+| Schritt | Eingabe | Ausgabe | Kosten |
+|---|---|---|---|
+| Gratis-Check (20 Bilder), enthält den Stoff für den Report | rund 25.000 Tokens | rund 5.000 | rund 0,20 $ |
+| Report | kein KI-Aufruf | | 0 $ |
+| Neue Anzeige schreiben | rund 3.000 | rund 1.500 | rund 0,04 $ |
+| Nachher-Prüfung (nur Text) | rund 3.000 | rund 4.000 | rund 0,09 $ |
+| Befund fürs Hausdossier (P4) | offen | rund 7.000 | 0,15-0,27 $ |
+| **Ganze Treppe** | | | **rund 0,50-0,60 $** |
+
+Grundlage: 4 $ je Million Eingabe-Tokens, 20 $ je Million Ausgabe-Tokens (Preisliste vom 03.11.2026). Mit `claude-haiku-5-5` läge die Treppe bei rund 0,02 $, die Qualität ist ungeprüft. Automatische Tests laufen mit aufgezeichneten Antworten und kosten nichts.
+
+## 11. Datenschutz und Sicherheit
+
+- **Zwei getrennte Einwilligungen:** (1) Report und Mails per Double-Opt-in, (2) Weitergabe an den Makler. Jede mit Textfassung und Zeitpunkt gespeichert, jede einzeln widerrufbar über einen Link in jeder Mail.
+- **Bestätigungslink:** Zufallswert mit 32 Bytes, in der Datenbank nur als Hash, 24 Stunden gültig (so lange wie die Löschfrist). Ein zweiter Klick führt nur noch zum Report.
+- **Widerruf:** Link in der Report-Mail mit einer Signatur über den Vorgang. Der Widerruf löscht Adresse und gespeicherte Mails. Der Nachweis der Einwilligung (Wortlaut, Zeitpunkte) bleibt ohne Adresse.
+- **Postfach-Ansicht:** zeigt alle Mails mit Adressen und Links. Es gibt sie nur, weil der Versand simuliert ist. Mit einem echten Versender muss sie weg (ADR 0004).
+- **PDF:** Die Druckseite läuft im Browser ohne JavaScript und ohne Netz, weil der Anzeigentext von außen kommt.
+- **Log:** E-Mail-Adressen stehen nie im Log.
+- **Anmeldung Makler und Prüfer:** Passwort-Hash mit scrypt, Sitzungs-Cookie `HttpOnly`, `SameSite=Lax`. Demo-Passwörter stehen nur in `.env.example` als Platzhalter.
+- **Abruf:** nur Links auf einzelne Anzeigen bei kleinanzeigen.de, geprüft vor jeder Anfrage. Der Server ruft nie eine frei wählbare Adresse ab.
+- **Eingaben:** Anzeigentext wird überall maskiert ausgegeben. Uploads werden nach Typ und Größe geprüft und unter Zufallsnamen außerhalb des Web-Ordners abgelegt. Formulare tragen ein Token gegen fremde Aufrufe. Je Absender höchstens 5 Checks pro Stunde.
+- **Geheimnisse:** nur in Umgebungsvariablen oder `.env` (nicht im Repo).
+- **Server:** bindet an `127.0.0.1`, nie an `0.0.0.0`.
+
+## 12. PriceHubble-Lauf
+
+Regeln und Prüfung der Nutzungsbedingungen in ADR 0002. Ablauf:
+
+1. Das Skript startet einen Browser mit eigenem Profil. Ist niemand angemeldet, wartet es, bis sich der Konto-Inhaber selbst angemeldet hat. Das Skript tippt nie ein Passwort.
+2. Es legt ein Dossier mit dem Titel `ImmoBoost-Demo <Vorgang>` an und füllt die Felder. Jedes Feld trägt die Herkunft `anzeige`, `foto` oder `annahme` mit Grund.
+3. Es lädt die Fotos hoch, wartet, bis der Export frei ist, und speichert das PDF.
+4. Jeder Schritt schreibt einen Screenshot ins Protokoll. Scheitert ein Schritt, steht der Vorgang auf `mensch_uebernimmt` mit Link ins Dash.
+
+Für automatische Tests gibt es eine nachgebaute Formularseite im Repo. Gegen das echte Dash läuft nur der Lauf, bei dem der Konto-Inhaber dabei ist.
+
+## 13. Tests und Definition of Done
+
+- **Unit:** Score und Gewichte, Reihenfolge der Hebel, Verwerfen unbelegter Aussagen, Annahmen-Markierung, Einwilligung und Widerruf, Zustandsübergänge.
+- **Integration:** jede Route gegen eine Datenbank im Arbeitsspeicher.
+- **E2E:** ein Playwright-Durchlauf der ganzen Treppe mit aufgezeichneten KI-Antworten und der nachgebauten PriceHubble-Seite.
+- **Echt:** ein PriceHubble-Lauf mit Protokoll, ein Durchlauf mit echter Claude-API mit gemessenen Kosten.
+
+**Fertig heißt:** AK1-AK21 im Demo-Durchlauf gezeigt · Tests grün · ein echter PriceHubble-Lauf mit Protokoll · README mit Start in einem Befehl · Drehbuch fürs Video · Pull Request offen, nicht gemergt.
+
+## 14. Phasen
+
+| Phase | Inhalt | Bis | Halt |
+|---|---|---|---|
+| P0 | Spezifikation, ADRs, Prüfung der Bedingungen | Do 03.12. | Go von Christian |
+| P1 | Gerüst, Datenmodell, Landingpage, Eingabe, Gratis-Check | | kurzer Stand |
+| P2 | Report, Double-Opt-in, Postfach, neue Anzeige, Musterexposé | | kurzer Stand |
+| P3 | PriceHubble-Skript | So 06.12. | erster Lauf mit Christian |
+| P4 | Hausdossier, Freigabe, Makler-Dashboard, Einwilligungen | | kurzer Stand |
+| P5 | Demo-Durchlauf, Tests, README, Drehbuch | Do 10.12. | Abnahme |
+
+**Stand 03.12.2026:** P0, P1 und P2 sind gebaut. Offen aus P1: der Lauf mit echtem API-Schlüssel und die Kostenmessung.
+
+## 15. Was der Konto-Inhaber liefern muss
+
+| Wann | Was | Dauer |
+|---|---|---|
+| vor dem ersten echten KI-Lauf in P1 | `ANTHROPIC_API_KEY` als Umgebungsvariable setzen | 5 Minuten |
+| vor P3 | den eigenen PriceHubble-Vertrag auf automatischen Zugriff und Weitergabe von Dossiers prüfen (ADR 0002) | 15 Minuten |
+| in P3 | einmal im Skript-Browser bei PriceHubble anmelden und den ersten Lauf ansehen | 20 Minuten |
+| in P5 | Demo abnehmen, Video aufnehmen | offen |
+
+## 16. Offene Punkte fürs Team
+
+1. Musterexposé gratis oder gegen Gebühr (Schalter ist da).
+2. Gewichte der 8 Bereiche (bis dahin gleich gewichtet).
+3. Gegenleistung des Maklers für die Gratis-Leads.
+4. PriceHubble-Lizenz für einen echten Betrieb.
+5. Vor einem echten Betrieb: den Link-Abruf mit einem Anwalt oder mit Kleinanzeigen klären (ADR 0005, Abschnitt „Was bleibt“).
+6. Aufbewahrung nach der Bestätigung: Wie lange bleiben Report, Adresse und Bilder gespeichert? Die Demo löscht nur Unbestätigtes.
+7. Titel-Länge bei Kleinanzeigen: Der Code prüft auf 65 Zeichen (unser Stand). Vor einem echten Betrieb am Portal nachmessen.
+8. Demo-Fotos: Die Bilder der Beispiel-Anzeige und des Musterexposés sind beschriftete Platzhalter. Für das Video braucht es erzeugte Beispielbilder.

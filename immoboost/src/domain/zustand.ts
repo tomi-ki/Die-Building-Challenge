@@ -1,0 +1,65 @@
+// Zustände eines Vorgangs. Jeder Übergang ist ausdrücklich erlaubt oder verboten.
+export const ZUSTAENDE = [
+  "eingegeben",
+  "kein_ergebnis",
+  "geprueft",
+  "mail_offen",
+  "bestaetigt",
+  "report_fertig",
+  "anzeige_bezahlt",
+  "anzeige_fertig",
+  "dossier_bezahlt",
+  "ph_laeuft",
+  "mensch_uebernimmt",
+  "dossier_entwurf",
+  "freigegeben",
+  "gesendet",
+] as const;
+
+export type Zustand = (typeof ZUSTAENDE)[number];
+
+const ERLAUBT: Record<Zustand, readonly Zustand[]> = {
+  eingegeben: ["geprueft", "kein_ergebnis"],
+  kein_ergebnis: [],
+  geprueft: ["mail_offen"],
+  mail_offen: ["bestaetigt"],
+  bestaetigt: ["report_fertig"],
+  report_fertig: ["anzeige_bezahlt"],
+  anzeige_bezahlt: ["anzeige_fertig"],
+  anzeige_fertig: ["dossier_bezahlt"],
+  dossier_bezahlt: ["ph_laeuft"],
+  ph_laeuft: ["dossier_entwurf", "mensch_uebernimmt"],
+  mensch_uebernimmt: ["dossier_entwurf"],
+  dossier_entwurf: ["freigegeben"],
+  freigegeben: ["gesendet"],
+  gesendet: [],
+};
+
+export function darfWechseln(von: Zustand, nach: Zustand): boolean {
+  return ERLAUBT[von].includes(nach);
+}
+
+export class UnerlaubterWechsel extends Error {
+  constructor(von: Zustand, nach: Zustand) {
+    super(`Zustandswechsel nicht erlaubt: ${von} -> ${nach}`);
+    this.name = "UnerlaubterWechsel";
+  }
+}
+
+export function wechsle(von: Zustand, nach: Zustand): Zustand {
+  if (!darfWechseln(von, nach)) throw new UnerlaubterWechsel(von, nach);
+  return nach;
+}
+
+export function istZustand(s: string): s is Zustand {
+  return (ZUSTAENDE as readonly string[]).includes(s);
+}
+
+/**
+ * Hat der Vorgang die Stufe erreicht? Die Liste ZUSTAENDE steht in der Reihenfolge
+ * der Treppe. "kein_ergebnis" ist eine Sackgasse und erreicht nichts.
+ */
+export function istMindestens(zustand: Zustand, stufe: Zustand): boolean {
+  if (zustand === "kein_ergebnis") return stufe === "kein_ergebnis";
+  return ZUSTAENDE.indexOf(zustand) >= ZUSTAENDE.indexOf(stufe);
+}

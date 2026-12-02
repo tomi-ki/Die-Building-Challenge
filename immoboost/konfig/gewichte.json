@@ -1,0 +1,14 @@
+{
+  "fassung": "gleich-1",
+  "hinweis": "Alle Bereiche zählen gleich, bis das Team andere Gewichte liefert.",
+  "gewichte": {
+    "titel": 1,
+    "bildwelt": 1,
+    "story": 1,
+    "hard_facts": 1,
+    "preis": 1,
+    "vertrauen": 1,
+    "unterlagen": 1,
+    "kanal": 1
+  }
+}

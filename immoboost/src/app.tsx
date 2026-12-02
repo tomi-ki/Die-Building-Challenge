@@ -1,0 +1,265 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { getConnInfo } from "@hono/node-server/conninfo";
+import { Hono, type Context } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { getCookie, setCookie } from "hono/cookie";
+import { secureHeaders } from "hono/secure-headers";
+import type { AbrufGrund } from "./anzeige/abruf.js";
+import { MAX_BILDER, UngueltigesBild, verarbeiteBild, type VerarbeitetesBild } from "./anzeige/bilder.js";
+import { istDemoLink, istWebLink, ladeDemoAnzeige } from "./anzeige/demo.js";
+import { alsAnzeigentext, pruefeAnzeigenLink } from "./anzeige/kleinanzeigen.js";
+import { findeMakler, type Makler } from "./db.js";
+import type { AppTeile, Umgebung } from "./app-typen.js";
+import { haengeTreppeAn } from "./routen/treppe.js";
+import { formularToken, istSitzungsId, neueSitzungsId, tokenStimmt } from "./sitzung.js";
+import { Hinweisseite } from "./views/ergebnis.js";
+import { Landing } from "./views/landing.js";
+import { bildPfad, starteCheck } from "./vorgang/dienst.js";
+
+export type { AppTeile } from "./app-typen.js";
+
+const OEFFENTLICH = path.join(path.dirname(fileURLToPath(import.meta.url)), "public");
+const STATISCH: Record<string, string> = {
+  "stil.css": "text/css; charset=utf-8",
+  "app.js": "text/javascript; charset=utf-8",
+};
+
+const MIN_TEXT = 80;
+const MAX_TEXT = 20_000;
+const MAX_ANFRAGE_BYTES = 210 * 1024 * 1024;
+const TAGE_30 = 60 * 60 * 24 * 30;
+
+const ABRUF_MELDUNG: Record<AbrufGrund, string> = {
+  kein_anzeigen_link: "Das ist kein Link zu einer Anzeige auf kleinanzeigen.de.",
+  nicht_gefunden: "Unter diesem Link gibt es keine Anzeige mehr. Vielleicht wurde sie gelöscht.",
+  gesperrt: "Kleinanzeigen hat den Abruf abgelehnt. Wir umgehen solche Sperren nicht.",
+  nicht_lesbar: "Wir konnten die Anzeige unter diesem Link nicht lesen.",
+  netz: "Kleinanzeigen ist gerade nicht erreichbar.",
+};
+const SELBST_EINFUEGEN = " Bitte fügen Sie Text und Fotos Ihrer Anzeige selbst ein.";
+
+function alsText(wert: unknown): string {
+  return typeof wert === "string" ? wert : "";
+}
+
+function alsDateien(wert: unknown): File[] {
+  const liste = Array.isArray(wert) ? wert : wert === undefined ? [] : [wert];
+  return liste.filter((x): x is File => x instanceof File && x.size > 0);
+}
+
+function absender(c: Context<Umgebung>): string {
+  try {
+    return getConnInfo(c).remote.address ?? c.get("sitzung");
+  } catch {
+    return c.get("sitzung");
+  }
+}
+
+export function erstelleApp(t: AppTeile): Hono<Umgebung> {
+  const app = new Hono<Umgebung>();
+  const demo = ladeDemoAnzeige(t.konfig.demoOrdner);
+
+  app.use(
+    "*",
+    secureHeaders({
+      contentSecurityPolicy: {
+        defaultSrc: ["'self'"],
+        imgSrc: ["'self'", "data:"],
+        styleSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+        baseUri: ["'none'"],
+      },
+    }),
+  );
+
+  // Sitzung: ein zufälliger Wert im Cookie, an den das Formular-Token gebunden ist.
+  app.use("*", async (c, next) => {
+    let sitzung = getCookie(c, "ib_s");
+    if (!istSitzungsId(sitzung)) {
+      sitzung = neueSitzungsId();
+      setCookie(c, "ib_s", sitzung, { httpOnly: true, sameSite: "Lax", path: "/", maxAge: TAGE_30 });
+    }
+    c.set("sitzung", sitzung);
+    await next();
+    if ((c.res.headers.get("content-type") ?? "").startsWith("text/html")) {
+      c.res.headers.set("Cache-Control", "no-store");
+    }
+  });
+
+  app.get("/static/:datei", (c) => {
+    const datei = c.req.param("datei");
+    const typ = STATISCH[datei];
+    if (!typ) return c.notFound();
+    const inhalt = readFileSync(path.join(OEFFENTLICH, datei));
+    return c.body(new Uint8Array(inhalt), 200, { "Content-Type": typ, "Cache-Control": "no-cache" });
+  });
+
+  const aktuellerMakler = (c: Context<Umgebung>): Makler | null => {
+    const ausLink = c.req.query("m");
+    if (ausLink) {
+      const makler = findeMakler(t.db, ausLink);
+      if (makler) setCookie(c, "ib_m", makler.kennung, { httpOnly: true, sameSite: "Lax", path: "/", maxAge: TAGE_30 });
+      return makler;
+    }
+    const gemerkt = getCookie(c, "ib_m");
+    return gemerkt ? findeMakler(t.db, gemerkt) : null;
+  };
+
+  const zeigeLanding = (
+    c: Context<Umgebung>,
+    status: 200 | 422 | 429,
+    extra: { meldung?: string; werte?: { link: string; text: string; eigene: boolean } } = {},
+  ) =>
+    c.html(
+      <Landing token={formularToken(t.geheimnis, c.get("sitzung"))} makler={aktuellerMakler(c)} demoLink={demo.link} {...extra} />,
+      status,
+    );
+
+  app.get("/", (c) => zeigeLanding(c, 200));
+
+  app.post(
+    "/pruefen",
+    bodyLimit({
+      maxSize: MAX_ANFRAGE_BYTES,
+      onError: (c) => c.html(<Hinweisseite titel="Zu viele Daten" text="Die Bilder sind zusammen zu groß." />, 413),
+    }),
+    async (c) => {
+      const body = await c.req.parseBody({ all: true });
+      if (!tokenStimmt(t.geheimnis, c.get("sitzung"), body._t)) {
+        return c.html(
+          <Hinweisseite titel="Formular abgelaufen" text="Bitte laden Sie die Startseite neu und senden Sie das Formular noch einmal." />,
+          403,
+        );
+      }
+      const link = alsText(body.link).trim();
+      const text = alsText(body.text).trim();
+      const eigene = alsText(body.eigene) === "ja";
+      const werte = { link, text, eigene };
+
+      if (!t.begrenzer.erlaube(absender(c))) {
+        return zeigeLanding(c, 429, {
+          werte,
+          meldung: "Sie haben in der letzten Stunde schon mehrere Anzeigen geprüft. Bitte versuchen Sie es später noch einmal.",
+        });
+      }
+      const makler = aktuellerMakler(c);
+
+      // Der Link der Beispiel-Anzeige lädt die Demo-Daten aus dem Repo. Abgerufen wird nichts.
+      if (link && istDemoLink(link, demo)) {
+        const bilder: VerarbeitetesBild[] = [];
+        for (const b of demo.bilder) {
+          bilder.push(await verarbeiteBild(readFileSync(path.join(t.konfig.demoOrdner, "bilder", b.datei))));
+        }
+        const id = await starteCheck(t, {
+          quelle: "demo",
+          link: demo.link,
+          text: demo.text,
+          bilder,
+          maklerKennung: makler?.kennung ?? null,
+        });
+        return c.redirect(`/v/${id}`, 303);
+      }
+
+      if (link && !istWebLink(link)) {
+        return zeigeLanding(c, 422, { werte, meldung: "Der Link ist keine gültige Webadresse." });
+      }
+
+      // Nur ein Link, kein Text: Einzelabruf der eigenen Anzeige (ADR 0005).
+      if (link && text.length < MIN_TEXT) {
+        if (!pruefeAnzeigenLink(link)) {
+          return zeigeLanding(c, 422, { werte, meldung: ABRUF_MELDUNG.kein_anzeigen_link + SELBST_EINFUEGEN });
+        }
+        if (!eigene) {
+          return zeigeLanding(c, 422, {
+            werte,
+            meldung: "Bitte bestätigen Sie mit dem Häkchen, dass es Ihre eigene Anzeige ist. Fremde Anzeigen rufen wir nicht ab.",
+          });
+        }
+        if (!t.abrufBegrenzer.erlaube("alle")) {
+          return zeigeLanding(c, 429, {
+            werte,
+            meldung: "Gerade wurden schon viele Anzeigen abgerufen." + SELBST_EINFUEGEN,
+          });
+        }
+        const abruf = await t.abrufer.hole(link);
+        t.log("abruf", { ok: abruf.ok, grund: abruf.ok ? null : abruf.grund, bilder: abruf.ok ? abruf.bilder.length : 0 });
+        if (!abruf.ok) {
+          return zeigeLanding(c, 422, { werte, meldung: ABRUF_MELDUNG[abruf.grund] + SELBST_EINFUEGEN });
+        }
+        const geholt: VerarbeitetesBild[] = [];
+        for (const roh of abruf.bilder) {
+          try {
+            geholt.push(await verarbeiteBild(roh));
+          } catch (fehler) {
+            if (!(fehler instanceof UngueltigesBild)) throw fehler; // ein kaputtes Bild überspringen
+          }
+        }
+        const id = await starteCheck(t, {
+          quelle: "link",
+          link: abruf.link,
+          text: alsAnzeigentext(abruf.anzeige).slice(0, MAX_TEXT),
+          bilder: geholt,
+          maklerKennung: makler?.kennung ?? null,
+        });
+        return c.redirect(`/v/${id}`, 303);
+      }
+
+      if (text.length < MIN_TEXT) {
+        return zeigeLanding(c, 422, {
+          werte,
+          meldung: `Bitte fügen Sie den Link Ihrer Anzeige ein oder den Text, mindestens ${MIN_TEXT} Zeichen.`,
+        });
+      }
+      if (text.length > MAX_TEXT) {
+        return zeigeLanding(c, 422, { werte, meldung: "Der Text ist zu lang. Erlaubt sind 20.000 Zeichen." });
+      }
+      const dateien = alsDateien(body.bilder);
+      if (dateien.length > MAX_BILDER) {
+        return zeigeLanding(c, 422, { werte, meldung: `Bitte laden Sie höchstens ${MAX_BILDER} Bilder hoch.` });
+      }
+      const bilder: VerarbeitetesBild[] = [];
+      try {
+        for (const datei of dateien) bilder.push(await verarbeiteBild(Buffer.from(await datei.arrayBuffer())));
+      } catch (fehler) {
+        if (fehler instanceof UngueltigesBild) return zeigeLanding(c, 422, { werte, meldung: fehler.message });
+        throw fehler;
+      }
+      const id = await starteCheck(t, {
+        quelle: "text",
+        link: link || null,
+        text,
+        bilder,
+        maklerKennung: makler?.kennung ?? null,
+      });
+      return c.redirect(`/v/${id}`, 303);
+    },
+  );
+
+  // Alles nach dem Gratis-Check: Report gegen E-Mail, Postfach, neue Anzeige, Musterexposé.
+  haengeTreppeAn(app, t);
+
+  app.get("/v/:id/bild/:nummer", (c) => {
+    const pfad = bildPfad(t.db, t.konfig.datenOrdner, c.req.param("id"), Number(c.req.param("nummer")));
+    if (!pfad) return c.notFound();
+    return c.body(new Uint8Array(readFileSync(pfad)), 200, {
+      "Content-Type": "image/jpeg",
+      "Cache-Control": "private, max-age=3600",
+    });
+  });
+
+  app.notFound((c) => c.html(<Hinweisseite titel="Nicht gefunden" text="Diese Seite gibt es nicht." />, 404));
+
+  app.onError((fehler, c) => {
+    t.log("server_fehler", { pfad: c.req.path, fehler: String(fehler) });
+    return c.html(
+      <Hinweisseite titel="Das hat nicht geklappt" text="Ein Fehler ist aufgetreten. Bitte versuchen Sie es noch einmal." />,
+      500,
+    );
+  });
+
+  return app;
+}
