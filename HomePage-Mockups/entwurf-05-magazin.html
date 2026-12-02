@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImmoBoost - Entwurf 5: Magazin</title>
+<meta name="description" content="Mockup 5 von 10: ImmoBoost verbessert Immobilienanzeigen von Privatverkäufern auf Kleinanzeigen.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/ib-base.css?v=1">
+<style>
+/* Entwurf 5: Magazin. ui-ux-pro-max: "Magazine Style" (Libre Bodoni + Public Sans).
+   Statt des vorgeschlagenen Pink ein dunkles Rot: ruhiger, passt zu Immobilien und älteren Lesern. */
+@font-face{font-family:"Libre Bodoni";src:url("assets/fonts/libre-bodoni-latin.woff2") format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Public Sans";src:url("assets/fonts/public-sans-latin.woff2") format("woff2");font-weight:400 700;font-display:swap}
+:root{
+  --bg:#F6F2EA; --paper:#FFFDF9; --ink:#151515; --muted:#5B5650; --line:#D9D1C3; --accent:#A61B1B; --accent-ink:#fff;
+  --display:"Libre Bodoni",Georgia,serif; --body:"Public Sans",system-ui,sans-serif;
+  --r:2px; --r-btn:2px; --r-field:2px; --max:1200px; --ribbon-bg:#151515; --ribbon-ink:#cfc8bc; --ribbon-hl:#fff;
+  --ib-ink:#151515; --ib-muted:#5B5650; --ib-line:#D9D1C3; --ib-soft:#F6F2EA; --ib-accent:#151515; --ib-cta:#A61B1B; --ib-cta-ink:#fff; --ib-good:#2E6B45; --ib-bad:#A61B1B; --ib-font:"Public Sans",sans-serif; --ib-display:"Libre Bodoni",serif; --ib-radius:4px;
+}
+body{font-size:17px}
+h1,h2,h3{font-weight:500;letter-spacing:-.01em}
+.kick{font:700 .74rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.rule{border:0;border-top:1px solid var(--ink);margin:0}
+.rule2{border:0;border-top:3px double var(--ink);margin:0}
+
+/* Kopf wie eine Zeitung */
+.mast{padding:22px 0 10px;text-align:center}
+.mast .meta{display:flex;justify-content:space-between;font:500 .78rem var(--body);color:var(--muted);letter-spacing:.04em;text-transform:uppercase;padding-bottom:12px}
+.mast .name{font:700 clamp(3rem,10vw,7.4rem)/.9 var(--display);letter-spacing:-.03em;text-decoration:none;display:block;padding:6px 0 12px}
+.navline{display:flex;justify-content:center;gap:26px;flex-wrap:wrap;padding:12px 0;font:600 .82rem var(--body);letter-spacing:.08em;text-transform:uppercase}
+.navline a{text-decoration:none;transition:color 160ms ease}
+@media (hover:hover) and (pointer:fine){.navline a:hover{color:var(--accent)}}
+
+/* Titelgeschichte */
+.cover{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:40px;padding:36px 0 56px}
+.cover h1{font-size:clamp(2.4rem,5.4vw,4.4rem);line-height:1.02;margin:14px 0 16px}
+.cover .deck{font:400 1.22rem/1.5 var(--display);color:#2b2b2b;max-width:46ch}
+.cover figure{margin:22px 0 0}
+.cover figure img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.cover figcaption{font-size:.8rem;color:var(--muted);margin-top:8px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.sidebar{border-left:1px solid var(--line);padding-left:32px;display:grid;gap:26px;align-content:start}
+.box{background:var(--paper);border:1px solid var(--ink);padding:22px}
+.box h2{font-size:1.6rem;line-height:1.15;margin:8px 0 12px}
+.box .f-input{margin-bottom:10px}
+.box .btn{width:100%;margin-top:6px}
+.box .consent{margin:4px 0 6px}
+.brief{border-top:1px solid var(--line);padding-top:16px}
+.brief h3{font-size:1.25rem;margin:6px 0 6px}
+.brief p{color:var(--muted);font-size:.95rem}
+
+/* Artikel */
+.article{padding:56px 0;border-top:1px solid var(--ink)}
+.article .cols{columns:2;column-gap:40px;font-size:1.02rem;line-height:1.7;max-width:900px}
+.article .cols p{margin-bottom:14px;break-inside:avoid-column}
+.article .cols p:first-child::first-letter{float:left;font:700 4.2rem/.8 var(--display);margin:6px 10px 0 0;color:var(--accent)}
+.article h2{font-size:clamp(2rem,4vw,3rem);line-height:1.05;margin:10px 0 26px;max-width:22ch}
+.pull{margin:34px 0;padding:22px 0;border-block:1px solid var(--ink);font:500 clamp(1.5rem,3vw,2.2rem)/1.25 var(--display);max-width:30ch}
+
+/* Fotostrecke */
+.spread{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.spread figure{margin:0}
+.spread img{width:100%;aspect-ratio:3/2;object-fit:cover}
+.spread figcaption{display:flex;justify-content:space-between;gap:12px;font-size:.84rem;color:var(--muted);padding:10px 0;border-bottom:1px solid var(--line)}
+.spread figcaption b{color:var(--ink);font-family:var(--display);font-size:1.05rem;font-weight:600}
+.excerpt{margin-top:14px;font:400 1.02rem/1.6 var(--display)}
+.excerpt.old{color:var(--muted)}
+
+/* Infokasten und Konditionen */
+.info{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--ink)}
+.info div{padding:24px;border-left:1px solid var(--ink)}
+.info div:first-child{border-left:0}
+.info .n{font:700 2.6rem/1 var(--display);color:var(--accent)}
+.info h3{font-size:1.25rem;margin:10px 0 6px}
+.info p{color:var(--muted);font-size:.95rem}
+.terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.term{border-top:3px solid var(--ink);padding-top:16px}
+.term .amt{font:700 3.2rem/1 var(--display);margin:6px 0}
+.term ul{padding-left:18px;color:var(--muted);margin:12px 0 18px}
+.btn-ink{background:var(--ink);color:#fff}
+.btn-accent,.btn-ink{text-transform:uppercase;letter-spacing:.08em;font-size:.84rem}
+.qa{columns:2;column-gap:40px}
+.qa .item{break-inside:avoid;margin-bottom:20px}
+.qa h3{font-size:1.2rem;margin-bottom:6px}
+.qa p{color:var(--muted)}
+.voice{border-left:3px solid var(--accent);padding-left:18px;margin:0}
+.voice blockquote{margin:0 0 8px;font:italic 400 1.2rem/1.45 var(--display)}
+.voice footer{font-size:.84rem;color:var(--muted)}
+
+@media (max-width:960px){
+  .cover{grid-template-columns:1fr}
+  .sidebar{border-left:0;padding-left:0}
+  .article .cols,.qa{columns:1}
+  .info{grid-template-columns:1fr}
+  .info div{border-left:0;border-top:1px solid var(--ink)}
+  .info div:first-child{border-top:0}
+}
+@media (max-width:620px){
+  .mast .meta{flex-direction:column;gap:4px;align-items:center}
+  .spread,.terms{grid-template-columns:1fr}
+  .navline{gap:14px}
+}
+</style>
+</head>
+<body>
+<div class="ribbon">Mockup · <b>Entwurf 5 von 10</b> · Magazin · Alle Namen, Zahlen und Texte sind Beispiele</div>
+
+<header class="wrap mast">
+  <div class="meta"><span>Für private Verkäufer</span><span>Dezember 2026</span><span>Gratis-Check per E-Mail</span></div>
+  <hr class="rule2">
+  <a class="name" href="#top">ImmoBoost</a>
+  <hr class="rule">
+  <nav class="navline" aria-label="Hauptmenü"><a href="#artikel">Das Problem</a><a href="#strecke">Vorher und nachher</a><a href="#so">So geht's</a><a href="#konditionen">Preise</a><a href="#fragen">Fragen</a></nav>
+  <hr class="rule">
+</header>
+
+<main id="top" class="wrap">
+  <div class="cover">
+    <article>
+      <span class="kick">Titelgeschichte</span>
+      <h1>Warum gute Häuser schlechte Anzeigen haben.</h1>
+      <p class="deck">Und wie Sie Ihre Kleinanzeige so schreiben, dass Käufer anrufen. ImmoBoost prüft sie kostenlos und schickt Ihnen Bewertung, drei Verbesserungen und einen neuen Titel per E-Mail.</p>
+      <figure><img src="assets/img/haus-profi.jpg" alt="Einfamilienhaus mit hellem Klinker und Wintergarten bei Sonne" width="1280" height="852"><figcaption>Das Beispielhaus nach den Foto-Tipps. Foto: Pixabay</figcaption></figure>
+    </article>
+    <aside class="sidebar">
+      <form class="box" data-ib-form aria-label="Kostenlosen Anzeigen-Check anfordern">
+        <span class="kick">Gratis-Check</span>
+        <h2>Lassen Sie Ihre Anzeige prüfen.</h2>
+        <label class="f-label" for="m-link">Link zu Ihrer Kleinanzeige</label>
+        <input class="f-input" id="m-link" name="link" type="url" inputmode="url" placeholder="kleinanzeigen.de/s-anzeige/…" autocomplete="off">
+        <label class="f-label" for="m-mail">Ihre E-Mail-Adresse</label>
+        <input class="f-input" id="m-mail" name="email" type="email" placeholder="name@beispiel.example" autocomplete="email">
+        <label class="consent"><input name="consent" type="checkbox"><span>Ergebnis per E-Mail, Bestätigung meiner Adresse (Double-Opt-in). Abmeldung jederzeit.</span></label>
+        <button class="btn btn-accent" type="submit">Kostenlos prüfen</button>
+        <p style="margin-top:10px;text-align:center"><button class="linkbtn" type="button" data-ib-sample>Beispiel-Link einsetzen</button></p>
+      </form>
+      <div class="brief"><span class="kick">Kurz notiert</span><h3>0 € für den Check, 15 € für die ganze Anzeige</h3><p>Kein Abo, keine Provision. Ein Mensch prüft jedes Ergebnis.</p></div>
+      <div class="brief"><span class="kick">Unabhängig</span><h3>Kein Teil von Kleinanzeigen</h3><p>ImmoBoost ist ein eigener Dienst für private Verkäufer.</p></div>
+    </aside>
+  </div>
+
+  <section class="article" id="artikel" aria-labelledby="art">
+    <span class="kick">Das Problem</span>
+    <h2 id="art">Die Anzeige entscheidet, bevor jemand das Haus sieht.</h2>
+    <div class="cols">
+      <p>Wer ein Haus sucht, scrollt durch Dutzende Anzeigen. Ob jemand anruft, entscheidet sich in Sekunden: am ersten Foto, am Titel, an den ersten Zeilen.</p>
+      <p>Privatverkäufer schreiben ihre Anzeige meist nebenbei, ohne zweite Meinung. Was ein Makler sofort sehen würde, fällt niemandem auf. Das Ergebnis: Ein gutes Haus wirkt wie eines von vielen.</p>
+      <p>ImmoBoost liest Ihre Anzeige wie ein Käufer und wie ein Profi. Eine KI schreibt den Entwurf, ein Mensch prüft ihn. Sie entscheiden, was Sie übernehmen.</p>
+      <p>Das Ergebnis kommt per E-Mail: kostenlos die Bewertung, drei konkrete Verbesserungen und ein neuer Titel. Für 15 € die ganze Anzeige, fertig zum Einfügen.</p>
+    </div>
+    <p class="pull">„Ein gutes Haus wirkt in einer schwachen Anzeige wie eines von vielen.“</p>
+  </section>
+
+  <section class="article" id="strecke" aria-labelledby="str">
+    <span class="kick">Fotostrecke</span>
+    <h2 id="str">Dasselbe Haus, zweimal inseriert.</h2>
+    <div class="spread" data-stagger>
+      <figure data-reveal><img src="assets/img/haus-amateur.jpg" alt="Vorher: das Haus bei grauem Himmel, Mülltonne im Bild" width="1264" height="841" loading="lazy"><figcaption><b>Vorher</b><span>Score 28 von 100</span></figcaption><p class="excerpt old">„Haus zu verkaufen. Schönes Haus, 4 Zimmer, Garten. Bei Interesse melden.“</p></figure>
+      <figure data-reveal><img src="assets/img/haus-profi.jpg" alt="Nachher: dasselbe Haus bei Sonne" width="1280" height="852" loading="lazy"><figcaption><b>Nachher</b><span>Score 86 von 100</span></figcaption><div class="peek"><p class="excerpt peek__content" aria-hidden="true">„Gepflegtes Klinkerhaus mit Wintergarten in ruhiger Lage, 128 m². Dieses gepflegte Einfamilienhaus bietet Platz für die ganze Familie.“</p><div class="peek__lock"><span><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" stroke-width="1.6"/></svg>Der neue Text steht im Gratis-Check</span></div></div></figure>
+    </div>
+  </section>
+
+  <section class="article" id="so" aria-labelledby="so-h">
+    <span class="kick">Infokasten</span>
+    <h2 id="so-h">So kommt die neue Anzeige zu Ihnen.</h2>
+    <div class="info" data-stagger>
+      <div data-reveal><span class="n">1</span><h3>Link einfügen</h3><p>Den Link Ihrer Kleinanzeige und Ihre E-Mail-Adresse angeben, dann die Adresse mit einem Klick bestätigen.</p></div>
+      <div data-reveal><span class="n">2</span><h3>Ergebnis lesen</h3><p>Score, drei Verbesserungen und ein neuer Titel kommen kostenlos per E-Mail.</p></div>
+      <div data-reveal><span class="n">3</span><h3>Anzeige einfügen</h3><p>Für 15 € die komplette neue Anzeige, geprüft von einem Menschen.</p></div>
+    </div>
+  </section>
+
+  <section class="article" id="konditionen" aria-labelledby="ko">
+    <span class="kick">Konditionen</span>
+    <h2 id="ko">Erst lesen, dann entscheiden.</h2>
+    <div class="terms" data-stagger>
+      <div class="term" data-reveal><b>Gratis-Check</b><div class="amt">0 €</div><span class="consent">per E-Mail nach Bestätigung</span><ul><li>Score von 0 bis 100</li><li>Drei Verbesserungen</li><li>Ein neuer Titel</li></ul><a class="btn btn-ink" href="#top" data-ib-goto>Kostenlos prüfen</a></div>
+      <div class="term" data-reveal><b>Vollständige Anzeige</b><div class="amt">15 €</div><span class="consent">einmalig, inkl. MwSt., kein Abo</span><ul><li>Komplett neue Beschreibung</li><li>Eckdaten geordnet, Lücken markiert</li><li>Von einem Menschen geprüft</li></ul><a class="btn btn-accent" href="#top" data-ib-goto>Erst gratis prüfen</a></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;margin-top:40px">
+      <figure class="voice"><blockquote>„Platzhalter für eine echte Stimme aus dem Pilot.“</blockquote><footer>Beispiel</footer></figure>
+      <figure class="voice"><blockquote>„Platzhalter für eine zweite echte Stimme.“</blockquote><footer>Beispiel</footer></figure>
+    </div>
+  </section>
+
+  <section class="article" id="fragen" aria-labelledby="fq">
+    <span class="kick">Leserfragen</span>
+    <h2 id="fq">Was Verkäufer wissen wollen.</h2>
+    <div class="qa">
+      <div class="item"><h3>Ist der Check wirklich kostenlos?</h3><p>Ja. Sie zahlen nur, wenn Sie die ganze Anzeige möchten.</p></div>
+      <div class="item"><h3>Warum die Bestätigung per E-Mail?</h3><p>Damit niemand fremde Adressen einträgt. Erst danach prüfen wir.</p></div>
+      <div class="item"><h3>Ändert ImmoBoost meine Anzeige?</h3><p>Nein. Sie bekommen den Text und fügen ihn selbst ein.</p></div>
+      <div class="item"><h3>Wer schreibt die Texte?</h3><p>Eine KI schreibt den Entwurf, ein Mensch prüft ihn.</p></div>
+      <div class="item"><h3>Garantiert das einen Verkauf?</h3><p>Nein. Eine klare Anzeige hilft Käufern bei der Entscheidung.</p></div>
+      <div class="item"><h3>Wie bezahle ich?</h3><p>[Zahlungsarten werden festgelegt]</p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot"><div class="wrap"><p>ImmoBoost ist ein unabhängiger Dienst und gehört nicht zu Kleinanzeigen.<br>Mockup. Fotos: Pixabay, Vorher-Foto mit Gemini erzeugt.</p><nav aria-label="Rechtliches"><a href="#impressum" id="impressum">Impressum [Platzhalter]</a><a href="#datenschutz" id="datenschutz">Datenschutz [Platzhalter]</a><a href="#agb">AGB [Platzhalter]</a></nav></div></footer>
+<script src="assets/motion-ib.js?v=3"></script>
+<script src="assets/demo.js?v=7"></script>
+</body>
+</html>

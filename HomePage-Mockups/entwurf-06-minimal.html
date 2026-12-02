@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImmoBoost - Entwurf 6: Minimal</title>
+<meta name="description" content="Mockup 6 von 10: ImmoBoost verbessert Immobilienanzeigen von Privatverkäufern auf Kleinanzeigen.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/ib-base.css?v=1">
+<style>
+/* Entwurf 6: minimal, ein Feld wie eine Suchmaschine. ui-ux-pro-max: "Minimal Swiss" (Inter);
+   statt Violett nur Schwarz und das vorgeschlagene Marineblau. */
+@font-face{font-family:"Inter";src:url("assets/fonts/inter-latin.woff2") format("woff2");font-weight:400 700;font-display:swap}
+:root{
+  --bg:#FFFFFF; --ink:#0A0A0A; --muted:#6B6B6B; --line:#E6E6E6; --accent:#1E3A8A; --accent-ink:#fff;
+  --display:"Inter",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --r-btn:999px; --max:980px;
+  --ribbon-bg:#F2F2F2; --ribbon-ink:#555; --ribbon-hl:#0A0A0A;
+  --ib-ink:#0A0A0A; --ib-muted:#6B6B6B; --ib-line:#E6E6E6; --ib-soft:#FAFAFA; --ib-accent:#1E3A8A; --ib-cta:#0A0A0A; --ib-cta-ink:#fff; --ib-good:#15803D; --ib-bad:#B91C1C; --ib-font:"Inter",sans-serif; --ib-display:"Inter",sans-serif; --ib-radius:16px;
+}
+body{font-size:16.5px;letter-spacing:-.005em}
+h1{font-weight:600;font-size:clamp(2.2rem,5.6vw,4rem);line-height:1.02;letter-spacing:-.045em}
+h2{font-weight:600;font-size:clamp(1.6rem,3vw,2.2rem);letter-spacing:-.03em;line-height:1.1}
+section{padding:clamp(56px,8vw,96px) 0}
+.muted{color:var(--muted)}
+
+header.top{display:flex;justify-content:space-between;align-items:center;padding:20px clamp(20px,4vw,40px)}
+.brand{font:700 1.05rem var(--body);letter-spacing:-.03em;text-decoration:none;display:flex;align-items:center;gap:8px}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.top nav{display:flex;gap:22px;font-size:.92rem}
+.top nav a{text-decoration:none;color:var(--muted);transition:color 160ms ease}
+@media (hover:hover) and (pointer:fine){.top nav a:hover{color:var(--ink)}}
+
+/* Startbereich: eine Frage, ein Feld */
+.hero{min-height:calc(100svh - 120px);display:grid;place-items:center;text-align:center;padding:40px 0 64px}
+.hero p.muted{margin:18px auto 0;max-width:44ch;font-size:1.1rem}
+.search{margin:40px auto 0;width:min(720px,100%);text-align:left}
+.sbox{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 22px;border:1px solid var(--line);border-radius:999px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 18px 40px -24px rgba(0,0,0,.25);transition:box-shadow 200ms var(--ease-out),border-color 200ms ease}
+.sbox:focus-within{border-color:#cfcfcf;box-shadow:0 1px 2px rgba(0,0,0,.05),0 24px 50px -24px rgba(0,0,0,.35)}
+.sbox svg{width:20px;height:20px;color:var(--muted);flex:none}
+.sbox input{flex:1;min-width:0;height:48px;border:0;outline:none;background:transparent;font:400 1.05rem var(--body);color:var(--ink)}
+.sbox .btn{height:48px;background:var(--ink);color:#fff}
+.under{display:grid;grid-template-columns:1fr auto;gap:12px 18px;align-items:start;margin-top:14px;padding:0 10px}
+.under .f-input{height:44px;border-radius:999px;padding:0 18px}
+.under .consent{grid-column:1 / -1;font-size:.8rem}
+.chips{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:28px}
+.chips span{font-size:.84rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+
+/* Ein Beispiel */
+.cmp{border-radius:20px}
+.cmp .lbl{position:absolute;top:14px;font-size:.8rem;font-weight:600;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.92)}
+.cmp .lbl.l{left:14px}.cmp .lbl.r{right:14px}
+.cmp .sc{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:.84rem;background:#fff;padding:8px 14px;border-radius:999px;box-shadow:0 8px 20px -10px rgba(0,0,0,.35)}
+.cmp .sc b{color:var(--sc,#15803D)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:16px}
+.pair div{background:#fff;padding:18px 20px}
+.pair small{display:block;color:var(--muted);font-size:.78rem;margin-bottom:6px}
+
+/* Drei Zeilen */
+.lines{border-top:1px solid var(--line)}
+.lines > div{display:grid;grid-template-columns:120px 1fr auto;gap:24px;align-items:baseline;padding:22px 0;border-bottom:1px solid var(--line)}
+.lines .n{color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}
+.lines h3{font-size:1.15rem;font-weight:600;letter-spacing:-.02em}
+.lines p{color:var(--muted);font-size:.95rem;margin-top:4px}
+.lines .pr{font-weight:600}
+.big2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.big2 div{border:1px solid var(--line);border-radius:20px;padding:28px}
+.big2 b{display:block;font-size:clamp(2.8rem,6vw,4rem);font-weight:600;letter-spacing:-.05em;line-height:1}
+.big2 p{color:var(--muted);margin-top:10px}
+.faq-list{border-top:1px solid var(--line)}
+.end{text-align:center}
+.end .btn{background:var(--ink);color:#fff;margin-top:22px}
+
+@media (max-width:700px){
+  .top nav{display:none}
+  .sbox{flex-wrap:wrap;border-radius:22px;padding:10px}
+  .sbox input{flex-basis:calc(100% - 40px)}
+  .sbox .btn{width:100%}
+  .under{grid-template-columns:1fr}
+  .lines > div{grid-template-columns:1fr;gap:6px}
+  .pair,.big2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="ribbon">Mockup · <b>Entwurf 6 von 10</b> · Minimal · Alle Namen, Zahlen und Texte sind Beispiele</div>
+<header class="top">
+  <a class="brand" href="#top"><i></i>ImmoBoost</a>
+  <nav aria-label="Hauptmenü"><a href="#beispiel">Beispiel</a><a href="#ablauf">Ablauf</a><a href="#preise">Preise</a><a href="#fragen">Fragen</a></nav>
+</header>
+
+<main id="top">
+  <section class="hero" aria-labelledby="h1">
+    <div class="wrap">
+      <h1 id="h1">Wie gut ist Ihre Immobilienanzeige?</h1>
+      <p class="muted">Link Ihrer Kleinanzeige einfügen. Kostenlos per E-Mail: Score, drei Verbesserungen, neuer Titel.</p>
+      <form class="search" data-ib-form aria-label="Anzeige kostenlos prüfen">
+        <div class="sbox">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8.5 11.5l3-3M7 9.5l-1.6 1.6a2.6 2.6 0 0 0 3.7 3.7L10.5 13M13 10.5l1.6-1.6a2.6 2.6 0 0 0-3.7-3.7L9.5 6.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <label class="sr-only" for="s-link">Link zu Ihrer Kleinanzeige</label>
+          <input id="s-link" name="link" type="url" inputmode="url" placeholder="kleinanzeigen.de/s-anzeige/…" autocomplete="off">
+          <button class="btn" type="submit">Prüfen<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+        <div class="under">
+          <div><label class="sr-only" for="s-mail">Ihre E-Mail-Adresse</label><input class="f-input" id="s-mail" name="email" type="email" placeholder="Ihre E-Mail-Adresse" autocomplete="email"></div>
+          <button class="linkbtn" type="button" data-ib-sample>Beispiel-Link einsetzen</button>
+          <label class="consent"><input name="consent" type="checkbox"><span>Ergebnis per E-Mail. Ich bestätige meine Adresse (Double-Opt-in). Abmeldung jederzeit.</span></label>
+        </div>
+      </form>
+      <div class="chips" aria-label="Kurz gesagt"><span>0 € Check</span><span>15 € ganze Anzeige</span><span>Mensch prüft</span><span>Kein Abo</span></div>
+    </div>
+  </section>
+
+  <section id="beispiel" style="padding-top:0" aria-labelledby="bs">
+    <div class="wrap">
+      <h2 id="bs">Ein Beispiel. <span class="muted">Ziehen Sie den Regler.</span></h2>
+      <div class="cmp" role="slider" tabindex="0" aria-label="Vorher und nachher vergleichen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" style="margin-top:28px">
+        <img class="before" src="assets/img/haus-amateur.jpg" alt="Vorher" width="1264" height="841" loading="lazy">
+        <img class="after" src="assets/img/haus-profi.jpg" alt="Nachher, nach den Foto-Tipps" width="1280" height="852" loading="lazy">
+        <span class="lbl l">Vorher</span><span class="lbl r">Nachher</span>
+        <span class="line" aria-hidden="true"></span>
+        <span class="knob" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="sc" aria-hidden="true">Score <b data-score>57</b></span>
+      </div>
+      <div class="pair">
+        <div><small>Titel vorher · Score 28</small>Haus zu verkaufen</div>
+        <div><small>Titel nachher · Score 86</small><div class="peek"><div class="peek__content" aria-hidden="true">Gepflegtes Klinkerhaus mit Wintergarten, 128 m²</div><div class="peek__lock"><span>im Gratis-Check</span></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ablauf" style="padding-top:0" aria-labelledby="ab">
+    <div class="wrap">
+      <h2 id="ab" style="margin-bottom:24px">Drei Schritte.</h2>
+      <div class="lines" data-stagger>
+        <div data-reveal><span class="n">01</span><div><h3>Link und E-Mail</h3><p>Eingeben und die Adresse mit einem Klick bestätigen.</p></div><span class="pr">0 €</span></div>
+        <div data-reveal><span class="n">02</span><div><h3>Gratis-Ergebnis</h3><p>Score, drei Verbesserungen und neuer Titel per E-Mail.</p></div><span class="pr">0 €</span></div>
+        <div data-reveal><span class="n">03</span><div><h3>Ganze Anzeige</h3><p>Komplett neu, von einem Menschen geprüft, fertig zum Einfügen.</p></div><span class="pr">15 €</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="preise" style="padding-top:0" aria-labelledby="pr">
+    <div class="wrap">
+      <h2 id="pr" style="margin-bottom:24px">Preise. <span class="muted">Kein Abo, keine Provision.</span></h2>
+      <div class="big2" data-stagger>
+        <div data-reveal><b>0 €</b><p>Gratis-Check: Score, drei Verbesserungen, neuer Titel.</p></div>
+        <div data-reveal><b>15 €</b><p>Vollständige Anzeige, einmalig, inkl. MwSt.</p></div>
+      </div>
+      <p class="muted" style="margin-top:20px;font-size:.92rem">Datenschutz: Wir schreiben nur nach Ihrer Bestätigung. Ein Mensch prüft jedes Ergebnis. Keine Garantie auf einen Verkauf. Kein Teil von Kleinanzeigen.</p>
+    </div>
+  </section>
+
+  <section id="fragen" style="padding-top:0" aria-labelledby="fq">
+    <div class="wrap">
+      <h2 id="fq" style="margin-bottom:16px">Fragen.</h2>
+      <div class="faq-list">
+        <details><summary>Ist der Check wirklich kostenlos?</summary><p>Ja. Sie zahlen nur für die ganze Anzeige.</p></details>
+        <details><summary>Ändert ImmoBoost meine Anzeige?</summary><p>Nein. Sie fügen den Text selbst ein.</p></details>
+        <details><summary>Wer schreibt die Texte?</summary><p>Eine KI schreibt den Entwurf, ein Mensch prüft ihn.</p></details>
+        <details><summary>Wie bezahle ich?</summary><p>[Zahlungsarten werden festgelegt]</p></details>
+      </div>
+      <div class="end" style="margin-top:64px"><h2>Bereit?</h2><a class="btn" href="#top" data-ib-goto>Anzeige prüfen</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot"><div class="wrap"><p>ImmoBoost ist ein unabhängiger Dienst und gehört nicht zu Kleinanzeigen. Mockup. Fotos: Pixabay, Vorher-Foto mit Gemini erzeugt.</p><nav aria-label="Rechtliches"><a href="#impressum" id="impressum">Impressum [Platzhalter]</a><a href="#datenschutz" id="datenschutz">Datenschutz [Platzhalter]</a></nav></div></footer>
+<script src="assets/cmp.js?v=1"></script>
+<script src="assets/motion-ib.js?v=3"></script>
+<script src="assets/demo.js?v=7"></script>
+</body>
+</html>
