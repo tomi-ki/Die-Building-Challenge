@@ -4,7 +4,7 @@ import type { VorgangAnsicht } from "../vorgang/dienst.js";
 import type { NeueAnzeigeDokument } from "../vorgang/kauf.js";
 import { PREIS_ANZEIGE_EUR } from "../vorgang/kontakt.js";
 import { euro, Seite } from "./layout.js";
-import { DemoBanner, MitLuecken, Punkte, ScoreRing } from "./teile.js";
+import { DemoBanner, MitLuecken, Punkte, ScoreRing, Stufen } from "./teile.js";
 
 const SCHREIBT = { text: "Ihre neue Anzeige wird geschrieben …", dauer: "Das dauert bis zu zwei Minuten." };
 
@@ -13,8 +13,9 @@ export function Angebot(p: { v: VorgangAnsicht; token: string; bezahlt: boolean;
   return (
     <Seite titel="ImmoBoost: Ihre ganze Anzeige neu" warte={SCHREIBT}>
       <main class="blatt">
+        <Stufen id={v.id} zustand={v.zustand} hier="anzeige" />
         <section class="held">
-          <p class="ueber">Angebot</p>
+          <span class="hand">Unser Angebot</span>
           <h1>Ihre ganze Anzeige neu für {euro(PREIS_ANZEIGE_EUR)}</h1>
           <p class="vorspann">
             Ihre Anzeige steht bei {v.bewertung!.score} von 100 Punkten. Wir schreiben sie neu, mit dem, was in Ihrer
@@ -86,10 +87,11 @@ export function NeueAnzeigeSeite(p: { v: VorgangAnsicht; dok: NeueAnzeigeDokumen
   return (
     <Seite titel="ImmoBoost: Ihre neue Anzeige">
       <main class="blatt">
+        <Stufen id={v.id} zustand={v.zustand} hier="anzeige" />
         <DemoBanner attrappe={dok.schreiber === "attrappe"} beispiel={v.quelle === "demo"} was="Diese neue Anzeige" statt="nicht von der KI geschrieben" />
 
         <section class="karte vergleich">
-          <p class="ueber">Ihre neue Anzeige</p>
+          <span class="hand">Ihre neue Anzeige</span>
           {dok.nachher ? (
             <>
               <div class="vn">
@@ -242,7 +244,7 @@ export function NeueAnzeigeSeite(p: { v: VorgangAnsicht; dok: NeueAnzeigeDokumen
         )}
 
         <section class="karte angebot">
-          <p class="ueber">Der nächste Schritt</p>
+          <span class="hand">Der nächste Schritt</span>
           <h2>So könnte Ihr Exposé aussehen</h2>
           <p>
             Ein Exposé zeigt Ihr Haus auf mehreren Seiten: Eckdaten, Räume, Modernisierungen, Energie, Lage und

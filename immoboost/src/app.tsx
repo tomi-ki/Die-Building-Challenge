@@ -20,14 +20,24 @@ import { haengeTreppeAn } from "./routen/treppe.js";
 import { formularToken, istSitzungsId, neueSitzungsId, tokenStimmt } from "./sitzung.js";
 import { Hinweisseite } from "./views/ergebnis.js";
 import { Landing } from "./views/landing.js";
+import { Textseite, VersionSeite } from "./views/version.js";
+import { leseBloecke, versionsStand } from "./version.js";
 import { bildPfad, starteCheck } from "./vorgang/dienst.js";
 
 export type { AppTeile } from "./app-typen.js";
 
 const OEFFENTLICH = path.join(path.dirname(fileURLToPath(import.meta.url)), "public");
-const STATISCH: Record<string, string> = {
-  "stil.css": "text/css; charset=utf-8",
-  "app.js": "text/javascript; charset=utf-8",
+const BILDNACHWEISE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "docs", "bildnachweise.md");
+/** Nur diese Dateien liefert der Server aus dem Ordner public aus. */
+const STATISCH: Record<string, { typ: string; cache: string }> = {
+  "stil.css": { typ: "text/css; charset=utf-8", cache: "no-cache" },
+  "app.js": { typ: "text/javascript; charset=utf-8", cache: "no-cache" },
+  "favicon.svg": { typ: "image/svg+xml", cache: "public, max-age=86400" },
+  "fonts/fraunces-latin.woff2": { typ: "font/woff2", cache: "public, max-age=604800" },
+  "fonts/nunito-sans-latin.woff2": { typ: "font/woff2", cache: "public, max-age=604800" },
+  "fonts/caveat-latin.woff2": { typ: "font/woff2", cache: "public, max-age=604800" },
+  "img/haus-vorher.jpg": { typ: "image/jpeg", cache: "public, max-age=86400" },
+  "img/haus-nachher.jpg": { typ: "image/jpeg", cache: "public, max-age=86400" },
 };
 
 const NACHBAU_PFAD = "/ph-nachbau";
@@ -65,6 +75,7 @@ function absender(c: Context<Umgebung>): string {
 export function erstelleApp(t: AppTeile): Hono<Umgebung> {
   const app = new Hono<Umgebung>();
   const demo = ladeDemoAnzeige(t.konfig.demoOrdner);
+  const bildnachweise = leseBloecke(readFileSync(BILDNACHWEISE, "utf8"));
 
   app.use(
     "*",
@@ -95,13 +106,18 @@ export function erstelleApp(t: AppTeile): Hono<Umgebung> {
     }
   });
 
-  app.get("/static/:datei", (c) => {
-    const datei = c.req.param("datei");
-    const typ = STATISCH[datei];
-    if (!typ) return c.notFound();
-    const inhalt = readFileSync(path.join(OEFFENTLICH, datei));
-    return c.body(new Uint8Array(inhalt), 200, { "Content-Type": typ, "Cache-Control": "no-cache" });
+  app.get("/static/:pfad{.+}", (c) => {
+    const pfad = c.req.param("pfad");
+    const eintrag = Object.hasOwn(STATISCH, pfad) ? STATISCH[pfad] : undefined;
+    if (!eintrag) return c.notFound();
+    const inhalt = readFileSync(path.join(OEFFENTLICH, ...pfad.split("/")));
+    return c.body(new Uint8Array(inhalt), 200, { "Content-Type": eintrag.typ, "Cache-Control": eintrag.cache });
   });
+
+  // Versions-Vermerk im Seitenfuß: Die Seite zeigt den Changelog, neueste Version oben.
+  app.get("/version", (c) => c.html(<VersionSeite stand={versionsStand()} />));
+
+  app.get("/bildnachweise", (c) => c.html(<Textseite titel="Bildnachweise" bloecke={bildnachweise} />));
 
   const aktuellerMakler = (c: Context<Umgebung>): Makler | null => {
     const ausLink = c.req.query("m");

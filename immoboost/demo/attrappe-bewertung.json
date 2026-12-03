@@ -30,7 +30,7 @@
     {
       "bereich": "bildwelt",
       "punkte": 4,
-      "begruendung": "Acht Fotos zeigen Haus und Garten von außen, aber Küche und Wohnzimmer fehlen. Bild 5 ist so dunkel, dass man den Flur kaum erkennt.",
+      "begruendung": "Die zwei Fotos zeigen das Haus von außen, beide fast aus demselben Winkel und bei grauem Himmel. Auf Bild 1 steht die Mülltonne im Vordergrund. Küche, Wohnzimmer und Garten sieht man nicht.",
       "belege": [
         {
           "art": "motiv_fehlt",
@@ -42,10 +42,14 @@
         },
         {
           "art": "bild",
-          "inhalt": "5"
+          "inhalt": "1"
+        },
+        {
+          "art": "bild",
+          "inhalt": "2"
         }
       ],
-      "hebel": "Ergänzen Sie helle Fotos von Küche und Wohnzimmer und ersetzen Sie das dunkle Bild 5 durch eine Aufnahme bei Tageslicht.",
+      "hebel": "Fotografieren Sie das Haus bei Sonne und ohne Mülltonne neu und ergänzen Sie helle Fotos von Küche, Wohnzimmer und Garten.",
       "aufwand": "mittel"
     },
     {
@@ -194,51 +198,15 @@
   "bilder": [
     {
       "nummer": 1,
-      "motiv": "Außenansicht Straße",
-      "qualitaet": "gut",
-      "hinweis": ""
+      "motiv": "Außenansicht",
+      "qualitaet": "mittel",
+      "hinweis": "grauer Himmel, Mülltonne im Vordergrund"
     },
     {
       "nummer": 2,
-      "motiv": "Außenansicht Garten",
-      "qualitaet": "gut",
-      "hinweis": ""
-    },
-    {
-      "nummer": 3,
-      "motiv": "Garten",
-      "qualitaet": "mittel",
-      "hinweis": ""
-    },
-    {
-      "nummer": 4,
-      "motiv": "Terrasse",
-      "qualitaet": "mittel",
-      "hinweis": ""
-    },
-    {
-      "nummer": 5,
-      "motiv": "Flur",
+      "motiv": "Außenansicht",
       "qualitaet": "schwach",
-      "hinweis": "sehr dunkel"
-    },
-    {
-      "nummer": 6,
-      "motiv": "Bad",
-      "qualitaet": "mittel",
-      "hinweis": ""
-    },
-    {
-      "nummer": 7,
-      "motiv": "Schlafzimmer",
-      "qualitaet": "mittel",
-      "hinweis": ""
-    },
-    {
-      "nummer": 8,
-      "motiv": "Garage",
-      "qualitaet": "mittel",
-      "hinweis": ""
+      "hinweis": "fast dieselbe Aufnahme wie Bild 1"
     }
   ]
 }

@@ -1,14 +1,26 @@
 {
-  "hinweis": "Festes Muster für die Stufe Musterexposé. Alle Angaben sind erfunden, die Bilder sind Platzhalter.",
+  "hinweis": "Festes Muster für die Stufe Musterexposé. Alle Angaben sind erfunden. Die Fotos sind Beispielbilder von Pixabay (docs/bildnachweise.md).",
   "titel": "Familienhaus mit Garten am Stadtrand",
   "unterzeile": "Einfamilienhaus in Musterstadt, freistehend, sofort frei",
   "preis": "Kaufpreis 498.000 €",
-  "titelbild": "01-aussen-strasse.jpg",
+  "titelbild": "muster-haus.jpg",
   "leiste": [
-    ["Wohnfläche", "145 m²"],
-    ["Grundstück", "610 m²"],
-    ["Zimmer", "6"],
-    ["Baujahr", "1984"]
+    [
+      "Wohnfläche",
+      "145 m²"
+    ],
+    [
+      "Grundstück",
+      "610 m²"
+    ],
+    [
+      "Zimmer",
+      "6"
+    ],
+    [
+      "Baujahr",
+      "1984"
+    ]
   ],
   "abschnitte": [
     {
@@ -26,11 +38,12 @@
         "Keller: Heizungsraum, Waschküche, zwei Lagerräume",
         "Außen: Terrasse nach Südwesten, Garten, Garage, ein Stellplatz"
       ],
-      "bild": { "datei": "02-aussen-garten.jpg", "unter": "Platz für den Grundriss beider Etagen" }
+      "platzhalter": "Hier steht der Grundriss beider Etagen"
     },
     {
       "titel": "Modernisierungen",
       "liste": [
+        "2021: Photovoltaik-Anlage auf dem Dach",
         "2019: Gas-Brennwertheizung",
         "2016: Fenster mit Dreifachverglasung",
         "2012: Bad im Obergeschoss",
@@ -40,11 +53,26 @@
     {
       "titel": "Energieausweis",
       "tabelle": [
-        ["Art des Ausweises", "Verbrauchsausweis"],
-        ["Endenergieverbrauch", "112 kWh je m² und Jahr"],
-        ["Energieträger", "Erdgas"],
-        ["Baujahr laut Ausweis", "1984"],
-        ["Energieeffizienzklasse", "D"]
+        [
+          "Art des Ausweises",
+          "Verbrauchsausweis"
+        ],
+        [
+          "Endenergieverbrauch",
+          "112 kWh je m² und Jahr"
+        ],
+        [
+          "Energieträger",
+          "Erdgas"
+        ],
+        [
+          "Baujahr laut Ausweis",
+          "1984"
+        ],
+        [
+          "Energieeffizienzklasse",
+          "D"
+        ]
       ]
     },
     {
@@ -55,17 +83,29 @@
     },
     {
       "titel": "Unterlagen auf Anfrage",
-      "liste": ["Grundriss beider Etagen", "Energieausweis", "Flurkarte", "Wohnflächenberechnung", "Grundbuchauszug"]
+      "liste": [
+        "Grundriss beider Etagen",
+        "Energieausweis",
+        "Flurkarte",
+        "Wohnflächenberechnung",
+        "Grundbuchauszug"
+      ]
     },
     {
       "titel": "Besichtigung",
-      "text": ["Feste Termine jeden Samstag von 10 bis 12 Uhr und nach Absprache. Bitte melden Sie sich mit Ihrem Wunschtermin."]
+      "text": [
+        "Feste Termine jeden Samstag von 10 bis 12 Uhr und nach Absprache. Bitte melden Sie sich mit Ihrem Wunschtermin."
+      ]
     }
   ],
   "bilder": [
-    { "datei": "02-aussen-garten.jpg", "unter": "Gartenseite" },
-    { "datei": "04-terrasse.jpg", "unter": "Terrasse" },
-    { "datei": "06-bad.jpg", "unter": "Bad" },
-    { "datei": "07-schlafzimmer.jpg", "unter": "Schlafzimmer" }
+    {
+      "datei": "muster-wohnzimmer.jpg",
+      "unter": "Wohnzimmer"
+    },
+    {
+      "datei": "muster-vorgarten.jpg",
+      "unter": "Eingang mit Vorgarten"
+    }
   ]
 }

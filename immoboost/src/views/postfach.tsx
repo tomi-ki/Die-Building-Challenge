@@ -6,7 +6,7 @@ const HINWEIS =
 
 export function PostfachListe(p: { mails: GespeicherteMail[] }) {
   return (
-    <Seite titel="ImmoBoost: Demo-Postfach">
+    <Seite titel="ImmoBoost: Demo-Postfach" art="nuechtern">
       <main class="blatt">
         <section class="held">
           <p class="ueber">Demo</p>
@@ -16,20 +16,28 @@ export function PostfachListe(p: { mails: GespeicherteMail[] }) {
           </p>
         </section>
         {p.mails.length === 0 ? (
-          <p class="karte">Noch keine Mail. Fordern Sie auf einer Ergebnisseite den Report an.</p>
+          <p class="leer">Noch keine Mail. Fordern Sie auf einer Ergebnisseite den Report an.</p>
         ) : (
-          <ul class="postfach">
-            {p.mails.map((m) => (
-              <li>
-                <a href={`/postfach/${m.id}`}>
-                  <span class="p-betreff">{m.betreff}</span>
-                  <span class="p-zeile">
-                    An {m.empfaenger} · {datumZeit(m.erstelltAm)}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <table class="liste postfach">
+            <thead>
+              <tr>
+                <th scope="col">Betreff</th>
+                <th scope="col">An</th>
+                <th scope="col">Gesendet</th>
+              </tr>
+            </thead>
+            <tbody>
+              {p.mails.map((m) => (
+                <tr>
+                  <th scope="row">
+                    <a href={`/postfach/${m.id}`}>{m.betreff}</a>
+                  </th>
+                  <td data-spalte="An">{m.empfaenger}</td>
+                  <td data-spalte="Gesendet">{datumZeit(m.erstelltAm)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
       </main>
     </Seite>
@@ -51,7 +59,7 @@ function MailText(p: { text: string; basisUrl: string }) {
 export function PostfachMail(p: { mail: GespeicherteMail; basisUrl: string }) {
   const m = p.mail;
   return (
-    <Seite titel={`Demo-Postfach: ${m.betreff}`}>
+    <Seite titel={`Demo-Postfach: ${m.betreff}`} art="nuechtern">
       <main class="blatt">
         <p class="zurueck">
           <a href="/postfach">Zurück zum Postfach</a>

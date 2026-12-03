@@ -1,4 +1,5 @@
 import { BEREICHE, bereichName, type BereichKey } from "../domain/bereiche.js";
+import { istMindestens, type Zustand } from "../domain/zustand.js";
 import type { KiBeleg, KiBereich } from "../ki/schema.js";
 
 export function stufe(wert: number, mitte: number, gut: number): "schwach" | "mittel" | "gut" {
@@ -110,9 +111,38 @@ export function DemoBanner(p: { attrappe: boolean; beispiel: boolean; was: strin
       )}
       {p.beispiel && (
         <p class="banner banner-leise" role="note">
-          Beispiel-Anzeige: erfundenes Objekt, die Bilder sind Platzhalter.
+          Beispiel-Anzeige: erfundenes Objekt. Die Fotos sind Beispielbilder, mit einem Bildgenerator erzeugt (
+          <a href="/bildnachweise">Bildnachweise</a>).
         </p>
       )}
     </>
+  );
+}
+
+export type Stufe = "check" | "report" | "anzeige" | "dossier";
+
+const STUFEN: { key: Stufe; name: string; ab: Zustand; pfad: string }[] = [
+  { key: "check", name: "Gratis-Check", ab: "geprueft", pfad: "" },
+  { key: "report", name: "Report", ab: "report_fertig", pfad: "/report" },
+  { key: "anzeige", name: "Neue Anzeige", ab: "anzeige_fertig", pfad: "/anzeige" },
+  { key: "dossier", name: "Hausdossier", ab: "freigegeben", pfad: "/dossier" },
+];
+
+/** Wo der Verkäufer auf der Treppe steht. Erreichte Stufen sind Links, die übrigen nur Text. */
+export function Stufen(p: { id: string; zustand: Zustand; hier: Stufe }) {
+  return (
+    <ol class="stufen" aria-label="Ihre Schritte">
+      {STUFEN.map((s) => {
+        const fertig = istMindestens(p.zustand, s.ab);
+        if (s.key === p.hier) {
+          return (
+            <li class="hier" aria-current="step">
+              {s.name}
+            </li>
+          );
+        }
+        return <li class={fertig ? "fertig" : undefined}>{fertig ? <a href={`/v/${p.id}${s.pfad}`}>{s.name}</a> : s.name}</li>;
+      })}
+    </ol>
   );
 }

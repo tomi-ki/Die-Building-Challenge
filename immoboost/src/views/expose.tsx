@@ -7,6 +7,8 @@ export interface MusterAbschnitt {
   liste?: string[];
   tabelle?: [string, string][];
   bild?: { datei: string; unter: string };
+  /** Feld für etwas, das im Muster fehlt, zum Beispiel der Grundriss. Kein Bild, nur ein Rahmen mit Text. */
+  platzhalter?: string;
 }
 
 /** Inhalt des festen Musterexposés aus demo/musterexpose.json. */
@@ -50,10 +52,11 @@ export function MusterExpose(p: {
     <Seite titel="ImmoBoost: Musterexposé">
       <main class="blatt">
         <section class="held">
-          <p class="ueber">Muster</p>
+          <span class="hand">Ein Muster</span>
           <h1>So könnte Ihr Exposé aussehen</h1>
           <p class="banner banner-leise" role="note">
-            Festes Muster: Dieses Haus gibt es nicht. Alle Angaben sind erfunden, die Bilder sind Platzhalter.
+            Festes Muster: Dieses Haus gibt es nicht. Alle Angaben sind erfunden, die Fotos sind Beispielbilder (
+            <a href="/bildnachweise">Bildnachweise</a>).
           </p>
         </section>
 
@@ -102,6 +105,7 @@ export function MusterExpose(p: {
                     </table>
                   )}
                   {a.bild && <Bild datei={a.bild.datei} unter={a.bild.unter} />}
+                  {a.platzhalter && <p class="ex-platz">{a.platzhalter}</p>}
                 </section>
               ))}
               <section class="ex-abschnitt">
@@ -129,7 +133,7 @@ export function MusterExpose(p: {
         </article>
 
         <section class="karte angebot">
-          <p class="ueber">Der nächste Schritt</p>
+          <span class="hand">Der nächste Schritt</span>
           <h2>Ihr eigenes Hausdossier</h2>
           <p>
             Für Ihr Haus entsteht so ein Dokument mit dem Hausdossier: unser ganzer Befund, eine Marktwertschätzung und

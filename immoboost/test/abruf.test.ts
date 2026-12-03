@@ -8,7 +8,7 @@ import { WURZEL } from "./hilfe.js";
 const LINK = "https://www.kleinanzeigen.de/s-anzeige/helles-reihenhaus/1234567890-208-3744";
 const BILD1 = "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ab/eins?rule=$_59.JPG";
 const BILD2 = "https://img.kleinanzeigen.de/api/v1/prod-ads/images/cd/zwei?rule=$_59.JPG";
-const jpg = readFileSync(path.join(WURZEL, "demo", "bilder", "03-garten.jpg"));
+const jpg = readFileSync(path.join(WURZEL, "demo", "bilder", "01-aussen.jpg"));
 
 interface Aufruf {
   adresse: string;

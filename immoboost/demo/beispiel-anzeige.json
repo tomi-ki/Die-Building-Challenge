@@ -1,15 +1,9 @@
 {
-  "hinweis": "Erfundene Beispiel-Anzeige für die Demo. Kein echtes Objekt, keine echte Person. Die Bilder sind Platzhalter.",
+  "hinweis": "Erfundene Beispiel-Anzeige für die Demo. Kein echtes Objekt, keine echte Person. Die zwei Fotos sind Beispielbilder, mit einem Bildgenerator erzeugt (docs/bildnachweise.md).",
   "link": "https://www.kleinanzeigen.de/s-anzeige/beispiel-einfamilienhaus-erfurt/0000000001-208-0000",
   "text": "Freistehendes Einfamilienhaus mit Blick auf die Stadt\n\nPreis: 485.000 € VB\n99089 Erfurt\n\nWir verkaufen unser Haus, da die Kinder aus dem Haus sind und es uns zu groß geworden ist. Das Haus ist in einem guten Zustand und wurde immer gepflegt. Es hat 5 Zimmer, 2 Bäder und einen großen Garten mit Terrasse. Wohnfläche ca. 140 m², Grundstück 620 m². Baujahr 1978. Die Heizung ist eine Gasheizung. Garage und Stellplatz vorhanden. Die Küche bleibt drin. Ruhige Lage, trotzdem ist man schnell in der Stadt. Einkaufen und Schule in der Nähe.\n\nBesichtigung nach Absprache. Bitte nur ernst gemeinte Anfragen. Online seit September.",
   "bilder": [
-    { "datei": "01-aussen-strasse.jpg", "motiv": "Außenansicht von der Straße" },
-    { "datei": "02-aussen-garten.jpg", "motiv": "Außenansicht vom Garten" },
-    { "datei": "03-garten.jpg", "motiv": "Garten" },
-    { "datei": "04-terrasse.jpg", "motiv": "Terrasse" },
-    { "datei": "05-flur.jpg", "motiv": "Flur", "dunkel": true },
-    { "datei": "06-bad.jpg", "motiv": "Bad" },
-    { "datei": "07-schlafzimmer.jpg", "motiv": "Schlafzimmer" },
-    { "datei": "08-garage.jpg", "motiv": "Garage" }
+    { "datei": "01-aussen.jpg", "motiv": "Außenansicht bei grauem Himmel, Mülltonne im Vordergrund" },
+    { "datei": "02-aussen-zweite.jpg", "motiv": "Außenansicht, fast dieselbe Aufnahme noch einmal" }
   ]
 }

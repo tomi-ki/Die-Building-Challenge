@@ -85,10 +85,13 @@ describe("Bildreihenfolge", () => {
     expect(ordneBilder([], 0)).toEqual([]);
   });
 
-  it("enthält in der Demo-Fassung jedes der 8 Bilder genau einmal", () => {
-    const nummern = ordneBilder(demoNeueAnzeige.bildreihenfolge, 8).map((b) => b.nummer);
-    expect([...nummern].sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(nummern.at(-1)).toBe(5); // das dunkle Bild ans Ende
+  it("enthält in der Demo-Fassung jedes Bild der Beispiel-Anzeige genau einmal", () => {
+    const nummern = ordneBilder(demoNeueAnzeige.bildreihenfolge, demo.bilder.length).map((b) => b.nummer);
+    expect([...nummern].sort()).toEqual(demo.bilder.map((_, i) => i + 1));
+    // Die Demo-Fassung nennt jedes Bild selbst, mit Grund. Nichts wird nur aufgefüllt.
+    expect(demoNeueAnzeige.bildreihenfolge).toHaveLength(demo.bilder.length);
+    expect(demoNeueAnzeige.bildreihenfolge.every((b) => b.grund.length > 10)).toBe(true);
+    expect(nummern.at(-1)).toBe(2); // die fast gleiche zweite Aufnahme ans Ende
   });
 });
 

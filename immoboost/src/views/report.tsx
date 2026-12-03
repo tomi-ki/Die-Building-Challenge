@@ -5,7 +5,7 @@ import { PREIS_ANZEIGE_EUR } from "../vorgang/kontakt.js";
 import type { WeitergabeAnsicht } from "../vorgang/weitergabe.js";
 import { datum, euro, Seite } from "./layout.js";
 import { WeitergabeKarte } from "./makler.js";
-import { Balkenliste, belegText, BereichKarte, DemoBanner, ScoreRing } from "./teile.js";
+import { Balkenliste, belegText, BereichKarte, DemoBanner, ScoreRing, Stufen } from "./teile.js";
 
 /** Der Inhalt des Reports. Dieselben Bausteine für die Webseite und für das PDF. */
 function ReportKoerper(p: { r: ReportInhalt }) {
@@ -114,6 +114,7 @@ export function ReportSeite(p: {
   return (
     <Seite titel={`Ihr ImmoBoost-Report: ${r.score} von 100`}>
       <main class="blatt">
+        <Stufen id={v.id} zustand={v.zustand} hier="report" />
         <DemoBanner attrappe={bw.pruefer === "attrappe"} beispiel={v.quelle === "demo"} was="Dieser Report" />
 
         <section class="score karte">
@@ -133,7 +134,7 @@ export function ReportSeite(p: {
         <ReportKoerper r={r} />
 
         <section class="karte angebot">
-          <p class="ueber">Der nächste Schritt</p>
+          <span class="hand">Der nächste Schritt</span>
           {hatAnzeige ? (
             <>
               <h2>Ihre neue Anzeige liegt bereit</h2>

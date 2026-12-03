@@ -5,7 +5,7 @@ import type { KiBereich } from "../ki/schema.js";
 import type { VorgangAnsicht } from "../vorgang/dienst.js";
 import { EINWILLIGUNG_REPORT, MAX_BESTAETIGUNGSMAILS, type KontaktAnsicht } from "../vorgang/kontakt.js";
 import { euro, ganz, Seite } from "./layout.js";
-import { BereichKarte, DemoBanner, Punkte, ScoreRing } from "./teile.js";
+import { BereichKarte, DemoBanner, Punkte, ScoreRing, Stufen } from "./teile.js";
 
 export interface ErgebnisProps {
   v: VorgangAnsicht;
@@ -67,6 +67,7 @@ function ReportKarte(p: ErgebnisProps & { nachKey: Map<BereichKey, KiBereich> })
   if (istMindestens(v.zustand, "report_fertig")) {
     return (
       <section class="karte frei" id="report">
+        <span class="hand">Geschafft</span>
         <h2>Ihr Report ist freigeschaltet</h2>
         <p>
           Alle 8 Bereiche mit Begründung, Ihr Preis im Vergleich und die Fragen, die Kaufinteressenten stellen werden.
@@ -81,6 +82,7 @@ function ReportKarte(p: ErgebnisProps & { nachKey: Map<BereichKey, KiBereich> })
   const darfNochmal = (p.kontakt?.mailsGesendet ?? 0) < MAX_BESTAETIGUNGSMAILS;
   return (
     <section class="karte gesperrt" id="report">
+      <span class="hand">Kostenlos für Sie</span>
       <h2>Im Report: alle 8 Bereiche</h2>
       <GesperrteListe v={v} nachKey={p.nachKey} />
       <p>
@@ -130,12 +132,13 @@ export function Ergebnis(p: ErgebnisProps) {
   return (
     <Seite titel={`Ihr Anzeigen-Score: ${bw.score} von 100`}>
       <main class="blatt">
+        <Stufen id={p.v.id} zustand={p.v.zustand} hier="check" />
         <DemoBanner attrappe={bw.pruefer === "attrappe"} beispiel={p.v.quelle === "demo"} was="Dieses Ergebnis" />
 
         <section class="score karte">
           <ScoreRing score={bw.score} />
           <div>
-            <p class="ueber">Ihr Anzeigen-Score</p>
+            <span class="hand">Ihr Anzeigen-Score</span>
             <h1>{e?.titel ?? "Ihre Anzeige"}</h1>
             <p class="kurzurteil">{bw.kurzurteil}</p>
             {e?.preis_eur && (

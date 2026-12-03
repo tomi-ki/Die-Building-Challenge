@@ -209,7 +209,7 @@ Regeln und Prüfung der Nutzungsbedingungen in ADR 0002. Ablauf:
 | P4 | Hausdossier, Freigabe, Makler-Dashboard, Einwilligungen | | kurzer Stand |
 | P5 | Demo-Durchlauf, Tests, README, Drehbuch | Do 10.12. | Abnahme |
 
-**Stand 03.12.2026:** P0 bis P4 sind gebaut. AK14 bis AK18 sind je durch Tests belegt, ein Durchlauf im Browser hat die Treppe bis zum freigegebenen Hausdossier und zum Makler-Dashboard gezeigt. Offen aus P1: der Lauf mit echtem API-Schlüssel und die Kostenmessung. Offen aus P3: ein echter PriceHubble-Lauf, der Anlegen und Export in einem Zug schafft, nur mit dem Konto-Inhaber. Offen für P5: Demo-Durchlauf, Drehbuch, neuer Look.
+**Stand 03.12.2026:** P0 bis P4 sind gebaut. AK14 bis AK18 sind je durch Tests belegt, ein Durchlauf im Browser hat die Treppe bis zum freigegebenen Hausdossier und zum Makler-Dashboard gezeigt. Offen aus P1: der Lauf mit echtem API-Schlüssel und die Kostenmessung. Offen aus P3: ein echter PriceHubble-Lauf, der Anlegen und Export in einem Zug schafft, nur mit dem Konto-Inhaber. Der neue Look (Entwurf 03 „Warm und persönlich“) ist mit Version 0.5.0 gebaut, dazu der Versions-Vermerk im Seitenfuß mit der Seite `/version`. Offen für P5: Demo-Durchlauf, Drehbuch.
 
 ## 15. Was der Konto-Inhaber liefern muss
 
@@ -229,7 +229,7 @@ Regeln und Prüfung der Nutzungsbedingungen in ADR 0002. Ablauf:
 5. Vor einem echten Betrieb: den Link-Abruf mit einem Anwalt oder mit Kleinanzeigen klären (ADR 0005, Abschnitt „Was bleibt“).
 6. Aufbewahrung nach der Bestätigung: Wie lange bleiben Report, Adresse und Bilder gespeichert? Die Demo löscht nur Unbestätigtes.
 7. Titel-Länge bei Kleinanzeigen: Der Code prüft auf 65 Zeichen (unser Stand). Vor einem echten Betrieb am Portal nachmessen.
-8. Demo-Fotos: Die Bilder der Beispiel-Anzeige und des Musterexposés sind beschriftete Platzhalter. Für das Video braucht es erzeugte Beispielbilder.
+8. Demo-Fotos: Seit Version 0.5.0 hat die Beispiel-Anzeige zwei erzeugte Beispielbilder (beide von außen, als Beispielbild gekennzeichnet), das Musterexposé Fotos von Pixabay (`docs/bildnachweise.md`). Offen: Sollen für das Video Innenräume dazukommen?
 9. Adresse beim Hausdossier: Heute ist die Straße freiwillig, ohne sie gilt eine Näherung als Annahme. Die Lage bestimmt den Wert am stärksten. Soll die Straße Pflicht werden?
 10. Qualität und Zustand: Heute steht alles auf Stufe 2 von 4 als Annahme. Soll der Prüfer die Stufen vor dem Lauf setzen, oder schätzt die KI sie aus den Fotos (dann mit Herkunft `foto`)?
 11. Weitergabe des PriceHubble-PDF: Das Hausdossier gibt den Export unverändert an den Verkäufer weiter. Der Export aus dem echten Dash trägt die Kontaktangaben des Konto-Inhabers. Ob der Vertrag des Kontos die Weitergabe und die gewerbliche Nutzung erlaubt, ist offen (ADR 0002). Vor dem ersten echten Dossier an einen Kunden klären.

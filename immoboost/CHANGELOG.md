@@ -1,5 +1,20 @@
 # Changelog ImmoBoost
 
+## 0.5.0 - 2026-12-03 (neuer Look, noch nicht veröffentlicht)
+
+- Die ganze Treppe trägt den Look „Warm und persönlich“ (Entwurf 03 der Homepage-Entwürfe): Creme, Terrakotta, Salbei, Schriften Fraunces, Nunito Sans und Caveat. Verhalten, Routen und Regeln sind unverändert.
+- Neue Startseite mit der Hauptzeile „Bessere Immobilienanzeigen für private Verkäufer. Mit Punktzahl statt Bauchgefühl.“, Beispiel, Ablauf, vier Versprechen, den drei Preisstufen 0 €, 15 € und 300 € und häufigen Fragen. Der Look kommt aus dem Entwurf, die Aussagen aus der Spezifikation: Der Check läuft sofort und ohne E-Mail, das Beispiel zeigt die gemessenen Punktzahlen der Beispiel-Anzeige (48 und 63), es gibt keine erfundenen Kundenstimmen.
+- Die Seiten des Verkäufers zeigen oben, auf welcher Stufe er steht: Gratis-Check, Report, Neue Anzeige, Hausdossier.
+- Prüfer, Makler und Postfach sind nüchtern gehalten, mit echten Tabellen. Auf dem Handy wird jede Zeile zu einem Block.
+- Schriften liegen lokal unter `src/public/fonts`, kein fremder Server. In den PDFs (Report, Befund im Hausdossier) sind Fraunces und Nunito Sans eingebettet, der Grund bleibt weiß.
+- Die Beispiel-Anzeige hat jetzt zwei Fotos statt acht beschrifteter Platzhalter: zwei fast gleiche Außenaufnahmen bei grauem Himmel, mit einem Bildgenerator erzeugt und so gekennzeichnet. Die festen Demo-Antworten passen dazu (Bildwelt, Bildreihenfolge, fehlende Fotos). Punkte und Score bleiben gleich. Das Musterexposé zeigt Fotos von Pixabay.
+- Neue Seite `/bildnachweise` aus `docs/bildnachweise.md`: Herkunft und Lizenz der Fotos und der drei Schriften. Im Seitenfuß verlinkt.
+- Versions-Vermerk im Seitenfuß jeder Seite, zum Beispiel `v0.5.0 · 65c30b1 · 03.12.2026`. Ein Klick öffnet `/version` mit allen Versionen aus dieser Datei, die neueste oben. Die Version kommt aus `package.json`, der Commit beim Start aus Git, ohne Git steht dort „lokal“. Der Leser kennt Überschriften, Listen, **Fettdruck** und `Code`, alles andere gibt er als Text aus.
+- Eigenes Rot für „schwach“ und Fehler, getrennt vom Terrakotta der Knöpfe. Kontrast von Text gemessen, mindestens 4,5:1, auch Platzhaltertext. Sichtbarer Fokus, kein Querscrollen bei 390 px.
+- Eigenes Seitenzeichen (`favicon.svg`), damit die Konsole ohne Fehler bleibt.
+- `npm run demo:bilder` erzeugt keine Platzhalter mehr, sondern übernimmt die Fotos als verkleinerte Kopien aus `HomePage-Mockups/assets/img`.
+- 249 Tests, davon 14 mit echtem Browser. Neu: Changelog einlesen, Seite `/version`, Vermerk im Fuß, Bildnachweise, statische Dateien, Texte der Startseite.
+
 ## 0.4.0 - 2026-12-03 (Phase 4, noch nicht veröffentlicht)
 
 - Hausdossier als ein PDF (AK14): eigener Befund als Teil 1, dahinter unverändert das PriceHubble-PDF als Teil 2, zusammengeführt mit `pdf-lib`. Der Befund zeigt Eckdaten, die drei größten Verkaufshindernisse, alle 8 Bereiche, das Marktband in € je m², die Kapitalbindung als Untergrenze, die Fragen der Kaufinteressenten, die Annahmenliste und die Grenzen. Auf dem Deckblatt steht „Marktwertschätzung, kein Verkehrswertgutachten“.

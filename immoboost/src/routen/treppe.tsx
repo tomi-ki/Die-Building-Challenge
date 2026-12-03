@@ -1,11 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import type { Context, Hono } from "hono";
 import type { AppTeile, Umgebung } from "../app-typen.js";
 import { findeMakler } from "../db.js";
 import { istMindestens, type Zustand } from "../domain/zustand.js";
 import { ladeMail, listeMails } from "../mail/mailer.js";
+import { DRUCK_CSS } from "../pdf/druck-css.js";
 import { PdfNichtBereit } from "../pdf/erzeuger.js";
 import { baueReport } from "../report/report.js";
 import { formularToken, tokenStimmt } from "../sitzung.js";
@@ -19,10 +19,6 @@ import { erzeugeAnzeige, exposeFrei, kaufeAnzeige, kaufeExpose, ladeNeueAnzeige,
 import { bestaetige, fordereReportAn, ladeKontakt, signaturStimmt, widerrufe } from "../vorgang/kontakt.js";
 import { ladeWeitergabe } from "../vorgang/weitergabe.js";
 
-const DRUCK_CSS = readFileSync(
-  path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "druck.css"),
-  "utf8",
-);
 const PDF_FUSS = "ImmoBoost-Report · Bessere Anzeige, keine Verkaufsgarantie";
 
 type C = Context<Umgebung>;

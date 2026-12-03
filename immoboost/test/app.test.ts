@@ -8,6 +8,7 @@ import { leseAnzeigenSeite } from "../src/anzeige/kleinanzeigen.js";
 import { filtereBereiche } from "../src/domain/belege.js";
 import type { AnzeigenPruefer } from "../src/ki/pruefer.js";
 import { pruefeForm } from "../src/ki/schema.js";
+import { BEISPIEL } from "../src/views/landing.js";
 import { nachgebauteSeite } from "./anzeigenseite.js";
 import { baueApp, besuche, DEMO, demo, demoAntwort, falscherAbrufer, festerPruefer, formular } from "./hilfe.js";
 
@@ -46,8 +47,23 @@ describe("AK1 Landingpage", () => {
     const { app } = baue();
     const { res, html, token } = await besuche(app);
     expect(res.status).toBe(200);
-    expect(html).toContain("Ihre Immobilien-Anzeige kostenlos prüfen");
-    expect(html).toContain("keine Verkaufsgarantie");
+    expect(html).toContain("Anzeige kostenlos prüfen");
+    expect(html).toContain("Bessere Anzeige, keine Verkaufsgarantie.");
+    expect(html).toContain("Für alle, die selbst verkaufen");
+    // Die Hauptzeile steht wörtlich da, die zweite Hälfte in einem eigenen <span>.
+    expect(html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).toContain(
+      "Bessere Immobilienanzeigen für private Verkäufer. Mit Punktzahl statt Bauchgefühl.",
+    );
+    // Der Check läuft ohne E-Mail: Das Formular der Startseite fragt keine ab.
+    expect(html).not.toContain('type="email"');
+    expect(html).toContain("ohne Anmeldung, ohne E-Mail");
+    // Drei Preisstufen, und kein Werben gegen den Makler: Er ist der Vertriebsweg.
+    for (const preis of ["0 €", "15 €", "300 €"]) expect(html).toContain(`<div class="betrag">${preis}</div>`);
+    expect(html.toLowerCase()).not.toContain("ohne makler");
+    // Der Entwurf versprach Zahlen, die die Demo nicht misst. Auf der Seite stehen die gemessenen.
+    expect(html).not.toContain("Score 28");
+    expect(html).toContain(`${BEISPIEL.vorher.score} von 100`);
+    expect(html).toContain(`${BEISPIEL.nachher.score} von 100`);
     expect(token).toMatch(/^[0-9a-f]{64}$/);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(res.headers.get("content-security-policy")).toContain("default-src 'self'");
@@ -91,12 +107,12 @@ describe("AK3 Eingabe", () => {
     const a = db.prepare("SELECT quelle, rohtext FROM anzeige").get() as { quelle: string; rohtext: string };
     expect(a.quelle).toBe("demo");
     expect(a.rohtext).toBe(demo.text);
-    expect((db.prepare("SELECT COUNT(*) AS n FROM bild").get() as { n: number }).n).toBe(8);
+    expect((db.prepare("SELECT COUNT(*) AS n FROM bild").get() as { n: number }).n).toBe(demo.bilder.length);
   });
 
   it("ruft die eigene Anzeige nach dem Häkchen genau einmal ab und prüft sie", async () => {
     const link = "https://www.kleinanzeigen.de/s-anzeige/helles-reihenhaus/1234567890-208-3744";
-    const jpg = readFileSync(path.join(DEMO, "bilder", "03-garten.jpg"));
+    const jpg = readFileSync(path.join(DEMO, "bilder", "01-aussen.jpg"));
     const abrufer = falscherAbrufer({
       ok: true,
       link,
@@ -292,7 +308,7 @@ describe("AK4-AK6 Gratis-Check", () => {
       headers: { cookie: cookies },
       body: formular({ _t: token, link: "", text: demo.text }, [
         { name: "a.png", daten: await sharp({ create: { width: 40, height: 30, channels: 3, background: "#888" } }).png().toBuffer(), typ: "image/png" },
-        ...Array.from({ length: 4 }, (_, i) => ({ name: `b${i}.jpg`, daten: readFileSync(path.join(DEMO, "bilder", demo.bilder[i]!.datei)), typ: "image/jpeg" })),
+        ...Array.from({ length: 4 }, (_, i) => ({ name: `b${i}.jpg`, daten: readFileSync(path.join(DEMO, "bilder", demo.bilder[i % demo.bilder.length]!.datei)), typ: "image/jpeg" })),
       ]),
     });
     expect(res.status).toBe(303);

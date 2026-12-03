@@ -7,6 +7,7 @@ import type { AnzeigenSchreiber, SchreibErgebnis } from "../src/ki/pruefer.js";
 import type { KiNeueAnzeige } from "../src/ki/schema.js";
 import { listeMails } from "../src/mail/mailer.js";
 import { PdfNichtBereit, type PdfErzeuger } from "../src/pdf/erzeuger.js";
+import { BEISPIEL } from "../src/views/landing.js";
 import { ladeNeueAnzeige } from "../src/vorgang/kauf.js";
 import { bestaetige, EINWILLIGUNG_REPORT, fordereReportAn, maskiereEmail } from "../src/vorgang/kontakt.js";
 import { loescheUnbestaetigte } from "../src/vorgang/loeschen.js";
@@ -368,7 +369,7 @@ describe("AK10 neue Anzeige für 15 €", () => {
     expect(html).toContain('<mark class="luecke">[Bitte ergänzen: Einbaujahr der Heizung]</mark>');
     expect(html).toContain("Das müssen Sie noch ergänzen");
     expect(html).toContain("Ihre Bilder in neuer Reihenfolge");
-    expect(html.match(/<strong>Platz \d<\/strong>/g)).toHaveLength(8);
+    expect(html.match(/<strong>Platz \d<\/strong>/g)).toHaveLength(demo.bilder.length);
     expect(html).toContain("Diese Fotos fehlen");
     expect(html).toContain("§ 87");
     expect(html).toContain("keine Rechtsberatung");
@@ -390,6 +391,10 @@ describe("AK10 neue Anzeige für 15 €", () => {
     expect(html).toContain("Vorher und nachher je Bereich");
     expect(html).toContain("(gleiche Fotos)");
     expect(a.ereignisse.find((e) => e.ereignis === "anzeige_fertig")?.daten).toMatchObject({ score_vorher: 48, score_nachher: 63 });
+    // Die Startseite zeigt als Beispiel genau diese gemessenen Werte und Titel, keine erfundenen.
+    const bewertung = a.db.prepare("SELECT score FROM bewertung").get() as { score: number };
+    expect(BEISPIEL.vorher).toEqual({ score: bewertung.score, titel: demoAntwort.eckdaten.titel });
+    expect(BEISPIEL.nachher).toEqual({ score: dok.nachher?.score, titel: demoNeueAnzeige.titel });
   });
 
   it("gibt ohne Kauf keine neue Anzeige heraus und verkauft sie nicht vor dem Report", async () => {
@@ -483,10 +488,11 @@ describe("AK11 Musterexposé mit Preisschalter", () => {
     expect(html).toContain("Energieeffizienzklasse");
     expect(html).not.toContain("freischalten");
     expect(zahl(a, "zahlung")).toBe(1); // nur die neue Anzeige
-    const bild = await a.app.request("/muster/bild/01-aussen-strasse.jpg");
+    const bild = await a.app.request("/muster/bild/muster-haus.jpg");
     expect(bild.status).toBe(200);
     expect(bild.headers.get("content-type")).toBe("image/jpeg");
-    expect((await a.app.request("/muster/bild/05-flur.jpg")).status).toBe(404);
+    // Ein Bild der Beispiel-Anzeige liegt im selben Ordner, gehört aber nicht zum Muster.
+    expect((await a.app.request("/muster/bild/01-aussen.jpg")).status).toBe(404);
     expect((await a.app.request("/muster/bild/..%2Fbeispiel-anzeige.json")).status).toBe(404);
   });
 

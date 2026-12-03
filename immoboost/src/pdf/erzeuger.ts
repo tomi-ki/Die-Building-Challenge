@@ -57,7 +57,7 @@ export function erstellePlaywrightPdf(): PdfErzeuger {
           printBackground: true,
           displayHeaderFooter: true,
           headerTemplate: "<span></span>",
-          footerTemplate: `<div style="width:100%;padding:0 14mm;font-family:Arial,sans-serif;font-size:8px;color:#6b7a76;display:flex;justify-content:space-between;"><span>${maskiere(fusszeile)}</span><span>Seite <span class="pageNumber"></span> von <span class="totalPages"></span></span></div>`,
+          footerTemplate: `<div style="width:100%;padding:0 14mm;font-family:Arial,sans-serif;font-size:8px;color:#6e5b4e;display:flex;justify-content:space-between;"><span>${maskiere(fusszeile)}</span><span>Seite <span class="pageNumber"></span> von <span class="totalPages"></span></span></div>`,
           margin: { top: "14mm", right: "14mm", bottom: "18mm", left: "14mm" },
         });
       } finally {

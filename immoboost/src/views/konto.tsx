@@ -20,8 +20,8 @@ export function KontoLeiste(p: { konto: Konto; token: string }) {
 
 export function Anmeldeseite(p: { token: string; weiter: string; eingerichtet: Rolle[]; login?: string; meldung?: string }) {
   return (
-    <Seite titel="ImmoBoost: Anmelden">
-      <main class="blatt">
+    <Seite titel="ImmoBoost: Anmelden" art="nuechtern">
+      <main class="blatt schmal">
         <section class="held">
           <p class="ueber">Für Makler und Prüfer</p>
           <h1>Anmelden</h1>
@@ -36,7 +36,7 @@ export function Anmeldeseite(p: { token: string; weiter: string; eingerichtet: R
               <code>.env.example</code>.
             </p>
           ) : (
-            <form class="formular" method="post" action="/anmelden">
+            <form class="formular" method="post" action="/anmelden" data-wartet>
               <input type="hidden" name="_t" value={p.token} />
               <input type="hidden" name="weiter" value={p.weiter} />
               <label for="login">Login</label>

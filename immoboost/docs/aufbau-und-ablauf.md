@@ -70,7 +70,7 @@ immoboost/
   README.md  CHANGELOG.md  CLAUDE.md  package.json  .env.example  start.cmd
   docs/      spec.md, adr/0001 bis 0007, pricehubble-formular.md
   konfig/    gewichte.json (8 Bereiche), dossier.json (Kapitalbindung)
-  demo/      Beispiel-Anzeige, Platzhalter-Bilder, Marktband, feste Antworten, Musterexposé
+  demo/      Beispiel-Anzeige mit zwei Beispielbildern, Marktband, feste Antworten, Musterexposé
   scripts/   einrichten, demo-reset, demo-bilder, ph-vermessen, ph-lauf
   src/
     server.ts, app.tsx, config.ts, db.ts, sitzung.ts, pw-pfad.ts
@@ -86,7 +86,7 @@ immoboost/
     mail/      Mailer (Postfach) und Mailtexte
     pdf/       PDF aus HTML über Playwright, Zusammenführen mit pdf-lib
     ph/        PriceHubble: Feldabbildung, Selektoren, Treiber, Nachbau, Zähler
-    public/    stil.css, app.js, druck.css
+    public/    stil.css, app.js, druck.css, fonts/ (drei Schriften), img/ (zwei Fotos der Startseite)
   test/      18 Testdateien (Vitest)
   data/      entsteht beim Start, nicht im Repo
 ```
@@ -112,7 +112,7 @@ Es gibt kein eigenes Frontend-Projekt. Jede Seite ist eine JSX-Funktion in `src/
 
 Drei Regeln prägen das Frontend. Die Content-Security-Policy erlaubt nur eigene Quellen, also keine Inline-Stile und keine Inline-Skripte. Jedes Formular trägt ein Token, das an das Sitzungs-Cookie `ib_s` gebunden ist. Seiten, auf denen im Hintergrund etwas läuft, laden sich alle 3 Sekunden selbst neu.
 
-> **Neuer Look geplant:** Als Nächstes sollen die Seiten der ganzen Treppe ein neues Aussehen bekommen. Dafür wichtig: Neue Klassen gehören in `src/public/stil.css`, Inline-Stile sind gesperrt, und nach jeder Änderung an CSS oder JS zählt man `STAND` in `src/views/layout.tsx` hoch.
+> **Look seit Version 0.5.0:** Die ganze Treppe trägt den Look „Warm und persönlich“ (Entwurf 03 der Homepage-Entwürfe): Creme, Terrakotta, Salbei, Schriften Fraunces, Nunito Sans und Caveat, alle lokal. Die Handschrift steht nur als kurze Dachzeile über Überschriften und als Notiz an Bildern (Klasse `hand`), nie in Formularen, Zahlen, Tabellen, Knöpfen oder Fehlermeldungen. Prüfer, Makler und Postfach laufen als `art="nuechtern"` mit echten Tabellen. Neue Klassen gehören in `src/public/stil.css`, Inline-Stile sind gesperrt, und nach jeder Änderung an CSS oder JS zählt man `STAND` in `src/views/layout.tsx` hoch. Die PDFs haben eigene Stile in `druck.css`, die Schriften bettet `src/pdf/druck-css.ts` ein.
 
 ### Pakete
 
@@ -226,7 +226,7 @@ Die Spezifikation zählt sieben Stufen S1 bis S7. Die Infografik fasst sie zu se
 
 Die Startseite `GET /` zeigt das Versprechen und das Formular. Ein Aufruf mit `?m=<Kennung>` merkt sich den werbenden Makler im Cookie `ib_m` und speichert ihn später am Vorgang. `POST /pruefen` kennt drei Wege:
 
-1. **Link der Beispiel-Anzeige:** lädt Text und acht Platzhalter-Bilder aus `demo/`. Abgerufen wird nichts.
+1. **Link der Beispiel-Anzeige:** lädt Text und zwei Beispielbilder aus `demo/`. Abgerufen wird nichts.
 2. **Link einer eigenen Anzeige ohne Text:** ein Einzelabruf bei Kleinanzeigen, nur mit dem Häkchen „Das ist meine eigene Anzeige“, nur für Links der Form `https://www.kleinanzeigen.de/s-anzeige/…`, mit ehrlicher Kennung, ohne Cookies. Bei einer Sperre bittet die Seite um Text und Fotos (ADR 0005).
 3. **Text und Bilder:** mindestens 80 und höchstens 20.000 Zeichen, höchstens 20 Bilder, JPG, PNG oder WebP, je höchstens 10 MB.
 
@@ -366,7 +366,9 @@ Stand Commit `e07001f`. `<Vorgang>` ist die ID aus 22 Zeichen. Wer sie kennt, si
 | Aufruf | Zweck |
 |---|---|
 | `GET /postfach`, `GET /postfach/<Nr>` | zeigt jede Mail, die verschickt worden wäre |
-| `GET /static/<Datei>` | `stil.css` und `app.js` |
+| `GET /static/<Datei>` | `stil.css`, `app.js`, das Seitenzeichen, die drei Schriften unter `fonts/` und die zwei Fotos der Startseite unter `img/`. Nur diese Dateien |
+| `GET /version` | Versionen und Änderungen aus `CHANGELOG.md`, neueste oben. Der Vermerk im Seitenfuß führt hierher |
+| `GET /bildnachweise` | Herkunft und Lizenz der Fotos und Schriften aus `docs/bildnachweise.md` |
 | `GET /muster/bild/<Datei>` | Bilder des Musterexposés |
 | `/ph-nachbau/…` | nachgebaute PriceHubble-Seite: Anmeldung, Formular `/dossier/create`, Dossier-Seite, Vorschau, Export. Nur vorhanden, solange das Ziel `nachbau` ist |
 
@@ -472,7 +474,7 @@ Der Konto-Inhaber hat am 03.12.2026 erklärt, dass sein Vertrag den automatische
 | Ziel des PriceHubble-Laufs | nachgebaute Seite, PDF als Platzhalter ohne Marktwertschätzung | Lizenz oder API-Vertrag, der die Weitergabe von Dossiers erlaubt |
 | KI ohne Schlüssel | feste, von Hand geschriebene Antworten für die Beispiel-Anzeige | `ANTHROPIC_API_KEY`. Der Lauf mit echtem Schlüssel ist noch nicht getestet |
 | Konten | zwei Demo-Konten aus der `.env` | Verwaltung für Makler und Prüfer (ADR 0007) |
-| Beispiel-Anzeige | erfunden: „Herr K. aus Erfurt“, Platzhalter-Bilder | - |
+| Beispiel-Anzeige | erfunden: „Herr K. aus Erfurt“, zwei erzeugte Beispielbilder, als solche gekennzeichnet | - |
 | Marktband | eine Zeile für Erfurt, von Hand gepflegt | Datenquelle mit Stand und Herkunft |
 | Näherungsadresse | ein Eintrag für das Postleitzahlgebiet 99089 | Straße als Pflichtangabe oder Geokodierung |
 | Musterexposé | ein festes Muster für alle | Entscheidung, ob gratis oder gegen Gebühr |
@@ -525,7 +527,7 @@ Voraussetzung ist Node.js ab Version 22.13. Entwickelt wird auf Node 24.
 | `npm run typecheck` | Typen prüfen |
 | `npm run einrichten` | Chromium für PDF und Lauf in den Projektordner laden |
 | `npm run demo:reset` | Datenbank, Uploads, PDFs, Dossiers und Protokolle löschen. Server vorher beenden |
-| `npm run demo:bilder` | Platzhalter-Bilder der Beispiel-Anzeige erzeugen |
+| `npm run demo:bilder` | Fotos der Demo als verkleinerte Kopien aus `HomePage-Mockups/assets/img` übernehmen |
 | `npm run ph:vermessen` | Bauart des Formulars lesen, trägt nichts ein. Am echten Dash nur der Konto-Inhaber |
 | `npm run ph:lauf` | Vorgang mit der Beispiel-Anzeige anlegen und Lauf starten, ohne Klicken. Mit `-- <Vorgang> --dossier <Link>` nur ein vorhandenes eigenes Dossier exportieren. Der Server darf dabei nicht laufen |
 
@@ -566,7 +568,7 @@ Die Browser-Tests werden übersprungen, wenn der Browser fehlt. Kein Test berüh
 | Was | Inhalt | Stand am 03.12.2026 |
 |---|---|---|
 | Demo-Durchlauf | ein E2E-Test der ganzen Treppe mit aufgezeichneten KI-Antworten und der nachgebauten Seite | offen (P5) |
-| Neuer Look | die Seiten der ganzen Treppe im neuen Aussehen | geplant |
+| Neuer Look | die Seiten der ganzen Treppe im Look „Warm und persönlich“, Version 0.5.0 | gebaut am 03.12.2026 |
 | Drehbuch und Video | Demo-Video von höchstens 5 Minuten | offen (P5) |
 | Echter KI-Lauf | ein Durchlauf mit `ANTHROPIC_API_KEY`, Kosten aus `ki_lauf` ablesen | offen, braucht den Schlüssel |
 | Echter PriceHubble-Lauf | Anlegen und Export in einem Zug, mit Protokoll | offen, nur mit dem Konto-Inhaber |
@@ -597,7 +599,7 @@ Die Punkte stammen aus `docs/spec.md`, Kapitel 16. Sie brauchen eine Entscheidun
 | 5 | Link-Abruf vor einem echten Betrieb mit einem Anwalt oder mit Kleinanzeigen klären |
 | 6 | Aufbewahrung nach der Bestätigung: Wie lange bleiben Report, Adresse und Bilder |
 | 7 | Titel-Länge bei Kleinanzeigen: Der Code prüft auf 65 Zeichen, am Portal nachmessen |
-| 8 | Demo-Fotos: Für das Video braucht es erzeugte Beispielbilder statt der Platzhalter |
+| 8 | Demo-Fotos: erledigt mit Version 0.5.0. Die Beispiel-Anzeige hat zwei erzeugte Beispielbilder, beide von außen. Sollen für das Video Innenräume dazukommen? |
 | 9 | Adresse beim Hausdossier: Soll die Straße Pflicht werden |
 | 10 | Qualität und Zustand: Setzt der Prüfer die Stufen, oder schätzt die KI sie aus den Fotos |
 | 11 | Weitergabe des PriceHubble-PDF: Der Export trägt die Kontaktangaben des Konto-Inhabers, die Erlaubnis zur Weitergabe ist offen |

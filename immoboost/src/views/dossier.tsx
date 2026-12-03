@@ -10,6 +10,7 @@ import { EHRLICH_DOSSIER } from "./hausdossier.js";
 import { KontoLeiste } from "./konto.js";
 import { datum, datumZeit, euro, Seite } from "./layout.js";
 import { WeitergabeKarte } from "./makler.js";
+import { Stufen } from "./teile.js";
 
 const EHRLICH = `${EHRLICH_DOSSIER}.`;
 
@@ -28,6 +29,14 @@ const ZUSTAND_TEXT: Partial<Record<Zustand, string>> = {
   dossier_entwurf: "Entwurf, wartet auf Freigabe",
   freigegeben: "freigegeben",
   gesendet: "gesendet",
+};
+
+const STAND_KLASSE: Partial<Record<Zustand, string>> = {
+  ph_laeuft: "status-offen",
+  mensch_uebernimmt: "status-schlecht",
+  dossier_entwurf: "status-offen",
+  freigegeben: "status-gut",
+  gesendet: "status-gut",
 };
 
 export const GRUND_TEXT: Record<PhGrund, string> = {
@@ -124,8 +133,9 @@ export function DossierAngebot(p: {
   return (
     <Seite titel="ImmoBoost: Ihr Hausdossier">
       <main class="blatt">
+        <Stufen id={v.id} zustand={v.zustand} hier="dossier" />
         <section class="held">
-          <p class="ueber">Angebot</p>
+          <span class="hand">Unser Angebot</span>
           <h1>Ihr Hausdossier für {euro(PREIS_DOSSIER_EUR)}</h1>
           <p class="vorspann">
             Ein Dokument für Ihr Haus: unser ganzer Befund und eine Marktwertschätzung mit Vergleichsangeboten. Ein
@@ -220,8 +230,9 @@ export function DossierStatus(p: {
   return (
     <Seite titel="ImmoBoost: Ihr Hausdossier" neuLadenSek={arbeitet ? 3 : undefined}>
       <main class="blatt">
+        <Stufen id={v.id} zustand={v.zustand} hier="dossier" />
         <section class="held">
-          <p class="ueber">Ihr Hausdossier</p>
+          <span class="hand">Ihr Hausdossier</span>
           {arbeitet && <h1>Ihr Hausdossier wird erstellt</h1>}
           {v.zustand === "mensch_uebernimmt" && !zurueck && <h1>Ein Mensch aus unserem Team übernimmt</h1>}
           {zurueck && <h1>Wir überarbeiten Ihr Hausdossier</h1>}
@@ -260,7 +271,11 @@ export function DossierStatus(p: {
                 {lauf.schritte.map((s) => (
                   <li class={s.ok ? "ok" : "offen"}>{s.ok ? s.text : "Hier übernimmt ein Mensch."}</li>
                 ))}
-                {arbeitet && <li class="laeuft">läuft …</li>}
+                {arbeitet && (
+                  <li class="laeuft">
+                    <span class="dreher" aria-hidden="true"></span>läuft …
+                  </li>
+                )}
               </ol>
             </>
           )}
@@ -289,7 +304,7 @@ const PRUEFER_HINWEIS = "Ansicht des Prüfers. Kein Hausdossier geht ohne Freiga
 export function PrueferListe(p: { zeilen: DossierZeile[]; nachbau: boolean; konto: Konto; token: string }) {
   const offen = p.zeilen.filter((z) => z.zustand === "dossier_entwurf").length;
   return (
-    <Seite titel="ImmoBoost: Hausdossiers prüfen">
+    <Seite titel="ImmoBoost: Hausdossiers prüfen" art="nuechtern">
       <main class="blatt">
         <KontoLeiste konto={p.konto} token={p.token} />
         <section class="held">
@@ -308,21 +323,40 @@ export function PrueferListe(p: { zeilen: DossierZeile[]; nachbau: boolean; kont
           )}
         </section>
         {p.zeilen.length === 0 ? (
-          <p class="karte">Noch kein Hausdossier bezahlt.</p>
+          <p class="leer">Noch kein Hausdossier bezahlt.</p>
         ) : (
-          <ul class="postfach">
-            {p.zeilen.map((z) => (
-              <li>
-                <a href={`/pruefer/${z.id}`}>
-                  <span class="p-betreff">{z.objekt ?? z.titel}</span>
-                  <span class="p-zeile">
-                    {z.titel} · {z.ort ?? "Ort unbekannt"} · {ZUSTAND_TEXT[z.zustand] ?? z.zustand} · {z.laeufe}{" "}
-                    {z.laeufe === 1 ? "Lauf" : "Läufe"} · {datumZeit(z.erstelltAm)}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <table class="liste">
+            <thead>
+              <tr>
+                <th scope="col">Objekt</th>
+                <th scope="col">Dossier</th>
+                <th scope="col">Ort</th>
+                <th scope="col">Stand</th>
+                <th scope="col" class="zahl">
+                  Läufe
+                </th>
+                <th scope="col">Bezahlt am</th>
+              </tr>
+            </thead>
+            <tbody>
+              {p.zeilen.map((z) => (
+                <tr>
+                  <th scope="row">
+                    <a href={`/pruefer/${z.id}`}>{z.objekt ?? z.titel}</a>
+                  </th>
+                  <td data-spalte="Dossier">{z.titel}</td>
+                  <td data-spalte="Ort">{z.ort ?? "Ort unbekannt"}</td>
+                  <td data-spalte="Stand">
+                    <span class={`status ${STAND_KLASSE[z.zustand] ?? ""}`}>{ZUSTAND_TEXT[z.zustand] ?? z.zustand}</span>
+                  </td>
+                  <td data-spalte="Läufe" class="zahl">
+                    {z.laeufe}
+                  </td>
+                  <td data-spalte="Bezahlt am">{datumZeit(z.erstelltAm)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
       </main>
     </Seite>
@@ -476,7 +510,7 @@ export function PrueferVorgang(p: {
   const darfStarten = v.zustand === "mensch_uebernimmt" || v.zustand === "dossier_bezahlt";
   const darfHochladen = v.zustand === "mensch_uebernimmt" || v.zustand === "dossier_entwurf";
   return (
-    <Seite titel={`ImmoBoost Prüfer: ${dossier.titel}`} neuLadenSek={v.zustand === "ph_laeuft" ? 3 : undefined}>
+    <Seite titel={`ImmoBoost Prüfer: ${dossier.titel}`} neuLadenSek={v.zustand === "ph_laeuft" ? 3 : undefined} art="nuechtern">
       <main class="blatt">
         <KontoLeiste konto={p.konto} token={p.token} />
         <p class="zurueck">
@@ -516,7 +550,7 @@ export function PrueferVorgang(p: {
             <p>Noch kein PDF.</p>
           )}
           {darfHochladen && (
-            <form class="formular" method="post" action={`/pruefer/${v.id}/hand-upload`} enctype="multipart/form-data">
+            <form class="formular" method="post" action={`/pruefer/${v.id}/hand-upload`} enctype="multipart/form-data" data-wartet>
               <input type="hidden" name="_t" value={p.token} />
               <label for="pdf">PriceHubble-PDF von Hand hochladen</label>
               <p class="hilfe">

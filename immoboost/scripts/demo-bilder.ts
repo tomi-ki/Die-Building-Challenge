@@ -1,39 +1,46 @@
-// Erzeugt die Platzhalter-Bilder der Beispiel-Anzeige. Es sind bewusst keine Fotos:
-// Bis eigene oder erzeugte Fotos da sind, steht auf jedem Bild, was es zeigen würde.
-import { mkdirSync, readFileSync } from "node:fs";
+// Übernimmt die Fotos aus den Homepage-Entwürfen (../HomePage-Mockups/assets/img) als verkleinerte
+// Kopien: die zwei Fotos der Beispiel-Anzeige, die Bilder des Musterexposés und die zwei Fotos der
+// Startseite. Die Originale bleiben unverändert. Herkunft und Lizenz: docs/bildnachweise.md
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const wurzel = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ziel = path.join(wurzel, "demo", "bilder");
-mkdirSync(ziel, { recursive: true });
+const quelle = path.resolve(wurzel, "..", "HomePage-Mockups", "assets", "img");
+const demo = path.join(wurzel, "demo", "bilder");
+const seite = path.join(wurzel, "src", "public", "img");
 
-interface DemoBild {
-  datei: string;
-  motiv: string;
-  dunkel?: boolean;
-}
-const anzeige = JSON.parse(readFileSync(path.join(wurzel, "demo", "beispiel-anzeige.json"), "utf8")) as {
-  bilder: DemoBild[];
-};
-
-const farben = ["#c9d6c3", "#d8cdb8", "#b9cdb0", "#d9c7ad", "#3a3632", "#c5d4d6", "#d6cfc6", "#c4c4bc"];
-
-function esc(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+interface Auftrag {
+  von: string;
+  nach: string;
+  breite: number;
+  /** Ausschnitt in Pixeln des Originals, bevor verkleinert wird. */
+  ausschnitt?: { left: number; top: number; width: number; height: number };
 }
 
-for (const [i, b] of anzeige.bilder.entries()) {
-  const hintergrund = farben[i % farben.length]!;
-  const schrift = b.dunkel ? "#6b655d" : "#2a3a35";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200">
-  <rect width="1600" height="1200" fill="${hintergrund}"/>
-  <rect x="60" y="60" width="1480" height="1080" fill="none" stroke="${schrift}" stroke-width="4" stroke-dasharray="18 14" opacity="0.5"/>
-  <text x="800" y="520" font-family="Georgia, serif" font-size="92" fill="${schrift}" text-anchor="middle">${esc(b.motiv)}</text>
-  <text x="800" y="640" font-family="Arial, sans-serif" font-size="44" fill="${schrift}" text-anchor="middle" opacity="0.8">Beispielbild ${i + 1} · Platzhalter, kein echtes Foto</text>
-  <text x="800" y="1080" font-family="Arial, sans-serif" font-size="34" fill="${schrift}" text-anchor="middle" opacity="0.6">ImmoBoost Demo</text>
-</svg>`;
-  await sharp(Buffer.from(svg)).jpeg({ quality: 82 }).toFile(path.join(ziel, b.datei));
-  console.log("geschrieben:", b.datei);
+const auftraege: Auftrag[] = [
+  // Beispiel-Anzeige (Herr K., Erfurt): zwei fast gleiche Außenaufnahmen, mit einem Bildgenerator erzeugt.
+  { von: "haus-amateur.jpg", nach: path.join(demo, "01-aussen.jpg"), breite: 1264 },
+  { von: "haus-amateur-variante1.jpg", nach: path.join(demo, "02-aussen-zweite.jpg"), breite: 1264 },
+  // Musterexposé: ein anderes, erfundenes Haus. Fotos von Pixabay.
+  { von: "haus-solar.jpg", nach: path.join(demo, "muster-haus.jpg"), breite: 1280 },
+  { von: "wohnzimmer.jpg", nach: path.join(demo, "muster-wohnzimmer.jpg"), breite: 1280 },
+  { von: "haus-solar.jpg", nach: path.join(demo, "muster-vorgarten.jpg"), breite: 960, ausschnitt: { left: 0, top: 380, width: 760, height: 570 } },
+  // Startseite: dasselbe Haus zweimal fotografiert.
+  { von: "haus-amateur.jpg", nach: path.join(seite, "haus-vorher.jpg"), breite: 1100 },
+  { von: "haus-profi.jpg", nach: path.join(seite, "haus-nachher.jpg"), breite: 1100 },
+];
+
+mkdirSync(demo, { recursive: true });
+mkdirSync(seite, { recursive: true });
+
+for (const a of auftraege) {
+  let bild = sharp(path.join(quelle, a.von));
+  if (a.ausschnitt) bild = bild.extract(a.ausschnitt);
+  const info = await bild
+    .resize({ width: a.breite, withoutEnlargement: true })
+    .jpeg({ quality: 80, mozjpeg: true })
+    .toFile(a.nach);
+  console.log(`${a.von} -> ${path.relative(wurzel, a.nach)} (${info.width}x${info.height}, ${Math.round(info.size / 1024)} KB)`);
 }

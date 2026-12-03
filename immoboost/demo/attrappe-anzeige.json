@@ -30,40 +30,18 @@
   "bildreihenfolge": [
     {
       "nummer": 1,
-      "grund": "Die Außenansicht zeigt sofort, um welches Haus es geht."
+      "grund": "Die Außenansicht zeigt sofort, um welches Haus es geht. Am besten bei Sonne und ohne Mülltonne neu aufnehmen."
     },
     {
       "nummer": 2,
-      "grund": "Die Gartenseite zeigt, wie das Haus zum Grundstück liegt."
-    },
-    {
-      "nummer": 4,
-      "grund": "Die Terrasse verbindet Haus und Garten."
-    },
-    {
-      "nummer": 3,
-      "grund": "Der Garten ist eine Stärke des Hauses."
-    },
-    {
-      "nummer": 6,
-      "grund": "Das Bad ist der erste Innenraum, den Sie zeigen können."
-    },
-    {
-      "nummer": 7,
-      "grund": "Schlafzimmer nach den Haupträumen."
-    },
-    {
-      "nummer": 8,
-      "grund": "Die Garage gehört ans Ende."
-    },
-    {
-      "nummer": 5,
-      "grund": "Sehr dunkel. Neu aufnehmen oder weglassen."
+      "grund": "Fast dieselbe Aufnahme wie das erste Bild. Ersetzen Sie sie durch ein Foto von der Gartenseite."
     }
   ],
   "fehlende_motive": [
     "Wohnzimmer",
     "Küche",
+    "Garten mit Terrasse",
+    "Bad",
     "Grundriss als Bild"
   ],
   "offene_angaben": [

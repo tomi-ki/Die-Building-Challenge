@@ -1,72 +1,76 @@
-/* Druckfassung des Reports für das PDF. Steht im Dokument selbst, nichts wird nachgeladen. */
+/* Druckfassung für die PDFs (Report, Befund im Hausdossier). Steht im Dokument selbst, nichts wird nachgeladen.
+   Weißer Grund, Farben und Schriften wie auf den Seiten. Die Schriften hängt src/pdf/druck-css.ts davor. */
 @page { size: A4; }
 * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { margin: 0; color: #14302b; font-family: "Segoe UI", Arial, Helvetica, sans-serif; font-size: 10.5pt; line-height: 1.45; }
-h1, h2, .marke, .frage, .hebel-text, .ring-zahl { font-family: "Palatino Linotype", Palatino, Georgia, serif; }
-h1 { font-size: 20pt; line-height: 1.15; margin: 0; }
+body { margin: 0; background: #fff; color: #3a2a20; font-family: "Nunito Sans", "Segoe UI", Arial, Helvetica, sans-serif; font-size: 10.5pt; line-height: 1.45; }
+h1, h2, h3, .marke, .frage, .hebel-text, .ring-zahl, .ehrlich-gross { font-family: "Fraunces", Georgia, "Times New Roman", serif; font-weight: 600; }
+h1 { font-size: 20pt; line-height: 1.15; margin: 0; letter-spacing: -0.01em; }
 h2 { font-size: 14pt; margin: 18pt 0 6pt; break-after: avoid; }
 p { margin: 0 0 6pt; }
-.druckkopf { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #dcd4c6; padding-bottom: 6pt; margin-bottom: 12pt; color: #4a625c; font-size: 9pt; }
-.marke { font-size: 16pt; font-weight: 700; color: #14302b; }
-.marke span { color: #d9541e; }
-.ueber { margin: 0 0 3pt; font-size: 8pt; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #b3410f; }
-.banner { padding: 6pt 9pt; border-radius: 6pt; background: #fff4d6; border: 1px solid #ecd28a; font-size: 9pt; }
+.druckkopf { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #d9c9b3; padding-bottom: 6pt; margin-bottom: 12pt; color: #6e5b4e; font-size: 9pt; }
+.marke { font-size: 16pt; color: #3a2a20; }
+.marke span { color: #a8502f; }
+.ueber { margin: 0 0 3pt; font-size: 8pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8c3f22; }
+.banner { padding: 6pt 9pt; border-radius: 6pt; background: #fcf0d2; border: 1px solid #e6cf94; color: #624400; font-size: 9pt; }
 .score { display: grid; grid-template-columns: 110pt 1fr; gap: 16pt; align-items: center; margin: 10pt 0 4pt; }
 .kurzurteil { margin-top: 6pt; font-size: 11.5pt; }
-.klein { font-size: 9pt; color: #4a625c; }
+.klein { font-size: 9pt; color: #6e5b4e; }
 .ring { width: 104pt; height: 104pt; display: block; }
-.ring-bahn { fill: none; stroke: #e9e2d5; stroke-width: 10; }
+.ring-bahn { fill: none; stroke: #efe5d6; stroke-width: 10; }
 .ring-wert { fill: none; stroke-width: 10; stroke-linecap: round; }
-.ring-gut .ring-wert { stroke: #2f7d5b; }
-.ring-mittel .ring-wert { stroke: #b97d10; }
-.ring-schwach .ring-wert { stroke: #c0392b; }
-.ring-zahl { font-size: 38px; font-weight: 700; fill: #14302b; }
-.ring-von { font-size: 11px; fill: #4a625c; letter-spacing: 0.06em; text-transform: uppercase; }
+.ring-gut .ring-wert { stroke: #5f7d66; }
+.ring-mittel .ring-wert { stroke: #d9a441; }
+.ring-schwach .ring-wert { stroke: #b0282c; }
+.ring-zahl { font-size: 38px; fill: #3a2a20; }
+.ring-von { font-size: 11px; fill: #6e5b4e; letter-spacing: 0.06em; text-transform: uppercase; }
 .tabelle { width: 100%; border-collapse: collapse; }
-.tabelle th, .tabelle td { text-align: left; padding: 4pt 8pt 4pt 0; border-bottom: 1px solid #dcd4c6; vertical-align: top; }
-.tabelle th { font-weight: 400; color: #4a625c; width: 46%; }
-.tabelle td.fehlt { color: #c0392b; }
+.tabelle th, .tabelle td { text-align: left; padding: 4pt 8pt 4pt 0; border-bottom: 1px solid #e8dccb; vertical-align: top; }
+.tabelle th { font-weight: 400; color: #6e5b4e; width: 46%; }
+.tabelle td.fehlt { color: #8a1b1f; font-weight: 600; }
 .balkenliste { list-style: none; margin: 0; padding: 0; }
 .balkenliste li { display: grid; grid-template-columns: 130pt 1fr 62pt; gap: 8pt; align-items: center; margin-bottom: 4pt; }
-.b-bahn { height: 8pt; border-radius: 99pt; background: #e9e2d5; overflow: hidden; }
+.b-bahn { height: 8pt; border-radius: 99pt; background: #efe5d6; overflow: hidden; }
 .b-wert { display: block; height: 100%; border-radius: 99pt; }
-.b-gut, .punkte-gut { background: #2f7d5b; }
-.b-mittel, .punkte-mittel { background: #b97d10; }
-.b-schwach, .punkte-schwach { background: #c0392b; }
-.b-zahl { text-align: right; color: #4a625c; }
+.b-gut { background: #5f7d66; }
+.b-mittel { background: #d9a441; }
+.b-schwach { background: #b0282c; }
+.b-zahl { text-align: right; color: #6e5b4e; }
 .w-0 { width: 2%; } .w-1 { width: 10%; } .w-2 { width: 20%; } .w-3 { width: 30%; } .w-4 { width: 40%; }
 .w-5 { width: 50%; } .w-6 { width: 60%; } .w-7 { width: 70%; } .w-8 { width: 80%; } .w-9 { width: 90%; } .w-10 { width: 100%; }
 .hebel { list-style: none; margin: 0; padding: 0; }
-.hebel-karte { border: 1px solid #dcd4c6; border-left: 4pt solid #d9541e; border-radius: 6pt; padding: 8pt 10pt; margin-bottom: 7pt; break-inside: avoid; }
-.hebel-ruhig { border-left-color: #2f7d5b; }
+.hebel-karte { border: 1px solid #d9c9b3; border-left: 4pt solid #a8502f; border-radius: 6pt; padding: 8pt 10pt; margin-bottom: 7pt; break-inside: avoid; }
+.hebel-ruhig { border-left-color: #5f7d66; }
 .hebel-kopf { display: flex; align-items: center; gap: 7pt; margin-bottom: 4pt; }
-.hebel-nr { flex: none; width: 15pt; height: 15pt; border-radius: 50%; background: #d9541e; color: #fff; font-weight: 700; font-size: 8.5pt; text-align: center; line-height: 15pt; }
+.hebel-nr { flex: none; width: 15pt; height: 15pt; border-radius: 50%; background: #a8502f; color: #fff; font-weight: 700; font-size: 8.5pt; text-align: center; line-height: 15pt; }
 .hebel-bereich { font-weight: 700; flex: 1; }
 .hebel-text { font-size: 12pt; line-height: 1.3; margin-bottom: 4pt; }
-.hebel-grund { color: #4a625c; }
+.hebel-grund { color: #6e5b4e; }
 .belege { margin: 0 0 4pt; padding: 0; list-style: none; font-size: 9pt; }
-.belege li { padding: 1pt 0 1pt 7pt; border-left: 2px solid #dcd4c6; margin-bottom: 2pt; }
-.aufwand { margin: 0; font-size: 7.5pt; letter-spacing: 0.04em; text-transform: uppercase; color: #4a625c; }
-.punkte { flex: none; padding: 1pt 7pt; border-radius: 99pt; font-size: 8.5pt; font-weight: 700; color: #fff; }
+.belege li { padding: 1pt 0 1pt 7pt; border-left: 2px solid #d9c9b3; margin-bottom: 2pt; }
+.aufwand { margin: 0; font-size: 8pt; font-weight: 700; color: #6e5b4e; }
+.punkte { flex: none; padding: 1pt 7pt; border-radius: 99pt; font-size: 8.5pt; font-weight: 700; border: 1px solid transparent; }
+.punkte-gut { background: #e4ece4; color: #375540; border-color: #bcd0c0; }
+.punkte-mittel { background: #fcf0d2; color: #624400; border-color: #e6cf94; }
+.punkte-schwach { background: #fbe7e3; color: #8a1b1f; border-color: #e3aaa6; }
 .fragen { margin: 0; padding-left: 16pt; }
 .fragen li { margin-bottom: 7pt; break-inside: avoid; }
 .frage { display: block; font-size: 11.5pt; line-height: 1.3; }
-.anlass { display: block; font-size: 9pt; color: #4a625c; }
-.grenzen { margin: 0; padding-left: 14pt; color: #4a625c; font-size: 9pt; }
+.anlass { display: block; font-size: 9pt; color: #6e5b4e; }
+.grenzen { margin: 0; padding-left: 14pt; color: #6e5b4e; font-size: 9pt; }
 .grenzen li { margin-bottom: 3pt; }
 .kompakt { break-inside: avoid; }
 /* Hausdossier: Deckblatt, Vermerk, Annahmenliste */
 h3 { font-size: 11.5pt; margin: 10pt 0 4pt; break-after: avoid; }
 .deckblatt { padding-top: 40pt; }
 .deckblatt h1 { font-size: 26pt; margin-bottom: 6pt; }
-.ehrlich-gross { margin: 18pt 0 10pt; padding: 8pt 10pt; border-left: 4pt solid #14302b; font-family: "Palatino Linotype", Palatino, Georgia, serif; font-size: 13pt; }
-.vermerk { margin: 10pt 0; padding: 7pt 10pt; border-radius: 6pt; border: 1px solid #b9d8c5; background: #e8f3ec; }
-.vermerk-offen { border-color: #ecd28a; background: #fff4d6; }
+.ehrlich-gross { margin: 18pt 0 10pt; padding: 8pt 10pt; border-left: 4pt solid #a8502f; font-size: 13pt; }
+.vermerk { margin: 10pt 0; padding: 7pt 10pt; border-radius: 6pt; border: 1px solid #bcd0c0; background: #e4ece4; color: #2f4a36; }
+.vermerk-offen { border-color: #e6cf94; background: #fcf0d2; color: #624400; }
 .inhalt { margin: 0; padding-left: 16pt; }
 .inhalt li { margin-bottom: 5pt; }
 .neue-seite { break-before: page; }
 .hebel-voll { margin-top: 10pt; }
 .annahmen { list-style: none; margin: 0 0 6pt; padding: 0; }
-.annahmen li { padding: 6pt 9pt; border: 1px solid #dcd4c6; border-radius: 6pt; margin-bottom: 5pt; break-inside: avoid; }
-.annahmen p { margin: 3pt 0 0; font-size: 9pt; color: #4a625c; }
-.marke-annahme { display: inline-block; margin-left: 5pt; padding: 0 6pt; border-radius: 99pt; background: #fff4d6; border: 1px solid #ecd28a; font-size: 8pt; }
+.annahmen li { padding: 6pt 9pt; border: 1px solid #d9c9b3; border-radius: 6pt; margin-bottom: 5pt; break-inside: avoid; }
+.annahmen p { margin: 3pt 0 0; font-size: 9pt; color: #6e5b4e; }
+.marke-annahme { display: inline-block; margin-left: 5pt; padding: 0 6pt; border-radius: 99pt; background: #fcf0d2; border: 1px solid #e6cf94; color: #624400; font-size: 8pt; font-weight: 700; }

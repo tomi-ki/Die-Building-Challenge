@@ -2,7 +2,7 @@
 
 ImmoBoost prüft die Kleinanzeige eines privaten Immobilien-Verkäufers. Der Check ist kostenlos und zeigt einen Score von 0 bis 100 und die zwei bis drei wichtigsten Hebel. Danach folgen der Report gegen bestätigte E-Mail, die neu geschriebene Anzeige für 15 €, ein Musterexposé und das Hausdossier für 300 €. Projekt von Gruppe 3 der Building Challenge #5.
 
-**Stand 03.12.2026 (Phase 4):** Die ganze Treppe läuft: Gratis-Check, Report als Seite und PDF, Bestätigung per Mail, Demo-Postfach, neue Anzeige mit Vorher/Nachher, Musterexposé, Kauf des Hausdossiers mit Browser-Lauf, das zusammengeführte Hausdossier, die Freigabe durch einen Prüfer und das Makler-Dashboard mit Anmeldung. Ohne weitere Einstellung geht der Lauf an eine nachgebaute Formularseite, nicht an PriceHubble. Was genau gebaut wird, steht in [docs/spec.md](docs/spec.md).
+**Stand 03.12.2026 (Version 0.5.0, Phase 4 mit neuem Look):** Die ganze Treppe läuft im Look „Warm und persönlich“: Gratis-Check, Report als Seite und PDF, Bestätigung per Mail, Demo-Postfach, neue Anzeige mit Vorher/Nachher, Musterexposé, Kauf des Hausdossiers mit Browser-Lauf, das zusammengeführte Hausdossier, die Freigabe durch einen Prüfer und das Makler-Dashboard mit Anmeldung. Ohne weitere Einstellung geht der Lauf an eine nachgebaute Formularseite, nicht an PriceHubble. Was genau gebaut wird, steht in [docs/spec.md](docs/spec.md).
 
 ## Starten
 
@@ -26,7 +26,7 @@ Was in der `.env` steht, gilt: Ein neues Passwort ersetzt das alte, eine leere Z
 ## Demo-Durchlauf
 
 1. Startseite mit dem Link des Maklers öffnen: `http://127.0.0.1:8810/?m=demo-makler`. Dort steht dann der Makler, der ImmoBoost empfiehlt. Ohne `?m=` gibt es keinen Makler und später keine Frage nach der Weitergabe.
-2. Unter dem Link-Feld „Beispiel-Anzeige einsetzen“ klicken, dann „Kostenlos prüfen“.
+2. Unter dem Link-Feld „Beispiel-Anzeige einsetzen“ klicken, dann „Anzeige kostenlos prüfen“.
 3. Die Ergebnisseite zeigt Score 48, drei Hebel mit Beleg und den gesperrten Rest.
 4. Unten eine E-Mail-Adresse eintragen (eine erfundene genügt, es wird nichts verschickt) und „Report kostenlos per E-Mail“ klicken.
 5. Im Hinweis auf „Demo-Postfach“ klicken, die Mail öffnen und den Bestätigungslink anklicken.
@@ -51,7 +51,9 @@ Was in der `.env` steht, gilt: Ein neues Passwort ersetzt das alte, eine leere Z
 | Teil | Stand |
 |---|---|
 | Beispiel-Anzeige | erfunden. Kein echtes Objekt, keine echte Person. |
-| Bilder der Beispiel-Anzeige und des Musterexposés | Platzhalter mit Beschriftung, keine Fotos. |
+| Bilder der Beispiel-Anzeige | zwei Beispielbilder, mit einem Bildgenerator erzeugt und so gekennzeichnet. Kein echtes Haus steht zum Verkauf. |
+| Bilder der Startseite und des Musterexposés | Fotos von Pixabay, auf der Startseite dazu das erzeugte „vorher“-Bild. Herkunft und Lizenz: [docs/bildnachweise.md](docs/bildnachweise.md), in der Demo unter `/bildnachweise`. |
+| Kundenstimmen | gibt es nicht. Die Startseite zeigt nur, was die Demo selbst misst. |
 | Bewertung ohne KI-Schlüssel | feste, von Hand geschriebene Beispielantworten (Check, neue Anzeige, Nachher-Prüfung). Jede Seite zeigt das in einem gelben Hinweis. Eigene Anzeigen werden dann nicht geprüft. |
 | Bewertung mit KI-Schlüssel | Aufrufe der Claude-API. **Noch nicht mit echtem Schlüssel getestet.** |
 | Score, Reihenfolge der Hebel, Belegprüfung, Preisvergleich, Zahlenprüfung der neuen Anzeige | rechnet der Code, mit Tests. |
@@ -123,6 +125,9 @@ Geschätzte Kosten mit dem Standardmodell: Check mit 20 Bildern 0,20 $, neue Anz
 - **Sichtbarer Browser startet nicht („spawn UNKNOWN“):** Der Browser lag im Benutzerordner und der Server lief aus einer verpackten Windows-App. Die Browser gehören in den Projektordner: `npm run einrichten`.
 - **Änderungen am Code wirken nicht:** `npm start` lädt den Code nur beim Start. Server neu starten oder `npm run dev` nehmen.
 - **Alte Gestaltung im Browser:** Nach Änderungen an `src/public/stil.css` oder `app.js` die Zahl `STAND` in `src/views/layout.tsx` hochzählen.
+- **Welche Version läuft:** Im Seitenfuß steht zum Beispiel `v0.5.0 · 65c30b1 · 03.12.2026` (Version aus `package.json`, Commit aus Git beim Start, Datum aus dem Changelog). Ein Klick öffnet `/version` mit allen Änderungen. Steht dort „lokal“, lief der Server ohne Git.
+- **Schriften fehlen oder sehen anders aus:** Fraunces, Nunito Sans und Caveat liegen in `src/public/fonts/` und kommen vom eigenen Server. In den PDFs sind sie eingebettet (`src/pdf/druck-css.ts`). Kein Aufruf geht an einen fremden Server.
+- **Fotos der Demo neu erzeugen:** `npm run demo:bilder` übernimmt die Fotos als verkleinerte Kopien aus `../HomePage-Mockups/assets/img`.
 - **Report-PDF zeigt alten Stand:** Das PDF wird je Vorgang einmal erzeugt und liegt dann in `data/pdf/`. Ordner löschen oder `npm run demo:reset`.
 - **Demo zurücksetzen:** `npm run demo:reset` löscht Datenbank, Uploads, PDFs, Dossiers und Lauf-Protokolle im Ordner `data/`. Vorher den Server beenden. Die Anmeldung bei PriceHubble in `.pw-profile/` bleibt.
 - **Hausdossier bleibt bei „wird erstellt“ stehen:** Der Browser für den Lauf fehlt (`npm run einrichten`), oder ein anderer Lauf ist noch aktiv. Es läuft immer nur einer. Der Grund steht in der Ansicht des Prüfers.
@@ -137,7 +142,7 @@ Geschätzte Kosten mit dem Standardmodell: Check mit 20 Bildern 0,20 $, neue Anz
 ```
 docs/      Spezifikation und Entscheidungen (ADR)
 konfig/    Gewichte der 8 Bereiche, Rechenannahmen fürs Hausdossier
-demo/      Beispiel-Anzeige, Platzhalter-Bilder, Marktband, feste Beispielantworten, Musterexposé
+demo/      Beispiel-Anzeige mit zwei Beispielbildern, Marktband, feste Beispielantworten, Musterexposé
 src/
   app.tsx, routen/   Seitenaufrufe (Hono)
   views/             Seiten als serverseitiges HTML

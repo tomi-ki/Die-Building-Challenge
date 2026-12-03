@@ -11,7 +11,7 @@ export function WeitergabeKarte(p: { id: string; w: WeitergabeAnsicht; token: st
   const { w } = p;
   return (
     <section class="karte" id="makler">
-      <p class="ueber">Freiwillig</p>
+      <span class="hand">Freiwillig</span>
       <h2 class="ohne-abstand">Kontakt an {w.makler.name}?</h2>
       {w.aktiv ? (
         <>
@@ -104,86 +104,74 @@ export function WeitergabeWiderruf(p: { id: string; signatur: string; token: str
   );
 }
 
+const LEAD_KLASSE: Record<string, string> = { neu: "status-offen", kontaktiert: "", termin: "status-gut", kein_interesse: "status-schlecht" };
+
 // Auf dieser Seite steht nie die Vorgangs-ID: Mit ihr käme der Makler an die Seiten des Verkäufers.
 function Lead(p: { l: LeadAnsicht; token: string; meldung?: string }) {
   const { l } = p;
   return (
-    <article class="karte lead">
-      <p class="ueber">
-        {LEAD_STATUS_TEXT[l.status]} · {l.stufe}
-      </p>
-      <h2 class="ohne-abstand">{l.objekt ?? "Anzeige ohne Titel"}</h2>
-      <table class="tabelle">
-        <tbody>
-          <tr>
-            <th scope="row">Ort</th>
-            <td>{l.ort ?? "unbekannt"}</td>
-          </tr>
-          <tr>
-            <th scope="row">Anzeigen-Score</th>
-            <td>
-              {l.score !== null ? `${l.score} von 100` : "nicht bewertet"}
-              {l.scoreNachher !== null ? `, mit neuer Anzeige ${l.scoreNachher}` : ""}
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Stufe</th>
-            <td>{l.stufe}</td>
-          </tr>
-          <tr>
-            <th scope="row">Kontakt</th>
-            <td>
-              {l.kontaktName && (
-                <>
-                  {l.kontaktName}
-                  <br />
-                </>
-              )}
-              {l.kontaktEmail}
-              {l.kontaktTelefon && (
-                <>
-                  <br />
-                  {l.kontaktTelefon}
-                </>
-              )}
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Einwilligung</th>
-            <td>
-              Einwilligung vom {datumZeit(l.einwilligungAm)} <span class="klein">(Fassung {l.einwilligungFassung})</span>
-              <details class="selbst">
-                <summary>Wortlaut</summary>
-                <p class="hilfe">„{l.einwilligungText}“</p>
-              </details>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <form class="formular" method="post" action={`/makler/lead/${l.kennung}`}>
-        <input type="hidden" name="_t" value={p.token} />
-        <label for={`status-${l.kennung}`}>Status</label>
-        <select id={`status-${l.kennung}`} name="status">
-          {LEAD_STATUS.map((s) => (
-            <option value={s} selected={s === l.status}>
-              {LEAD_STATUS_TEXT[s]}
-            </option>
-          ))}
-        </select>
-        <label for={`notiz-${l.kennung}`}>Notiz</label>
-        <textarea id={`notiz-${l.kennung}`} name="notiz" class="notiz" maxlength={MAX_NOTIZ} rows={3}>
-          {l.notiz}
-        </textarea>
-        {p.meldung && (
-          <p class="meldung" role="alert">
-            {p.meldung}
-          </p>
+    <tr class="lead">
+      <th scope="row">
+        {l.objekt ?? "Anzeige ohne Titel"}
+        <br />
+        <span class="klein">{l.ort ?? "Ort unbekannt"}</span>
+      </th>
+      <td data-spalte="Anzeigen-Score">
+        {l.score !== null ? `${l.score} von 100` : "nicht bewertet"}
+        {l.scoreNachher !== null ? `, mit neuer Anzeige ${l.scoreNachher}` : ""}
+      </td>
+      <td data-spalte="Stufe">{l.stufe}</td>
+      <td data-spalte="Kontakt" class="block">
+        {l.kontaktName && (
+          <>
+            {l.kontaktName}
+            <br />
+          </>
         )}
-        <button type="submit" class="leise">
-          Speichern
-        </button>
-      </form>
-    </article>
+        {l.kontaktEmail}
+        {l.kontaktTelefon && (
+          <>
+            <br />
+            {l.kontaktTelefon}
+          </>
+        )}
+      </td>
+      <td data-spalte="Einwilligung" class="block">
+        Einwilligung vom {datumZeit(l.einwilligungAm)} <span class="klein">(Fassung {l.einwilligungFassung})</span>
+        <details class="selbst">
+          <summary>Wortlaut</summary>
+          <p class="hilfe">„{l.einwilligungText}“</p>
+        </details>
+      </td>
+      <td data-spalte="Status und Notiz" class="block">
+        <p>
+          <span class={`status ${LEAD_KLASSE[l.status] ?? ""}`}>{LEAD_STATUS_TEXT[l.status]}</span>
+        </p>
+        <form class="formular" method="post" action={`/makler/lead/${l.kennung}`}>
+          <input type="hidden" name="_t" value={p.token} />
+          <label for={`status-${l.kennung}`}>Status</label>
+          <select id={`status-${l.kennung}`} name="status">
+            {LEAD_STATUS.map((s) => (
+              <option value={s} selected={s === l.status}>
+                {LEAD_STATUS_TEXT[s]}
+              </option>
+            ))}
+          </select>
+          <label for={`notiz-${l.kennung}`}>Notiz</label>
+          <textarea id={`notiz-${l.kennung}`} name="notiz" class="notiz" maxlength={MAX_NOTIZ} rows={3}>
+            {l.notiz}
+          </textarea>
+          {p.meldung && (
+            <p class="meldung" role="alert">
+              {p.meldung}
+            </p>
+          )}
+          <button type="submit" class="leise">
+            Speichern
+          </button>
+        </form>
+      </td>
+    </tr>
   );
 }
 
@@ -197,7 +185,7 @@ export function MaklerDashboard(p: {
 }) {
   const offen = p.leads.filter((l) => l.status === "neu").length;
   return (
-    <Seite titel="ImmoBoost: Meine Kontakte">
+    <Seite titel="ImmoBoost: Meine Kontakte" art="nuechtern">
       <main class="blatt">
         <KontoLeiste konto={p.konto} token={p.token} />
         <section class="held">
@@ -223,10 +211,27 @@ export function MaklerDashboard(p: {
           </p>
         </section>
 
+        <h2>Kontakte mit Einwilligung</h2>
         {p.leads.length === 0 ? (
-          <p class="karte">Noch kein Kontakt mit Einwilligung.</p>
+          <p class="leer">Noch kein Kontakt mit Einwilligung.</p>
         ) : (
-          p.leads.map((l) => <Lead l={l} token={p.token} meldung={p.fehler?.kennung === l.kennung ? p.fehler.meldung : undefined} />)
+          <table class="liste">
+            <thead>
+              <tr>
+                <th scope="col">Objekt</th>
+                <th scope="col">Anzeigen-Score</th>
+                <th scope="col">Stufe</th>
+                <th scope="col">Kontakt</th>
+                <th scope="col">Einwilligung</th>
+                <th scope="col">Status und Notiz</th>
+              </tr>
+            </thead>
+            <tbody>
+              {p.leads.map((l) => (
+                <Lead l={l} token={p.token} meldung={p.fehler?.kennung === l.kennung ? p.fehler.meldung : undefined} />
+              ))}
+            </tbody>
+          </table>
         )}
       </main>
     </Seite>

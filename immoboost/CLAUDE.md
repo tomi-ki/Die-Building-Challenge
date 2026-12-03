@@ -32,6 +32,12 @@ Ergänzt die `CLAUDE.md` im Repo-Wurzelordner. Hier steht nur, was für den Ordn
 ## Fallen
 
 - Nach Änderungen an `stil.css` oder `app.js` die Zahl `STAND` in `src/views/layout.tsx` hochzählen.
+- Look (seit 0.5.0): Die Handschrift (Klasse `hand`) steht nur als kurze Dachzeile über Überschriften und als Notiz an Bildern, nie in Formularen, Zahlen, Tabellen, Knöpfen oder Fehlermeldungen. Seiten für Prüfer, Makler und Postfach bekommen `art="nuechtern"` und echte Tabellen (Klasse `liste`).
+- Neue Dateien unter `src/public/` liefert der Server nur aus, wenn sie in der Liste `STATISCH` in `src/app.tsx` stehen. Schriften und Bilder kommen nie von einem fremden Server.
+- Klassennamen in `stil.css` gelten für alle Seiten. Vor einem neuen Namen suchen, ob es ihn schon gibt (`notiz` ist das Notizfeld des Maklers).
+- Die PDFs laufen ohne Netz: Ihre Schriften stehen als data-Adresse im Dokument (`src/pdf/druck-css.ts`). Farben für den Druck stehen in `druck.css`, nicht in `stil.css`.
+- Texte der Startseite: Der Look kommt aus dem Entwurf, die Aussagen aus `docs/spec.md`. Die Zahlen des Beispiels (`BEISPIEL` in `src/views/landing.tsx`) sind die Messwerte der Demo, ein Test hält beides zusammen. Nie mit „ohne Makler“ werben, keine erfundenen Kundenstimmen.
+- Die Fotos der Demo entstehen mit `npm run demo:bilder` aus `../HomePage-Mockups/assets/img`. Ändern sich Zahl oder Reihenfolge der Bilder der Beispiel-Anzeige, müssen `demo/attrappe-bewertung.json` (Bildwelt, Bildliste) und `demo/attrappe-anzeige.json` (Bildreihenfolge) mitziehen.
 - Die Seiten erlauben keine Inline-Stile und keine Inline-Skripte (Content-Security-Policy). Breiten und Farben über Klassen.
 - Feste Demo-Antworten in `demo/attrappe-*.json` hängen zusammen: Zitate müssen wörtlich im jeweiligen Text stehen, sonst verwirft die Belegprüfung den Bereich. Die Tests prüfen das.
 - Windows: Dateien mit Rückstrichen im Inhalt nicht über Shell-Heredocs schreiben.
