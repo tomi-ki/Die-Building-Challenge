@@ -25,6 +25,7 @@ import {
   nimmHandPdf,
   phPdfPfad,
   screenshotPfad,
+  setzeLetzteSeite,
   setzeMarktwert,
   starteLauf,
   type MarktwertErgebnis,
@@ -37,7 +38,7 @@ const UPLOAD_MELDUNG = {
   kein_pdf: "Die Datei ist kein PDF.",
   zu_gross: "Die Datei ist größer als 30 MB.",
   unlesbar: "Die Datei lässt sich nicht als PDF lesen. Sie ist beschädigt oder mit einem Passwort geschützt.",
-  zu_kurz: "Das PDF hat nur eine Seite. Der PriceHubble-Report hat ein Deckblatt und mindestens eine weitere Seite.",
+  zu_kurz: "Das PDF hat weniger als drei Seiten. Der PriceHubble-Report hat ein Deckblatt, eine letzte Seite mit dem Ansprechpartner und dazwischen mindestens eine Seite.",
 } as const;
 
 const MARKTWERT_MELDUNG: Record<Exclude<MarktwertErgebnis, { ok: true }>["grund"], string> = {
@@ -53,9 +54,11 @@ const NACHTRAG_FELDER: NachtragFeld[] = ["strasse", "objektart", "baujahr", "woh
 const BAU_MELDUNG: Record<FreigabeGrund, string> = {
   marktwert_fehlt:
     "Zu diesem PriceHubble-PDF fehlt der Marktwert. Bitte Marktwert, untere und obere Grenze aus dem PDF eintragen, die Vorschau prüfen und dann freigeben.",
+  letzte_seite_fehlt:
+    "Die Entscheidung zur letzten Seite des PriceHubble-Reports fehlt. Bitte das PDF öffnen, die letzte Seite ansehen, entscheiden, die Vorschau prüfen und dann freigeben.",
   zustand: "In diesem Stand gibt es kein Hausdossier zur Freigabe.",
   kein_pdf: "Das PriceHubble-PDF fehlt. Bitte ein PDF hochladen oder den Lauf noch einmal starten.",
-  ph_unlesbar: "Das PriceHubble-PDF lässt sich nicht lesen oder hat nur eine Seite. Bitte ein neues PDF von Hand hochladen.",
+  ph_unlesbar: "Das PriceHubble-PDF lässt sich nicht lesen oder hat weniger als drei Seiten. Bitte ein neues PDF von Hand hochladen.",
   pdf_nicht_bereit: "Auf diesem Rechner fehlt der Browser für die PDF-Erzeugung. Abhilfe: npm run einrichten",
   laeuft: "Die Freigabe läuft schon. Bitte die Seite neu laden.",
   geaendert: "Das Dossier hat sich geändert, seit Sie die Seite geöffnet haben. Bitte die Vorschau noch einmal prüfen und dann freigeben.",
@@ -292,6 +295,20 @@ export function haengeDossierAn(app: Hono<Umgebung>, t: AppTeile): void {
     const feld = (name: string): string => (typeof body[name] === "string" ? (body[name] as string).slice(0, 30) : "");
     const r = setzeMarktwert(t, id, c.get("konto")!.name, { wert: feld("wert"), unten: feld("unten"), oben: feld("oben") });
     if (!r.ok) return zeigePruefer(c, id, 422, MARKTWERT_MELDUNG[r.grund]);
+    return c.redirect(`/pruefer/${id}#freigabe`, 303);
+  });
+
+  // AK31: Der Prüfer entscheidet, ob die letzte Seite des PriceHubble-Reports entfällt. Ohne Entscheidung keine Freigabe.
+  app.post("/pruefer/:id/letzte-seite", async (c) => {
+    const body = await c.req.parseBody();
+    if (!tokenStimmt(t.geheimnis, c.get("sitzung"), body._t)) return abgelaufen(c);
+    const id = c.req.param("id");
+    if (!ladeDossier(t, id)) return nichtGefunden(c);
+    const r = setzeLetzteSeite(t, id, c.get("konto")!.name, typeof body.wahl === "string" ? body.wahl : "");
+    if (!r.ok) {
+      const text = { zustand: "In diesem Stand lässt sich das nicht entscheiden.", nachbau: "Teil 1 ist ein Platzhalter der nachgebauten Seite. Dort gibt es nichts zu entscheiden.", wahl: "Bitte eine der beiden Möglichkeiten wählen." };
+      return zeigePruefer(c, id, 422, text[r.grund]);
+    }
     return c.redirect(`/pruefer/${id}#freigabe`, 303);
   });
 

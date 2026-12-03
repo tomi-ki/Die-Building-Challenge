@@ -247,6 +247,13 @@ const MIGRATIONEN: string[] = [
   );
   CREATE INDEX ki_bild_vorgang ON ki_bild(vorgang_id);
   `,
+  // 9: Entscheidung des Prüfers zur letzten Seite des PriceHubble-Reports (AK31, ADR 0010, Nachtrag 0.8.1).
+  //    Dort steht im echten Export die Preisstrategie mit dem Ansprechpartner des Kontos. Leer = noch nicht entschieden.
+  `
+  ALTER TABLE dossier ADD COLUMN ph_letzte_seite TEXT CHECK (ph_letzte_seite IN ('entfernen', 'behalten'));
+  ALTER TABLE dossier ADD COLUMN ph_letzte_seite_durch TEXT;
+  ALTER TABLE dossier ADD COLUMN ph_letzte_seite_am TEXT;
+  `,
 ];
 
 export function oeffneDb(pfad: string): DatabaseSync {

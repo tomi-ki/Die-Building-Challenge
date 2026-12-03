@@ -370,8 +370,9 @@ async function bauePdf(d: NachbauDossier): Promise<Uint8Array> {
     seite = pdf.addPage([595.28, 841.89]);
     y = 780;
   };
-  // Seite 1 ist wie im echten Export ein Deckblatt mit dem Makler des Kontos. Das Hausdossier ersetzt sie
-  // durch sein eigenes Deckblatt (AK31). Der Name hier ist erfunden.
+  // Seite 1 ist wie im echten Export ein Deckblatt mit dem Makler des Kontos, die letzte Seite die Seite
+  // "Preisstrategie" mit seinen Kontaktangaben. Das Hausdossier ersetzt die erste durch sein eigenes Deckblatt und lässt die
+  // letzte weg (AK31). Name und Adresse hier sind erfunden.
   zeile("Immobilienbewertung", 24, fett);
   zeile(d.titel, 14, fett);
   y -= 30;
@@ -400,6 +401,18 @@ async function bauePdf(d: NachbauDossier): Promise<Uint8Array> {
   d.fotoNamen.forEach((name, i) => {
     if (y > 60) zeile(`${i + 1}. ${name}${i === 0 ? "  (Titelbild)" : ""}`);
   });
+  // Wie im echten Export: Die letzte Seite ist die Seite "Preisstrategie" mit dem Ansprechpartner des Kontos.
+  // Das Hausdossier lässt sie weg (AK31). Name, Nummer und Adresse hier sind erfunden.
+  neueSeite();
+  zeile("Preisstrategie", 18, fett);
+  zeile("Platzhalter: Hier nennt der echte Report Mindestpreis und Maximalpreis.");
+  y -= 16;
+  zeile("Ihr Ansprechpartner", 12, fett);
+  zeile("Maria Beispiel (erfundener Platzhalter)");
+  zeile("0 0 0 0  0 0 0 0 0 0");
+  zeile("maria.beispiel@nachbau.example");
+  y -= 16;
+  zeile("Letzte Seite der nachgebauten Seite. Kein echtes PriceHubble-Dossier.");
   return pdf.save();
 }
 

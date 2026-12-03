@@ -39,7 +39,7 @@ Was in der `.env` steht, gilt: Ein neues Passwort ersetzt das alte, eine leere Z
 10. Unten „Hausdossier für 300 € ansehen“. Die Seite zeigt, was im Dossier steht (Preisempfehlung, Unterlagen-Checkliste, Vermarktungsplan), was aus der Anzeige stammt, was angenommen wird und was leer bleibt. Bei der Beispiel-Anzeige fehlt nichts, die Straße ist freiwillig. Bei einer Anzeige ohne Baujahr, Flächen oder Straße erscheinen dort Felder zum Nachtragen.
 11. „Für 300 € kaufen“ (simuliert). Die nächste Seite heißt „Wir bereiten Ihre Fotos auf“: Der Vorgang wartet auf die Bildwerkstatt des Prüfers. Dort steht kein Balken und keine Zeitangabe, weil ein Mensch arbeitet.
 12. Unten „Ansicht des Prüfers (Demo)“. Die Seite verlangt die Anmeldung als Prüfer (Zugang aus der `.env`). Dort „Zur Bildwerkstatt“, dann „Beispiel-Bilder der Demo laden“ (fester Satz aus dem Repo, 0 Credits). Jedes Bild annehmen oder verwerfen, wenn gewünscht ein anderes Titelbild wählen, dann „Bilder freigeben und Lauf starten“. „Ohne KI-Bilder fortfahren“ geht auch. Der Lauf gegen die nachgebaute Seite dauert 5 bis 10 Sekunden, die Seite des Verkäufers zeigt dabei die Schritte mit Balken.
-13. Die Seite des Prüfers zeigt jetzt die Karte „Freigabe“: „Vorschau des Hausdossiers öffnen“ zeigt das ganze PDF als Entwurf (16 Seiten bei der Beispiel-Anzeige mit dem Demo-Satz): Deckblatt mit Inhaltsverzeichnis, Teil 1 Marktwertschätzung (in der Demo ein Platzhalter von der nachgebauten Seite), Teil 2 unsere Einschätzung, Teil 3 Foto-Leitfaden. Darunter stehen die Annahmen.
+13. Die Seite des Prüfers zeigt jetzt die Karte „Freigabe“: „Vorschau des Hausdossiers öffnen“ zeigt das ganze PDF als Entwurf (16 Seiten bei der Beispiel-Anzeige mit dem Demo-Satz): Deckblatt mit Inhaltsverzeichnis, Teil 1 Marktwertschätzung (in der Demo ein Platzhalter von der nachgebauten Seite, wie beim echten Report ohne dessen Deckblatt und ohne dessen letzte Seite „Preisstrategie“ mit dem Ansprechpartner), Teil 2 unsere Einschätzung, Teil 3 Foto-Leitfaden. Darunter stehen die Annahmen.
 14. „Freigeben und senden“. Der Vorgang steht danach auf „gesendet“.
 15. Im Demo-Postfach liegt die Mail „Ihr ImmoBoost-Hausdossier ist fertig“. Der Link darin öffnet das Hausdossier. Auf der Seite des Verkäufers (`/v/<Vorgang>/dossier`) steht „Ihr Hausdossier ist fertig“.
 16. Auf derselben Seite unten die Karte „Kontakt an Maria Beispiel?“: Häkchen setzen, Name und Telefon nach Wunsch, „Einwilligung speichern“. Im Postfach liegt die Bestätigung mit dem Link zum Widerruf.
@@ -84,6 +84,7 @@ Nach der neuen Anzeige kann der Verkäufer das Hausdossier für 300 € kaufen (
 - Fertiges Hausdossier für den Verkäufer: `/v/<Vorgang>/hausdossier.pdf` (erst nach der Freigabe)
 - Makler-Dashboard: `/makler` (Anmeldung als Makler)
 - Protokoll als Dateien: `data/ph-protokolle/<Vorgang>/lauf-<Nr>/`
+- Bei einem echten PriceHubble-PDF trägt der Prüfer vor der Freigabe Marktwert und Spanne ein und entscheidet über die letzte Seite des Reports (im echten Export „Preisstrategie“ mit dem Ansprechpartner des Kontos). Ohne beides bleibt die Freigabe gesperrt.
 - Scheitert der Lauf, steht dort „Mensch übernimmt“. Der Prüfer lädt dann ein von Hand exportiertes PDF hoch oder startet den Lauf noch einmal.
 - Mit `PH_SICHTBAR=ja` in der `.env` läuft der Browser sichtbar mit.
 

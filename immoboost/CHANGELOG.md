@@ -1,5 +1,18 @@
 # Changelog ImmoBoost
 
+## 0.8.1 - 2026-12-03 (Seite „Preisstrategie“ des PriceHubble-Reports fällt weg, noch nicht veröffentlicht)
+
+- **Was wegfällt:** die letzte Seite des PriceHubble-Reports. Im Export vom 03.12.2026 ist das Seite 20 von 20, die Seite „Preisstrategie“: Mindestpreis, „Ihre Immobilie“ und Maximalpreis je mit Euro pro m², der Block „Ihr Ansprechpartner“ mit Name, Telefonnummer und E-Mail des Konto-Inhabers, eine Empfehlung und der Rechtstext. Entscheidung von Christian am 03.12.2026. Das ist Inhalt, nicht nur Kontakt: Mit der Seite fällt auch die Preisstrategie von PriceHubble weg.
+- **Was bleibt:** Die Preisempfehlung steht in Teil 2 (AK22), gerechnet aus Marktwert und Spanne, die der Prüfer aus dem PriceHubble-PDF einträgt. Den Mindest- und Maximalpreis von PriceHubble liest der Prüfer dort ab, bevor die Seite entfällt.
+- **Im Zweifel hält die Freigabe an:** Der Code zählt Seiten und liest keinen Inhalt. Er kann die Seite nicht erkennen. Bei einem echten PriceHubble-PDF (Lauf am echten Dash oder Hand-Upload) entscheidet deshalb der Prüfer vor der Freigabe: „Letzte Seite entfernen: Dort steht der Ansprechpartner des Kontos“ oder „Letzte Seite behalten“. Ohne Entscheidung keine Freigabe. Kommt ein neues PDF, verfällt die Entscheidung. Steht ein Ansprechpartner auf einer anderen Seite, weist der Prüfer zurück. Bis zur Entscheidung zeigt die Vorschau die letzte Seite nicht.
+- **Seitenzahlen:** Die Seiten des Reports behalten ihre Nummer (Seite 2 bis 19 beim Export mit 20 Seiten). Fällt die letzte Seite weg, beginnt unser Befund dort, wo sie stand (Seite 20). Bleibt sie, beginnt er eine Seite später. Inhaltsverzeichnis und „Seite n von N“ rechnen mit.
+- **Das Dossier sagt es:** Am Anfang von Teil 2 steht, dass das Deckblatt des Reports durch unseres ersetzt ist und dass seine letzte Seite (Preisstrategie mit dem Ansprechpartner des PriceHubble-Kontos) nicht enthalten ist.
+- **Mindestens drei Seiten:** Ein PriceHubble-PDF mit weniger als drei Seiten nimmt der Hand-Upload nicht an, und daraus entsteht kein Dossier.
+- **Nachgebaute Seite:** Ihr PDF endet jetzt wie der echte Export mit einer Seite „Preisstrategie“ und einem erfundenen Ansprechpartner. In der Demo entfällt sie ohne Rückfrage.
+- **Migration 9:** drei neue Spalten an `dossier` für die Entscheidung des Prüfers. Vorhandene Daten bleiben, wie sie sind.
+- **Berichtigung zu 0.8.0:** Die Messung „Telefonmuster: keine“ war falsch. Auf der letzten Seite steht eine Telefonnummer. Sie ist gesperrt gesetzt, mit Leerzeichen zwischen den Ziffern, deshalb griff das Suchmuster nicht. Ein Muster-Scan ist damit kein Beweis, dass eine Seite frei von Kontaktangaben ist.
+- **Gegenprobe am echten Export (nur gelesen):** Nach dem Zusammenführen ohne erste und letzte Seite steht auf keiner Seite mehr ein E-Mail-Muster. Seite 19 ist unverändert, die Fußzeile der ersten eigenen Seite lautet „Seite 20 von …“. Ob auf den Seiten 2 bis 19 gesperrt gesetzte Kontaktangaben stehen, hat diese Gegenprobe nicht gemessen.
+
 ## 0.8.0 - 2026-12-03 (Master-Report mit Bildwerkstatt, noch nicht veröffentlicht)
 
 - **Neuer Aufbau des Hausdossiers** (AK31, ADR 0010): eigenes Deckblatt, dann der PriceHubble-Report ohne dessen Seite 1 (Teil 1), dann unser Befund (Teil 2), dann der Foto-Leitfaden (Teil 3). Das Deckblatt trägt Objekt, Ort, Datum, „Die Einschätzung, die sonst ein Makler macht“, „Marktwertschätzung, kein Verkehrswertgutachten“, den Vermerk zur Freigabe, das Titelbild der Galerie und ein Inhaltsverzeichnis mit Seitenzahlen. Die Seitenzahlen der eigenen Seiten zählen durch das ganze Dokument. Am PriceHubble-Report ändert sich außer der fehlenden Seite 1 nichts.

@@ -11,7 +11,7 @@ import { fuehreHausdossierZusammen, MIN_ANHANG_SEITEN, PdfUnlesbar, seitenPlan, 
 import type { Vermerk } from "../views/hausdossier.js";
 import { ladeDossierBilder } from "./bildwerkstatt.js";
 import { ladeAnzeigentext, ladeVorgang, leseZustand, setzeZustand, type Abhaengigkeiten } from "./dienst.js";
-import { anhangHerkunft, brauchtMarktwert, ladeDossier, phPdfPfad } from "./dossier.js";
+import { anhangHerkunft, brauchtMarktwert, ladeDossier, letzteSeiteWeg, phPdfPfad } from "./dossier.js";
 import { ladeNeueAnzeige } from "./kauf.js";
 import { abmeldeLink } from "./kontakt.js";
 import { ladeWeitergabe, weitergabeLink } from "./weitergabe.js";
@@ -30,14 +30,14 @@ export const MAX_GRUND = 500;
 
 export type BauGrund = "zustand" | "kein_pdf" | "ph_unlesbar" | "pdf_nicht_bereit";
 /** Die Freigabe scheitert zusätzlich, wenn zu einem echten PriceHubble-PDF der Marktwert fehlt (AK22). */
-export type FreigabeGrund = BauGrund | "marktwert_fehlt" | "laeuft" | "geaendert";
+export type FreigabeGrund = BauGrund | "marktwert_fehlt" | "letzte_seite_fehlt" | "laeuft" | "geaendert";
 export type BauErgebnis = { ok: true; pdf: Buffer; stand: string } | { ok: false; grund: BauGrund };
 
 const dossierOrdner = (datenOrdner: string, id: string): string => path.join(datenOrdner, "dossier", id);
 
 /**
- * Baut das Hausdossier als ein PDF (AK31): eigenes Deckblatt, PriceHubble-Report ohne dessen Seite 1
- * (Teil 1), Befund (Teil 2), Foto-Leitfaden (Teil 3). Befund und Leitfaden entstehen zuerst, damit das
+ * Baut das Hausdossier als ein PDF (AK31): eigenes Deckblatt, PriceHubble-Report ohne dessen Seite 1 und, wenn
+ * der Prüfer so entschieden hat, ohne dessen letzte Seite (Teil 1), Befund (Teil 2), Foto-Leitfaden (Teil 3). Befund und Leitfaden entstehen zuerst, damit das
  * Inhaltsverzeichnis auf dem Deckblatt ihre Seitenzahlen kennt. Speichert nichts. Die Vorschau des Prüfers und die Freigabe nutzen dieselbe Funktion,
  * nur der Vermerk auf dem Deckblatt unterscheidet sich.
  */
@@ -50,9 +50,10 @@ export async function baueHausdossier(d: FreigabeTeile, id: string, vermerk: Ver
   const anhang = readFileSync(phPfad);
   try {
     const anhangSeiten = await zaehleSeiten(anhang);
-    // Seite 1 weicht dem Deckblatt. Ein Report ohne zweite Seite ist kein Report.
+    // Seite 1 weicht dem Deckblatt, die letzte Seite kann wegfallen. Ein Report ohne Seite dazwischen ist kein Report.
     if (anhangSeiten < MIN_ANHANG_SEITEN) return { ok: false, grund: "ph_unlesbar" };
     const herkunft = anhangHerkunft(d, id, dossier.phPdfQuelle);
+    const ohneLetzte = letzteSeiteWeg(d, id, dossier);
     const befund = baueBefund({
       eckdaten: v.eckdaten,
       bewertung: v.bewertung,
@@ -71,8 +72,8 @@ export async function baueHausdossier(d: FreigabeTeile, id: string, vermerk: Ver
     const ohneFuss = { fuss: false } as const;
     const leitfadenPdf = await d.pdf.ausHtml(await leitfadenHtml(leitfaden), "", ohneFuss);
     // Der Befund nennt die Seiten von Teil 1. Die stehen fest, sobald das PriceHubble-PDF gezählt ist.
-    const befundPdf = await d.pdf.ausHtml(await befundHtml({ b: befund, anhang: { herkunft, seiten: { von: 2, bis: anhangSeiten } } }), "", ohneFuss);
-    const plan = seitenPlan({ anhang: anhangSeiten, befund: await zaehleSeiten(befundPdf), leitfaden: await zaehleSeiten(leitfadenPdf) });
+    const befundPdf = await d.pdf.ausHtml(await befundHtml({ b: befund, anhang: { herkunft, seiten: { von: 2, bis: ohneLetzte ? anhangSeiten - 1 : anhangSeiten }, letzteSeiteWeg: ohneLetzte } }), "", ohneFuss);
+    const plan = seitenPlan({ anhang: anhangSeiten, befund: await zaehleSeiten(befundPdf), leitfaden: await zaehleSeiten(leitfadenPdf), letzteSeiteWeg: ohneLetzte });
     const deckblattPdf = await d.pdf.ausHtml(
       await deckblattHtml({
         titel: v.eckdaten?.titel ?? null,
@@ -91,6 +92,7 @@ export async function baueHausdossier(d: FreigabeTeile, id: string, vermerk: Ver
     const pdf = await fuehreHausdossierZusammen({
       deckblatt: deckblattPdf,
       anhang,
+      letzteSeiteWeg: ohneLetzte,
       befund: befundPdf,
       leitfaden: leitfadenPdf,
       titel: `ImmoBoost-Hausdossier: ${v.eckdaten?.titel ?? dossier.titel}`,
@@ -188,6 +190,8 @@ export async function gibFrei(d: FreigabeTeile, id: string, durch: string, geseh
   if (gesehenerStand !== undefined && vorher?.geaendertAm !== gesehenerStand) return { ok: false, grund: "geaendert" };
   // AK22: Zu einem echten PriceHubble-PDF gehört der Marktwert, den der Prüfer daraus abliest. Ohne ihn keine Freigabe.
   if (vorher && brauchtMarktwert(d, id, vorher) && !vorher.marktwert) return { ok: false, grund: "marktwert_fehlt" };
+  // AK31: Bei einem echten PriceHubble-PDF entscheidet ein Mensch über die letzte Seite. Im Zweifel hält die Freigabe an.
+  if (vorher && brauchtMarktwert(d, id, vorher) && !vorher.letzteSeite) return { ok: false, grund: "letzte_seite_fehlt" };
   inArbeit.add(id);
   try {
     const am = jetzt();

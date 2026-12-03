@@ -529,10 +529,10 @@ describe("AK11 Musterexposé mit Preisschalter", () => {
   });
 });
 
-/** Nimmt einer frischen Datenbank alles, was Migration 8 (Bildwerkstatt, ADR 0010) gebracht hat. */
+/** Nimmt einer frischen Datenbank alles, was die Migrationen 8 und 9 (Bildwerkstatt, letzte Seite; ADR 0010) gebracht haben. */
 function ohneBildwerkstatt(db: ReturnType<typeof oeffneDb>): void {
   db.exec("DROP TABLE ki_bild; DROP TABLE bild_buchung;");
-  for (const spalte of ["bilder_stand", "galerie_json", "bilder_durch", "bilder_am"]) db.exec(`ALTER TABLE dossier DROP COLUMN ${spalte}`);
+  for (const spalte of ["bilder_stand", "galerie_json", "bilder_durch", "bilder_am", "ph_letzte_seite", "ph_letzte_seite_durch", "ph_letzte_seite_am"]) db.exec(`ALTER TABLE dossier DROP COLUMN ${spalte}`);
   db.exec("DELETE FROM schema_version WHERE version >= 8");
 }
 
@@ -560,7 +560,7 @@ describe("Datenbank", () => {
     neu.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 8 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 9 });
     expect(db.prepare("SELECT score, fragen_json, bilder_json FROM bewertung").get()).toEqual({ score: 48, fragen_json: "[]", bilder_json: "[]" });
     db.close();
   });
@@ -576,7 +576,7 @@ describe("Datenbank", () => {
     alt.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 8 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 9 });
     expect(db.prepare("SELECT zustand FROM vorgang").get()).toEqual({ zustand: "anzeige_fertig" });
     expect(db.prepare("SELECT stufe, betrag_eur FROM zahlung").get()).toEqual({ stufe: "anzeige", betrag_eur: 15 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM dossier").get()).toEqual({ n: 0 });
@@ -604,7 +604,7 @@ describe("Datenbank", () => {
     alt.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 8 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 9 });
     expect(db.prepare("SELECT zustand FROM vorgang").get()).toEqual({ zustand: "dossier_entwurf" });
     expect(db.prepare("SELECT ph_pdf, hausdossier_pdf, freigabe_am, gesendet_am, marktwert_eur, marktwert_am FROM dossier").get()).toEqual({
       ph_pdf: "pricehubble-lauf-9.pdf",
@@ -645,7 +645,7 @@ describe("Datenbank", () => {
     alt.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 8 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 9 });
     expect(db.prepare("SELECT * FROM vorgang").all()).toEqual(vorher.vorgang);
     expect(db.prepare("SELECT * FROM anzeige").all()).toEqual(vorher.anzeige);
     expect(db.prepare("SELECT * FROM bewertung").all()).toEqual(vorher.bewertung);
@@ -654,7 +654,7 @@ describe("Datenbank", () => {
     db.close();
     // Ein zweiter Start ändert nichts mehr.
     const nochmal = oeffneDb(datei);
-    expect(nochmal.prepare("SELECT COUNT(*) AS n FROM schema_version").get()).toEqual({ n: 8 });
+    expect(nochmal.prepare("SELECT COUNT(*) AS n FROM schema_version").get()).toEqual({ n: 9 });
     nochmal.close();
   });
 

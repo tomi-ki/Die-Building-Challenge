@@ -21,7 +21,7 @@ import { baueApp, besuche, demo, demoAntwort, falscherTreiber, festerPruefer, fo
 const EMAIL = "herr.k@beispiel.example";
 let PDF: Buffer;
 beforeAll(async () => {
-  PDF = await testPdf(2);
+  PDF = await testPdf(3);
 });
 const ADRESSE_SCHEITERT: PhErgebnis = {
   ok: false,

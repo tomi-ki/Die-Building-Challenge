@@ -29,13 +29,19 @@ const KILLER_TITEL = ["", "Das größte Verkaufshindernis", "Die zwei größten 
 const wo = (b: Bereich): string => (b.von === b.bis ? `Seite ${b.von}` : `Seite ${b.von} bis ${b.bis}`);
 
 /** Woher Teil 1 stammt. Steht am Anfang von Teil 2, weil dessen Annahmen in die Schätzung eingeflossen sind. */
-const ANHANG_TEXT: Record<AnhangHerkunft, (seiten: Bereich) => string> = {
-  echt: (b) =>
-    `Teil 1 (${wo(b)}) ist der Report aus PriceHubble: die Marktwertschätzung mit vergleichbaren Angeboten, erstellt aus den Angaben Ihrer Anzeige. Die Annahmen aus diesem Teil sind dort eingeflossen.`,
-  hand: (b) =>
-    `Teil 1 (${wo(b)}) hat unser Team von Hand aus PriceHubble exportiert: die Marktwertschätzung mit vergleichbaren Angeboten. Die Annahmen aus diesem Teil gelten auch dort.`,
+/** Was vom Report fehlt, sagt das Dossier offen. Die letzte Seite ist im echten Export die Preisstrategie mit dem Ansprechpartner des Kontos. */
+const ohneSatz = (weg: boolean): string =>
+  weg
+    ? " Sein Deckblatt haben wir durch unseres ersetzt. Seine letzte Seite (Preisstrategie von PriceHubble mit dem Ansprechpartner des PriceHubble-Kontos) ist nicht enthalten: Unsere Preisempfehlung steht hier in Teil 2."
+    : " Sein Deckblatt haben wir durch unseres ersetzt.";
+
+const ANHANG_TEXT: Record<AnhangHerkunft, (seiten: Bereich, letzteSeiteWeg: boolean) => string> = {
+  echt: (b, weg) =>
+    `Teil 1 (${wo(b)}) ist der Report aus PriceHubble: die Marktwertschätzung mit vergleichbaren Angeboten, erstellt aus den Angaben Ihrer Anzeige. Die Annahmen aus diesem Teil sind dort eingeflossen.${ohneSatz(weg)}`,
+  hand: (b, weg) =>
+    `Teil 1 (${wo(b)}) hat unser Team von Hand aus PriceHubble exportiert: die Marktwertschätzung mit vergleichbaren Angeboten. Die Annahmen aus diesem Teil gelten auch dort.${ohneSatz(weg)}`,
   nachbau: (b) =>
-    `Demo: Teil 1 (${wo(b)}) stammt von einer nachgebauten Formularseite, nicht von PriceHubble. Er ist ein Platzhalter ohne Marktwertschätzung.`,
+    `Demo: Teil 1 (${wo(b)}) stammt von einer nachgebauten Formularseite, nicht von PriceHubble. Er ist ein Platzhalter ohne Marktwertschätzung. Wie beim echten Report fehlen sein Deckblatt und seine letzte Seite (Preisstrategie mit Ansprechpartner).`,
 };
 
 /** Die Grenzen kommen aus dem Report. Im Dossier heißt das Dokument anders. */
@@ -413,7 +419,7 @@ export function DeckblattDruck(p: DeckblattProps) {
 export interface BefundProps {
   b: BefundInhalt;
   /** Woher Teil 1 stammt und auf welchen Seiten er steht. */
-  anhang: { herkunft: AnhangHerkunft; seiten: Bereich };
+  anhang: { herkunft: AnhangHerkunft; seiten: Bereich; letzteSeiteWeg: boolean };
   css: string;
 }
 
@@ -435,7 +441,7 @@ export function BefundDruck(p: BefundProps) {
       <section class="abschnitt">
         <p class="ueber">Teil 2 · Unsere Einschätzung</p>
         <h1>{MAKLER_ZEILE}</h1>
-        <p class={p.anhang.herkunft === "nachbau" ? "banner" : "klein"}>{ANHANG_TEXT[p.anhang.herkunft](p.anhang.seiten)}</p>
+        <p class={p.anhang.herkunft === "nachbau" ? "banner" : "klein"}>{ANHANG_TEXT[p.anhang.herkunft](p.anhang.seiten, p.anhang.letzteSeiteWeg)}</p>
         <section class="score">
           <ScoreRing score={r.score} />
           <div>

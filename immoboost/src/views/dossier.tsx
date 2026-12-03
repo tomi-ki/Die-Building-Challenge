@@ -539,6 +539,8 @@ function Freigabe(p: { v: VorgangAnsicht; dossier: DossierAnsicht; pruefungen: P
   const { v, dossier } = p;
   const mw = dossier.marktwert;
   const mwFehlt = p.brauchtMarktwert && !mw;
+  const ls = dossier.letzteSeite;
+  const lsFehlt = p.brauchtMarktwert && !ls;
   const entwurf = v.zustand === "dossier_entwurf";
   const freigegeben = istMindestens(v.zustand, "freigegeben") && dossier.freigabeAm !== null;
   if (!entwurf && !freigegeben && p.pruefungen.length === 0) return null;
@@ -596,15 +598,50 @@ function Freigabe(p: { v: VorgangAnsicht; dossier: DossierAnsicht; pruefungen: P
               Marktband und sagt das im Dossier.
             </p>
           )}
+          {p.brauchtMarktwert && (
+            <form class="formular" method="post" action={`/pruefer/${v.id}/letzte-seite`}>
+              <input type="hidden" name="_t" value={p.token} />
+              <h3>Letzte Seite des PriceHubble-Reports</h3>
+              <p class="hilfe">
+                Pflicht vor der Freigabe. Seite 1 des Reports ersetzt unser Deckblatt. Im Export vom 03.12.2026 war die letzte
+                Seite die Seite „Preisstrategie“ mit dem Ansprechpartner des Kontos (Name, Telefon, E-Mail). Bitte das
+                PriceHubble-PDF öffnen und die letzte Seite ansehen. Der Code erkennt die Seite nicht, er zählt nur.
+                Steht ein Ansprechpartner auf einer anderen Seite als der ersten oder der letzten: nicht freigeben,
+                sondern zurückweisen.
+              </p>
+              <label class="haken">
+                <input type="radio" name="wahl" value="entfernen" required checked={ls?.wahl === "entfernen"} />
+                <span>Letzte Seite entfernen: Dort steht der Ansprechpartner des Kontos. Unsere Preisempfehlung steht in Teil 2.</span>
+              </label>
+              <label class="haken">
+                <input type="radio" name="wahl" value="behalten" required checked={ls?.wahl === "behalten"} />
+                <span>Letzte Seite behalten: Dort steht kein Ansprechpartner.</span>
+              </label>
+              <button type="submit" class="leise">
+                Entscheidung speichern
+              </button>
+              {ls ? (
+                <p class="hinweisbox" role="status">
+                  Entschieden am {datumZeit(ls.am)} durch {ls.durch}: letzte Seite {ls.wahl === "entfernen" ? "entfällt" : "bleibt"}. Bitte die
+                  Vorschau danach noch einmal öffnen. Bis zur Entscheidung zeigt die Vorschau die letzte Seite nicht.
+                </p>
+              ) : (
+                <p class="meldung" role="note">
+                  Noch nicht entschieden. Ohne diese Entscheidung gibt es keine Freigabe.
+                </p>
+              )}
+            </form>
+          )}
           <Hindernisse e={dossier.eingabe} />
           <Annahmen e={dossier.eingabe} />
           <form method="post" action={`/pruefer/${v.id}/freigeben`} data-wartet>
             <input type="hidden" name="_t" value={p.token} />
             <input type="hidden" name="stand" value={dossier.geaendertAm} />
-            <button type="submit" class="haupt" disabled={mwFehlt}>
+            <button type="submit" class="haupt" disabled={mwFehlt || lsFehlt}>
               Freigeben und senden
             </button>
             {mwFehlt && <p class="hilfe">Erst die drei Werte aus dem PriceHubble-PDF eintragen.</p>}
+            {lsFehlt && <p class="hilfe">Erst über die letzte Seite des PriceHubble-Reports entscheiden.</p>}
           </form>
           <details class="selbst">
             <summary>Nicht in Ordnung? Zurückweisen</summary>

@@ -4,7 +4,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { jetzt } from "../db.js";
 import type { Zustand } from "../domain/zustand.js";
 import type { Eckdaten } from "../ki/schema.js";
-import { PdfUnlesbar, zaehleSeiten } from "../pdf/zusammen.js";
+import { MIN_ANHANG_SEITEN, PdfUnlesbar, zaehleSeiten } from "../pdf/zusammen.js";
 import { pruefeMarktwert, type Marktwert } from "../domain/preisempfehlung.js";
 import {
   baueDossierEingabe,
@@ -46,6 +46,11 @@ export interface DossierAnsicht {
   phUrl: string | null;
   /** Marktwert mit Grenzen aus dem PriceHubble-PDF, vom Prüfer eingetragen. null = noch nicht oder nicht nötig. */
   marktwert: MarktwertAnsicht | null;
+  /**
+   * Entscheidung des Prüfers zur letzten Seite des PriceHubble-Reports (AK31): entfernen, weil dort der
+   * Ansprechpartner des Kontos steht, oder behalten. null = noch nicht entschieden oder nicht nötig.
+   */
+  letzteSeite: { wahl: LetzteSeite; durch: string; am: string } | null;
   /** Bildwerkstatt (ADR 0010): offen, mit KI-Bildern freigegeben oder ohne KI-Bilder abgeschlossen. */
   bilderStand: BilderStand;
   bilderDurch: string | null;
@@ -58,6 +63,8 @@ export interface DossierAnsicht {
   erstelltAm: string;
   geaendertAm: string;
 }
+
+export type LetzteSeite = "entfernen" | "behalten";
 
 export interface MarktwertAnsicht extends Marktwert {
   durch: string;
@@ -161,6 +168,9 @@ export function ladeDossier(d: Pick<Abhaengigkeiten, "db">, id: string): Dossier
         marktwert_oben_eur: number | null;
         marktwert_durch: string | null;
         marktwert_am: string | null;
+        ph_letzte_seite: LetzteSeite | null;
+        ph_letzte_seite_durch: string | null;
+        ph_letzte_seite_am: string | null;
         bilder_stand: BilderStand;
         bilder_durch: string | null;
         bilder_am: string | null;
@@ -183,6 +193,7 @@ export function ladeDossier(d: Pick<Abhaengigkeiten, "db">, id: string): Dossier
       z.marktwert_eur !== null && z.marktwert_unten_eur !== null && z.marktwert_oben_eur !== null
         ? { wertEur: z.marktwert_eur, untenEur: z.marktwert_unten_eur, obenEur: z.marktwert_oben_eur, durch: z.marktwert_durch ?? "", am: z.marktwert_am ?? "" }
         : null,
+    letzteSeite: z.ph_letzte_seite ? { wahl: z.ph_letzte_seite, durch: z.ph_letzte_seite_durch ?? "", am: z.ph_letzte_seite_am ?? "" } : null,
     bilderStand: z.bilder_stand,
     bilderDurch: z.bilder_durch,
     bilderAm: z.bilder_am,
@@ -489,9 +500,10 @@ export function starteNachAbbruch(d: DossierTeile, id: string): LaufStart {
   return starteLauf(d, id);
 }
 
-// Der Marktwert gehört zu genau einem PriceHubble-PDF. Kommt ein neues, muss der Prüfer neu ablesen.
+// Der Marktwert und die Entscheidung zur letzten Seite gehören zu genau einem PriceHubble-PDF. Kommt ein neues,
+// muss der Prüfer neu ablesen und neu entscheiden.
 const OHNE_MARKTWERT =
-  "marktwert_eur = NULL, marktwert_unten_eur = NULL, marktwert_oben_eur = NULL, marktwert_durch = NULL, marktwert_am = NULL";
+  "marktwert_eur = NULL, marktwert_unten_eur = NULL, marktwert_oben_eur = NULL, marktwert_durch = NULL, marktwert_am = NULL, ph_letzte_seite = NULL, ph_letzte_seite_durch = NULL, ph_letzte_seite_am = NULL";
 
 /** Woher das PriceHubble-PDF stammt. Das Dossier sagt es auf dem Deckblatt und vor Teil 2. */
 export function anhangHerkunft(d: Pick<Abhaengigkeiten, "db">, id: string, quelle: "skript" | "hand" | null): AnhangHerkunft {
@@ -529,6 +541,34 @@ export function setzeMarktwert(d: Pick<Abhaengigkeiten, "db" | "log">, id: strin
   return { ok: true };
 }
 
+export type LetzteSeiteErgebnis = { ok: true } | { ok: false; grund: "zustand" | "nachbau" | "wahl" };
+
+/**
+ * Der Prüfer entscheidet, was mit der letzten Seite des PriceHubble-Reports geschieht (AK31). Im echten Export
+ * steht dort die Preisstrategie mit dem Ansprechpartner des Kontos: Dann entfällt die Seite. Der Code liest das
+ * PDF nicht und kann die Seite nicht erkennen. Deshalb hält die Freigabe an, bis ein Mensch die Seite angesehen
+ * hat. Nur beim Entwurf und nur zu einem echten PDF. Der Stand des Dossiers ändert sich dabei.
+ */
+export function setzeLetzteSeite(d: Pick<Abhaengigkeiten, "db" | "log">, id: string, durch: string, wahl: string): LetzteSeiteErgebnis {
+  if (leseZustand(d.db, id) !== "dossier_entwurf") return { ok: false, grund: "zustand" };
+  const dossier = ladeDossier(d, id);
+  if (!dossier) return { ok: false, grund: "zustand" };
+  if (!brauchtMarktwert(d, id, dossier)) return { ok: false, grund: "nachbau" };
+  if (wahl !== "entfernen" && wahl !== "behalten") return { ok: false, grund: "wahl" };
+  const zeit = jetzt();
+  d.db.prepare("UPDATE dossier SET ph_letzte_seite = ?, ph_letzte_seite_durch = ?, ph_letzte_seite_am = ?, geaendert_am = ? WHERE vorgang_id = ?").run(wahl, durch, zeit, zeit, id);
+  d.log("letzte_seite_entschieden", { vorgang: id, wahl });
+  return { ok: true };
+}
+
+/**
+ * Fällt die letzte Seite des PriceHubble-PDF weg? Beim Platzhalter der nachgebauten Seite immer. Bei einem echten
+ * PDF, solange der Prüfer nicht "behalten" gewählt hat: Unentschieden zeigt die Vorschau die Seite nicht.
+ */
+export function letzteSeiteWeg(d: Pick<Abhaengigkeiten, "db">, id: string, dossier: Pick<DossierAnsicht, "phPdf" | "phPdfQuelle" | "letzteSeite">): boolean {
+  return !brauchtMarktwert(d, id, dossier) || dossier.letzteSeite?.wahl !== "behalten";
+}
+
 /** Der Pfad des PriceHubble-PDF zum Vorgang oder null, wenn es keines gibt. */
 export function phPdfPfad(d: Pick<Abhaengigkeiten, "db" | "konfig">, id: string): string | null {
   const dossier = ladeDossier(d, id);
@@ -550,9 +590,6 @@ export function screenshotPfad(d: Pick<Abhaengigkeiten, "db" | "konfig">, id: st
 
 export type HandUpload = { ok: true } | { ok: false; grund: "zustand" | "kein_pdf" | "zu_gross" | "unlesbar" | "zu_kurz" };
 
-/** Seite 1 des PriceHubble-Reports weicht unserem Deckblatt (AK31). Dahinter muss mindestens eine Seite bleiben. */
-export const MIN_PH_SEITEN = 2;
-
 /**
  * Ausweg ohne Skript: Der Prüfer lädt ein von Hand exportiertes PriceHubble-PDF hoch.
  * Erlaubt, wenn ein Mensch übernommen hat, und zum Ersetzen, solange das Dossier ein Entwurf ist.
@@ -564,7 +601,8 @@ export async function nimmHandPdf(d: Abhaengigkeiten, id: string, daten: Buffer)
   if (daten.length < 100 || daten.subarray(0, 5).toString("latin1") !== "%PDF-") return { ok: false, grund: "kein_pdf" };
   // Das PDF wird später Teil des Hausdossiers. Lässt es sich nicht lesen (kaputt, verschlüsselt), fällt das hier auf.
   try {
-    if ((await zaehleSeiten(daten)) < MIN_PH_SEITEN) return { ok: false, grund: "zu_kurz" };
+    // AK31: Deckblatt und letzte Seite des Reports können wegfallen. Dazwischen muss mindestens eine Seite bleiben.
+    if ((await zaehleSeiten(daten)) < MIN_ANHANG_SEITEN) return { ok: false, grund: "zu_kurz" };
   } catch (fehler) {
     if (fehler instanceof PdfUnlesbar) return { ok: false, grund: "unlesbar" };
     throw fehler;

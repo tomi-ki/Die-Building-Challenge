@@ -27,8 +27,14 @@ export async function zaehleSeiten(daten: Uint8Array): Promise<number> {
   return (await lade(daten, "datei")).getPageCount();
 }
 
-/** Seite 1 des PriceHubble-Reports weicht dem eigenen Deckblatt. Dahinter muss mindestens eine Seite bleiben. */
-export const MIN_ANHANG_SEITEN = 2;
+/**
+ * Vom PriceHubble-Report fällt Seite 1 immer weg: Sie weicht dem eigenen Deckblatt. Die letzte Seite fällt weg,
+ * wenn der Aufrufer das sagt (letzteSeiteWeg). Im echten Export ist sie die Seite "Preisstrategie" mit dem
+ * Ansprechpartner des Kontos (gemessen am Export vom 03.12.2026, Entscheidung von Christian am selben Tag).
+ * Diese Datei zählt nur Seiten und liest keinen Inhalt: Ob die letzte Seite wirklich diese Seite ist, bestätigt
+ * der Prüfer vor der Freigabe. Ein Report hat mindestens Deckblatt, eine Inhaltsseite und die letzte Seite.
+ */
+export const MIN_ANHANG_SEITEN = 3;
 
 export interface Bereich {
   von: number;
@@ -38,7 +44,7 @@ export interface Bereich {
 /** Wo im fertigen Hausdossier welcher Teil steht. Seite 1 ist immer das Deckblatt. */
 export interface SeitenPlan {
   gesamt: number;
-  /** Teil 1: der PriceHubble-Report ohne dessen Seite 1. */
+  /** Teil 1: der PriceHubble-Report ohne dessen Seite 1 und, wenn so entschieden, ohne dessen letzte Seite. */
   marktwert: Bereich;
   /** Teil 2: unser Befund. */
   befund: Bereich;
@@ -47,16 +53,18 @@ export interface SeitenPlan {
 }
 
 /**
- * Rechnet die Seitenzahlen des Inhaltsverzeichnisses (AK31). anhang ist die Seitenzahl des PriceHubble-PDF
- * mit dessen Seite 1. Weil das Deckblatt genau diese eine Seite ersetzt, behalten die übrigen ihre Nummer.
+ * Rechnet die Seitenzahlen des Inhaltsverzeichnisses (AK31). anhang ist die Seitenzahl des ganzen PriceHubble-PDF.
+ * Weil das Deckblatt genau die Seite 1 ersetzt, behalten die übrigen Seiten ihre Nummer. Fällt die letzte Seite
+ * weg, beginnt unser Befund dort, wo sie stand.
  */
-export function seitenPlan(p: { anhang: number; befund: number; leitfaden: number }): SeitenPlan {
-  if (!Number.isInteger(p.anhang) || p.anhang < MIN_ANHANG_SEITEN) throw new PdfUnlesbar("anhang", "weniger als zwei Seiten");
-  const befundVon = p.anhang + 1;
+export function seitenPlan(p: { anhang: number; befund: number; leitfaden: number; letzteSeiteWeg: boolean }): SeitenPlan {
+  if (!Number.isInteger(p.anhang) || p.anhang < MIN_ANHANG_SEITEN) throw new PdfUnlesbar("anhang", "weniger als drei Seiten");
+  const marktwertBis = p.letzteSeiteWeg ? p.anhang - 1 : p.anhang;
+  const befundVon = marktwertBis + 1;
   const leitfadenVon = befundVon + p.befund;
   return {
-    gesamt: p.anhang + p.befund + p.leitfaden,
-    marktwert: { von: 2, bis: p.anhang },
+    gesamt: marktwertBis + p.befund + p.leitfaden,
+    marktwert: { von: 2, bis: marktwertBis },
     befund: { von: befundVon, bis: leitfadenVon - 1 },
     leitfaden: { von: leitfadenVon, bis: leitfadenVon + p.leitfaden - 1 },
   };
@@ -71,6 +79,8 @@ export interface HausdossierTeile {
   deckblatt: Uint8Array;
   /** Das PriceHubble-PDF. Seine Seite 1 fällt weg, alle anderen bleiben unverändert. */
   anhang: Uint8Array;
+  /** true = Auch die letzte Seite des PriceHubble-PDF fällt weg (Preisstrategie mit dem Ansprechpartner des Kontos). */
+  letzteSeiteWeg: boolean;
   befund: Uint8Array;
   leitfaden: Uint8Array;
   titel: string;
@@ -79,24 +89,26 @@ export interface HausdossierTeile {
 }
 
 /**
- * Führt das Hausdossier zusammen (AK14, AK31): Deckblatt, PriceHubble-Report ohne dessen Seite 1, Befund,
- * Foto-Leitfaden. Die eigenen Seiten bekommen hier ihre Fußzeile mit Seitenzahlen, die durch das ganze
- * Dokument zählen. Am PriceHubble-Report ändert sich außer der fehlenden Seite 1 nichts. Ist ein Teil nicht
- * lesbar oder hat der PriceHubble-Report weniger als zwei Seiten, entsteht gar kein Dossier.
+ * Führt das Hausdossier zusammen (AK14, AK31): Deckblatt, PriceHubble-Report ohne dessen Seite 1 und, wenn so
+ * entschieden, ohne dessen letzte Seite, Befund, Foto-Leitfaden. Die eigenen Seiten bekommen hier ihre Fußzeile mit Seitenzahlen,
+ * die durch das ganze Dokument zählen. An den übrigen Seiten des PriceHubble-Reports ändert sich nichts, dort
+ * wird nichts geschwärzt. Ist ein Teil nicht lesbar oder hat der PriceHubble-Report weniger als drei Seiten,
+ * entsteht gar kein Dossier.
  */
 export async function fuehreHausdossierZusammen(p: HausdossierTeile): Promise<Buffer> {
   const deckblatt = await lade(p.deckblatt, "befund");
   const anhang = await lade(p.anhang, "anhang");
   const befund = await lade(p.befund, "befund");
   const leitfaden = await lade(p.leitfaden, "befund");
-  const plan = seitenPlan({ anhang: anhang.getPageCount(), befund: befund.getPageCount(), leitfaden: leitfaden.getPageCount() });
+  const plan = seitenPlan({ anhang: anhang.getPageCount(), befund: befund.getPageCount(), leitfaden: leitfaden.getPageCount(), letzteSeiteWeg: p.letzteSeiteWeg });
 
   const ziel = await PDFDocument.create();
   const haenge = async (quelle: PDFDocument, seiten: number[]): Promise<void> => {
     for (const seite of await ziel.copyPages(quelle, seiten)) ziel.addPage(seite);
   };
   await haenge(deckblatt, [0]);
-  await haenge(anhang, anhang.getPageIndices().slice(1));
+  // Immer ohne die erste Seite. Ohne die letzte nur, wenn sie die Seite mit dem Ansprechpartner des Kontos ist.
+  await haenge(anhang, p.letzteSeiteWeg ? anhang.getPageIndices().slice(1, -1) : anhang.getPageIndices().slice(1));
   await haenge(befund, befund.getPageIndices());
   await haenge(leitfaden, leitfaden.getPageIndices());
 

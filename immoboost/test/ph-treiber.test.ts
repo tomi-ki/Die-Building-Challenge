@@ -435,8 +435,8 @@ describe("AK37 Titelbild zuerst: Reihenfolge der Fotos beim Upload", () => {
     expect(d!.fotoNamen[0]).toBe("01-foto-3-ki-aufgewertet.jpg");
     expect(schritte.find((x) => x.name === "fotos")!.text).toContain("einzeln und in der Reihenfolge der Galerie");
     if (ergebnis.ok) expect(ergebnis.hinweise.filter((h) => /Foto|Vorschau/.test(h))).toEqual([]);
-    // AK31: Auch der Export der nachgebauten Seite hat ein Deckblatt als Seite 1 und dahinter mindestens eine Seite.
-    expect((await PDFDocument.load(readFileSync(pdf))).getPageCount()).toBeGreaterThanOrEqual(2);
+    // AK31: Auch der Export der nachgebauten Seite hat ein Deckblatt als Seite 1, eine letzte Seite „Preisstrategie“ und dazwischen mindestens eine Seite.
+    expect((await PDFDocument.load(readFileSync(pdf))).getPageCount()).toBeGreaterThanOrEqual(3);
   }, 90_000);
 
   it("zeigt die Falle der alten Übergabe: In einem Stück kommen die Fotos in anderer Reihenfolge an", async (ctx) => {

@@ -11,7 +11,7 @@ import { listeMails } from "../src/mail/mailer.js";
 import { erstellePlaywrightPdf, PdfNichtBereit } from "../src/pdf/erzeuger.js";
 import { fuehreHausdossierZusammen, PdfUnlesbar, seitenPlan, zaehleSeiten } from "../src/pdf/zusammen.js";
 import { ladeAnzeigentext, ladeVorgang } from "../src/vorgang/dienst.js";
-import { ladeDossier, nimmHandPdf, setzeMarktwert } from "../src/vorgang/dossier.js";
+import { ladeDossier, nimmHandPdf, setzeLetzteSeite, setzeMarktwert } from "../src/vorgang/dossier.js";
 import { gibFrei, ladePruefungen, sendeDossier, weiseZurueck } from "../src/vorgang/freigabe.js";
 import { ladeNeueAnzeige } from "../src/vorgang/kauf.js";
 import {
@@ -121,10 +121,11 @@ async function markiertesPdf(breiten: number[]): Promise<Buffer> {
 const FUSS = { befund: "Befund · Test", leitfaden: "Leitfaden · Test" };
 
 describe("AK14 und AK31 Zusammenführen mit pdf-lib", () => {
-  it("setzt das eigene Deckblatt an die Stelle von Seite 1 des PriceHubble-Reports und hängt Befund und Leitfaden dahinter", async () => {
+  it("setzt das eigene Deckblatt an die Stelle von Seite 1 des PriceHubble-Reports, lässt dessen letzte Seite weg und hängt Befund und Leitfaden dahinter", async () => {
     const zusammen = await fuehreHausdossierZusammen({
       deckblatt: await markiertesPdf([111, 112]),
       anhang: await markiertesPdf([201, 202, 203, 204, 205]),
+      letzteSeiteWeg: true,
       befund: await markiertesPdf([301, 302]),
       leitfaden: await markiertesPdf([401]),
       titel: "ImmoBoost-Hausdossier Test",
@@ -132,26 +133,109 @@ describe("AK14 und AK31 Zusammenführen mit pdf-lib", () => {
     });
     expect(zusammen.subarray(0, 5).toString("latin1")).toBe("%PDF-");
     const doc = await PDFDocument.load(zusammen);
-    // Seite 1 ist das Deckblatt (nur dessen erste Seite). Seite 1 des PriceHubble-Reports (201) fehlt, alle anderen bleiben.
-    expect(doc.getPages().map((s) => Math.round(s.getWidth()))).toEqual([111, 202, 203, 204, 205, 301, 302, 401]);
+    // Seite 1 ist das Deckblatt (nur dessen erste Seite). Vom PriceHubble-Report fehlen Seite 1 (201) und die
+    // letzte Seite (205): Auf beiden steht im echten Export der Ansprechpartner des Kontos. Alle Seiten dazwischen bleiben.
+    expect(doc.getPages().map((s) => Math.round(s.getWidth()))).toEqual([111, 202, 203, 204, 301, 302, 401]);
     expect(doc.getTitle()).toBe("ImmoBoost-Hausdossier Test");
-    expect(await zaehleSeiten(zusammen)).toBe(8);
+    expect(await zaehleSeiten(zusammen)).toBe(7);
+  });
+
+  it("enthält aus einem Export mit 20 Seiten weder dessen erste noch dessen letzte Seite, und alle 18 dazwischen in ihrer Reihenfolge", async () => {
+    // Der Export besteht hier nur aus leeren Seiten, die sich an ihrer Breite erkennen lassen. Keine echten Inhalte.
+    const breiten = Array.from({ length: 20 }, (_, i) => 201 + i);
+    const zusammen = await fuehreHausdossierZusammen({
+      deckblatt: await markiertesPdf([111]),
+      anhang: await markiertesPdf(breiten),
+      letzteSeiteWeg: true,
+      befund: await markiertesPdf([301, 302]),
+      leitfaden: await markiertesPdf([401]),
+      titel: "x",
+      fuss: FUSS,
+    });
+    const seiten = (await PDFDocument.load(zusammen)).getPages().map((s) => Math.round(s.getWidth()));
+    expect(seiten).not.toContain(201);
+    expect(seiten).not.toContain(220);
+    expect(seiten.slice(1, 19)).toEqual(breiten.slice(1, 19));
+    // Seite n des Exports steht auf Seite n des Dossiers, der Befund beginnt auf Seite 20.
+    expect(seiten[18]).toBe(219);
+    expect(seiten[19]).toBe(301);
+    expect(seiten).toHaveLength(22);
+  });
+
+  it("behält die letzte Seite, wenn der Prüfer so entschieden hat", async () => {
+    const zusammen = await fuehreHausdossierZusammen({
+      deckblatt: await markiertesPdf([111]),
+      anhang: await markiertesPdf([201, 202, 203]),
+      letzteSeiteWeg: false,
+      befund: await markiertesPdf([301]),
+      leitfaden: await markiertesPdf([401]),
+      titel: "x",
+      fuss: FUSS,
+    });
+    expect((await PDFDocument.load(zusammen)).getPages().map((s) => Math.round(s.getWidth()))).toEqual([111, 202, 203, 301, 401]);
+  });
+
+  it("hält die Freigabe an, bis ein Mensch über die letzte Seite eines echten PriceHubble-PDF entschieden hat", async () => {
+    const { a, id, pdf, pruefer } = await start();
+    // Platzhalter der nachgebauten Seite: nichts zu entscheiden.
+    expect(setzeLetzteSeite(a.teile, id, "Prüfer im Team", "entfernen")).toEqual({ ok: false, grund: "nachbau" });
+    // Echtes PDF von Hand, 6 Seiten.
+    expect(await nimmHandPdf(a.teile, id, await testPdf(6))).toEqual({ ok: true });
+    expect(setzeMarktwert(a.teile, id, "Prüfer im Team", MARKTWERT)).toEqual({ ok: true });
+    const seite = await (await a.app.request(`/pruefer/${id}`, { headers: { cookie: pruefer } })).text();
+    expect(seite).toContain("Letzte Seite des PriceHubble-Reports");
+    expect(seite).toContain("Preisstrategie");
+    expect(await gibFrei(a.teile, id, "Prüfer im Team")).toEqual({ ok: false, grund: "letzte_seite_fehlt" });
+    const zuFrueh = await alsPruefer(a, pruefer, id, "freigeben");
+    expect(zuFrueh.status).toBe(422);
+    expect(await zuFrueh.text()).toContain("Entscheidung zur letzten Seite");
+    // Unentschieden zeigt die Vorschau die letzte Seite nicht: Deckblatt 1, Report 6 ohne erste und letzte, Befund 2, Leitfaden 2.
+    const seiten = async (): Promise<number> => (await PDFDocument.load(Buffer.from(await (await a.app.request(`/pruefer/${id}/hausdossier.pdf`, { headers: { cookie: pruefer } })).arrayBuffer()))).getPageCount();
+    expect(await seiten()).toBe(9);
+    expect(setzeLetzteSeite(a.teile, id, "Prüfer im Team", "irgendwas")).toEqual({ ok: false, grund: "wahl" });
+    // Der Prüfer sieht: Auf der letzten Seite steht kein Ansprechpartner. Dann bleibt sie.
+    expect(setzeLetzteSeite(a.teile, id, "Prüfer im Team", "behalten")).toEqual({ ok: true });
+    expect(await seiten()).toBe(10);
+    expect(pdf.befund()).toContain("Teil 1 (Seite 2 bis 6)");
+    expect(pdf.befund()).not.toContain("Seine letzte Seite");
+    // Er sieht den Ansprechpartner: Die Seite entfällt, und das Dossier sagt es.
+    expect(setzeLetzteSeite(a.teile, id, "Prüfer im Team", "entfernen")).toEqual({ ok: true });
+    expect(await seiten()).toBe(9);
+    expect(pdf.befund()).toContain("Teil 1 (Seite 2 bis 5)");
+    expect(pdf.befund()).toContain("Seine letzte Seite (Preisstrategie von PriceHubble mit dem Ansprechpartner des PriceHubble-Kontos) ist nicht enthalten");
+    // Ein neues PDF verlangt eine neue Entscheidung.
+    expect(await nimmHandPdf(a.teile, id, await testPdf(4))).toEqual({ ok: true });
+    expect(ladeDossier(a.teile, id)!.letzteSeite).toBeNull();
+    expect(setzeMarktwert(a.teile, id, "Prüfer im Team", MARKTWERT)).toEqual({ ok: true });
+    expect(await gibFrei(a.teile, id, "Prüfer im Team")).toEqual({ ok: false, grund: "letzte_seite_fehlt" });
+    expect(setzeLetzteSeite(a.teile, id, "Prüfer im Team", "entfernen")).toEqual({ ok: true });
+    expect((await gibFrei(a.teile, id, "Prüfer im Team")).ok).toBe(true);
+    expect(setzeLetzteSeite(a.teile, id, "Prüfer im Team", "behalten")).toEqual({ ok: false, grund: "zustand" });
   });
 
   it("rechnet das Inhaltsverzeichnis: Die Seiten des PriceHubble-Reports behalten ihre Nummer", () => {
-    expect(seitenPlan({ anhang: 20, befund: 12, leitfaden: 3 })).toEqual({
+    // Der echte Export hat 20 Seiten: Seite 2 bis 19 bleiben und behalten ihre Nummer, unser Befund beginnt auf Seite 20.
+    expect(seitenPlan({ anhang: 20, befund: 12, leitfaden: 3, letzteSeiteWeg: true })).toEqual({
+      gesamt: 34,
+      marktwert: { von: 2, bis: 19 },
+      befund: { von: 20, bis: 31 },
+      leitfaden: { von: 32, bis: 34 },
+    });
+    expect(seitenPlan({ anhang: 3, befund: 1, leitfaden: 1, letzteSeiteWeg: true })).toEqual({ gesamt: 4, marktwert: { von: 2, bis: 2 }, befund: { von: 3, bis: 3 }, leitfaden: { von: 4, bis: 4 } });
+    // Bleibt die letzte Seite, endet Teil 1 eine Seite später.
+    expect(seitenPlan({ anhang: 20, befund: 12, leitfaden: 3, letzteSeiteWeg: false })).toEqual({
       gesamt: 35,
       marktwert: { von: 2, bis: 20 },
       befund: { von: 21, bis: 32 },
       leitfaden: { von: 33, bis: 35 },
     });
-    expect(seitenPlan({ anhang: 2, befund: 1, leitfaden: 1 })).toEqual({ gesamt: 4, marktwert: { von: 2, bis: 2 }, befund: { von: 3, bis: 3 }, leitfaden: { von: 4, bis: 4 } });
   });
 
   it("schreibt die durchgehenden Seitenzahlen nur auf die eigenen Seiten", async () => {
     const zusammen = await fuehreHausdossierZusammen({
       deckblatt: await testPdf(1),
       anhang: await testPdf(3),
+      letzteSeiteWeg: true,
       befund: await testPdf(2),
       leitfaden: await testPdf(1),
       titel: "x",
@@ -160,32 +244,35 @@ describe("AK14 und AK31 Zusammenführen mit pdf-lib", () => {
     const doc = await PDFDocument.load(zusammen);
     // Eine leere Seite hat keinen Inhalt. Die Fußzeile ist der einzige Inhalt der eigenen Seiten.
     const hatInhalt = doc.getPages().map((s) => s.node.Contents() !== undefined);
-    expect(hatInhalt).toEqual([false, false, false, true, true, true]);
+    expect(hatInhalt).toEqual([false, false, true, true, true]);
   });
 
-  it("baut kein Dossier aus einem PriceHubble-PDF mit nur einer Seite: Hinter dem Deckblatt bliebe nichts", async () => {
-    const teile = { deckblatt: await testPdf(1), befund: await testPdf(1), leitfaden: await testPdf(1), titel: "x", fuss: FUSS };
+  it("baut kein Dossier aus einem PriceHubble-PDF mit weniger als drei Seiten: Ohne Deckblatt und letzte Seite bliebe nichts", async () => {
+    const teile = { deckblatt: await testPdf(1), befund: await testPdf(1), leitfaden: await testPdf(1), titel: "x", fuss: FUSS, letzteSeiteWeg: true };
     await expect(fuehreHausdossierZusammen({ ...teile, anhang: await testPdf(1) })).rejects.toBeInstanceOf(PdfUnlesbar);
-    expect(() => seitenPlan({ anhang: 1, befund: 2, leitfaden: 1 })).toThrow(PdfUnlesbar);
+    await expect(fuehreHausdossierZusammen({ ...teile, anhang: await testPdf(2) })).rejects.toBeInstanceOf(PdfUnlesbar);
+    expect((await zaehleSeiten(await fuehreHausdossierZusammen({ ...teile, anhang: await testPdf(3) })))).toBe(4);
+    expect(() => seitenPlan({ anhang: 2, befund: 2, leitfaden: 1, letzteSeiteWeg: true })).toThrow(PdfUnlesbar);
   });
 
   it("meldet ein unlesbares PDF, statt ein halbes Dossier zu bauen", async () => {
-    const teile = { deckblatt: await testPdf(1), befund: await testPdf(1), leitfaden: await testPdf(1), titel: "x", fuss: FUSS };
+    const teile = { deckblatt: await testPdf(1), befund: await testPdf(1), leitfaden: await testPdf(1), titel: "x", fuss: FUSS, letzteSeiteWeg: true };
     await expect(fuehreHausdossierZusammen({ ...teile, anhang: Buffer.from("%PDF-1.7 kaputt " + "x".repeat(200)) })).rejects.toBeInstanceOf(PdfUnlesbar);
     await expect(zaehleSeiten(Buffer.from("kein pdf"))).rejects.toBeInstanceOf(PdfUnlesbar);
   });
 
-  it("nimmt von Hand kein PriceHubble-PDF mit nur einer Seite an", async () => {
+  it("nimmt von Hand kein PriceHubble-PDF mit weniger als drei Seiten an", async () => {
     const { a, id } = await start();
     expect(await nimmHandPdf(a.teile, id, await testPdf(1))).toEqual({ ok: false, grund: "zu_kurz" });
-    expect(await nimmHandPdf(a.teile, id, await testPdf(2))).toEqual({ ok: true });
+    expect(await nimmHandPdf(a.teile, id, await testPdf(2))).toEqual({ ok: false, grund: "zu_kurz" });
+    expect(await nimmHandPdf(a.teile, id, await testPdf(3))).toEqual({ ok: true });
   });
 
   it("baut das Deckblatt mit Objekt, Datum, Auftritt, Hinweis und einem Inhaltsverzeichnis, dessen Seitenzahlen stimmen", async () => {
     const { a, id, pdf, pruefer } = await start();
     const res = await a.app.request(`/pruefer/${id}/hausdossier.pdf`, { headers: { cookie: pruefer } });
-    // Attrappen im Test: Deckblatt 1 Seite, PriceHubble 3 Seiten ohne die erste, Befund 2, Leitfaden 2.
-    expect((await PDFDocument.load(Buffer.from(await res.arrayBuffer()))).getPageCount()).toBe(7);
+    // Attrappen im Test: Deckblatt 1 Seite, PriceHubble 3 Seiten ohne die erste und die letzte, Befund 2, Leitfaden 2.
+    expect((await PDFDocument.load(Buffer.from(await res.arrayBuffer()))).getPageCount()).toBe(6);
     const deck = pdf.deckblatt();
     expect(deck).toContain("Freistehendes Einfamilienhaus mit Blick auf die Stadt");
     expect(deck).toContain("99089 Erfurt");
@@ -193,11 +280,13 @@ describe("AK14 und AK31 Zusammenführen mit pdf-lib", () => {
     expect(deck).toContain("Marktwertschätzung, kein Verkehrswertgutachten");
     expect(deck).toMatch(/Stand \d{2}\.\d{2}\.\d{4}/);
     const zeile = (teil: string): string => new RegExp(`${teil}[\\s\\S]*?<td>([^<]+)</td>`).exec(deck)?.[1] ?? "";
-    expect(zeile("Teil 1: Marktwertschätzung")).toBe("Seite 2 bis 3");
-    expect(zeile("Teil 2: Unsere Einschätzung")).toBe("Seite 4 bis 5");
-    expect(zeile("Teil 3: Foto-Leitfaden")).toBe("Seite 6 bis 7");
+    expect(zeile("Teil 1: Marktwertschätzung")).toBe("Seite 2");
+    expect(zeile("Teil 2: Unsere Einschätzung")).toBe("Seite 3 bis 4");
+    expect(zeile("Teil 3: Foto-Leitfaden")).toBe("Seite 5 bis 6");
     // Der Befund nennt dieselben Seiten für Teil 1.
-    expect(pdf.befund()).toContain("Teil 1 (Seite 2 bis 3)");
+    expect(pdf.befund()).toContain("Teil 1 (Seite 2)");
+    // Das Dossier sagt, dass Deckblatt und letzte Seite des Reports fehlen.
+    expect(pdf.befund()).toContain("fehlen sein Deckblatt und seine letzte Seite");
     // Reihenfolge der Erzeugung: Das Deckblatt entsteht zuletzt, weil es die Seitenzahlen der anderen braucht.
     expect(pdf.seiten.at(-1)).toBe(deck);
     // Auftritt: nie "ohne Makler".
@@ -210,8 +299,8 @@ describe("AK14 und AK31 Zusammenführen mit pdf-lib", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/pdf");
     expect(res.headers.get("cache-control")).toContain("no-store");
-    // Attrappen im Test: Deckblatt 1 Seite, PriceHubble 3 Seiten ohne die erste, Befund 2, Leitfaden 2.
-    expect((await PDFDocument.load(Buffer.from(await res.arrayBuffer()))).getPageCount()).toBe(7);
+    // Attrappen im Test: Deckblatt 1 Seite, PriceHubble 3 Seiten ohne die erste und die letzte, Befund 2, Leitfaden 2.
+    expect((await PDFDocument.load(Buffer.from(await res.arrayBuffer()))).getPageCount()).toBe(6);
 
     const html = pdf.dossier();
     expect(html).toContain("Marktwertschätzung, kein Verkehrswertgutachten");
@@ -288,7 +377,7 @@ describe("AK15 Freigabe durch einen Menschen", () => {
 
     const datei = path.join(ordner, "dossier", id, "hausdossier.pdf");
     expect(existsSync(datei)).toBe(true);
-    expect((await PDFDocument.load(readFileSync(datei))).getPageCount()).toBe(7);
+    expect((await PDFDocument.load(readFileSync(datei))).getPageCount()).toBe(6);
     const html = pdf.dossier();
     expect(html).toContain("Geprüft und freigegeben am");
     expect(html).not.toContain("Entwurf");
@@ -343,6 +432,7 @@ describe("AK15 Freigabe durch einen Menschen", () => {
     expect(zustand(a, id)).toBe("dossier_entwurf");
     // Mit der neu geladenen Seite geht es, sobald der Marktwert aus dem neuen PDF eingetragen ist (AK22).
     expect(setzeMarktwert(a.teile, id, "Prüfer im Team", MARKTWERT)).toEqual({ ok: true });
+    expect(setzeLetzteSeite(a.teile, id, "Prüfer im Team", "entfernen")).toEqual({ ok: true });
     expect((await alsPruefer(a, pruefer, id, "freigeben")).status).toBe(303);
     expect(zustand(a, id)).toBe("gesendet");
   });
@@ -397,9 +487,10 @@ describe("AK15 Freigabe durch einen Menschen", () => {
     expect((await a.app.request(`/pruefer/${id}/hand-upload`, { method: "POST", headers: { cookie: pruefer }, body: f })).status).toBe(303);
     expect(zustand(a, id)).toBe("dossier_entwurf");
     expect(setzeMarktwert(a.teile, id, "Prüfer im Team", MARKTWERT)).toEqual({ ok: true });
+    expect(setzeLetzteSeite(a.teile, id, "Prüfer im Team", "entfernen")).toEqual({ ok: true });
     expect((await alsPruefer(a, pruefer, id, "freigeben")).status).toBe(303);
     expect(zustand(a, id)).toBe("gesendet");
-    expect((await PDFDocument.load(readFileSync(path.join(ordner, "dossier", id, "hausdossier.pdf")))).getPageCount()).toBe(8);
+    expect((await PDFDocument.load(readFileSync(path.join(ordner, "dossier", id, "hausdossier.pdf")))).getPageCount()).toBe(7);
   });
 
   it("bleibt auf „freigegeben“, wenn der Versand scheitert, und sendet auf Knopfdruck nach", async () => {

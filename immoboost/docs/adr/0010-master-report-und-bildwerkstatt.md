@@ -26,7 +26,7 @@ Bisher (ADR 0002, 0008): Das Hausdossier ist Befund plus unverändertes PriceHub
 - Die Fußzeile der eigenen Seiten setzt `pdf-lib` nach dem Zusammenführen: Text links, „Seite n von N“ rechts. Der Browser druckt für diese Teile keine Fußzeile mehr, sonst zählte jeder Teil für sich.
 - Vom gerenderten Deckblatt wird nur die erste Seite übernommen. Die Druckseite hat eine feste Höhe, damit nichts überläuft.
 - Am PriceHubble-Report wird außer Seite 1 nichts entfernt und nichts geschwärzt. Ein PDF mit weniger als zwei Seiten wird nicht angenommen (Hand-Upload) und führt zu keinem Dossier (Bau).
-- **Gemessen am Export vom 03.12.2026 (20 Seiten):** Ein E-Mail-Muster steht auf Seite 1 und auf Seite 20, dort dieselbe Adresse mit Namensteilen. Telefonmuster: keine. Seite 20 bleibt, bis Christian entscheidet.
+- **Gemessen am Export vom 03.12.2026 (20 Seiten):** Ein E-Mail-Muster steht auf Seite 1 und auf Seite 20, dort dieselbe Adresse mit Namensteilen. Telefonmuster fand der Scan keine. Das war falsch, siehe Nachtrag: Die Nummer auf Seite 20 ist gesperrt gesetzt. Seite 20 blieb in 0.8.0 drin. Seit 0.8.1 fällt sie weg (Nachtrag unten).
 
 Verworfen: das Deckblatt über Seite 1 legen (der alte Inhalt bliebe im PDF lesbar) und Seite 1 behalten (der Report trüge dann den Konto-Inhaber als Makler auf dem Titel).
 
@@ -94,6 +94,29 @@ Das Skript übergibt jedes Foto für sich und wartet auf dessen Vorschau, bevor 
 
 Die Anzeige des Hausdossier-Laufs bekommt vorn den Schritt „Fotos aufbereiten“. Solange der Vorgang auf die Bildwerkstatt wartet, zeigt die Seite die Schritte ohne Balken, ohne Prozent und ohne Restzeit und lädt sich alle 10 Sekunden neu, statt zweimal je Sekunde zu fragen. Sobald der Lauf läuft, gilt ADR 0009.
 
+### Nachtrag 03.12.2026, Version 0.8.1: Die letzte Seite fällt weg, nach Entscheidung des Prüfers
+
+Christian hat am 03.12.2026 entschieden: Seite 20 des Exports wird entfernt.
+
+**Was diese Seite ist** (vom Leitstand am Aufbau gelesen, Kontaktzeilen verdeckt): die Seite „Preisstrategie“. Mindestpreis, „Ihre Immobilie“ und Maximalpreis je mit Euro pro m², dann der Block „Ihr Ansprechpartner“ mit Name, Telefonnummer und E-Mail, dann eine Empfehlung und der Rechtstext. Sie ist also Inhalt und Kontakt zugleich, keine bloße Schlussseite.
+
+**Berichtigung:** Der Scan dieser ADR meldete „Telefonmuster: keine“. Das war falsch. Die Telefonnummer ist gesperrt gesetzt (Leerzeichen zwischen den Ziffern), das Suchmuster griff nicht.
+
+**Optionen für die Regel**
+
+1. **Fest „Seite 20“ streichen.** Trifft bei einem Export anderer Länge die falsche Seite.
+2. **Immer die letzte Seite streichen.** Stimmt für den gemessenen Export. Hat eine andere Vorlage hinten keine Kontaktseite, fiele still Inhalt weg.
+3. **Die Seite am Inhalt erkennen** (Text auslesen, nach „Ansprechpartner“ suchen). Der Code liest das PriceHubble-PDF bisher nicht (ADR 0008), `pdf-lib` kann keinen Text auslesen, und der gesperrte Satz hat schon ein einfaches Muster getäuscht.
+4. **Die letzte Seite streichen, nachdem ein Mensch sie bestätigt hat.** Der Prüfer liest das PDF ohnehin, um den Marktwert abzulesen.
+
+**Entscheidung: Option 4.** Bei einem echten PriceHubble-PDF (Lauf am echten Dash oder Hand-Upload) steht in der Karte „Freigabe“ die Pflichtfrage zur letzten Seite: entfernen, weil dort der Ansprechpartner des Kontos steht, oder behalten. Ohne Entscheidung keine Freigabe (`letzte_seite_fehlt`). Kommt ein neues PDF, verfällt sie wie der Marktwert. Bis zur Entscheidung zeigt die Vorschau die letzte Seite nicht: lieber eine Seite zu wenig als ein Kontakt zu viel. Beim Platzhalter der nachgebauten Seite entfällt die letzte Seite ohne Rückfrage, dort ist der Aufbau bekannt.
+
+- **Seitenzahlen:** Teil 1 steht auf Seite 2 bis `Seiten(PriceHubble) − 1`, wenn die letzte Seite entfällt, sonst bis `Seiten(PriceHubble)`. Teil 2 beginnt direkt dahinter.
+- **Das Dossier sagt, was fehlt:** Am Anfang von Teil 2 steht, dass das Deckblatt ersetzt ist und die letzte Seite (Preisstrategie mit dem Ansprechpartner des PriceHubble-Kontos) nicht enthalten ist.
+- **Folge für den Inhalt:** Mit der Seite fällt die Preisstrategie von PriceHubble weg. Die Preisempfehlung in Teil 2 (AK22) rechnet aus Marktwert und Spanne, die der Prüfer einträgt. Mindest- und Maximalpreis je m² trägt heute niemand ein.
+- **Grenze:** Steht ein Ansprechpartner auf einer Seite zwischen der ersten und der letzten, erkennt das der Code nicht. Die Seite des Prüfers sagt: dann zurückweisen. Die Gegenprobe am echten Export fand nach dem Zusammenführen kein E-Mail-Muster mehr. Gesperrt gesetzte Angaben findet sie nicht.
+- **Daten:** Migration 9, drei Spalten an `dossier` (`ph_letzte_seite`, wer, wann).
+
 ## Folgen
 
 - Kein Dossier entsteht mehr ohne einen Handgriff des Prüfers vor dem Lauf. „Ohne KI-Bilder fortfahren“ ist ein Klick.
@@ -102,4 +125,4 @@ Die Anzeige des Hausdossier-Laufs bekommt vorn den Schritt „Fotos aufbereiten�
 - Der Vermerk im Bild verändert die Upload-Datei, nicht das eingelesene Bild.
 - Die Seiten des Befunds tragen keine Browser-Fußzeile mehr. Die Fußzeile aus `pdf-lib` nutzt eine Standardschrift (Helvetica).
 - Bestehende Vorgänge auf `dossier_bezahlt` warten nach dem Update auf die Bildwerkstatt.
-- Offen für den echten Lauf: Verhalten des Dash bei Einzelübergabe, und die Kontaktangaben auf Seite 20 des Exports.
+- Offen für den echten Lauf: Verhalten des Dash bei Einzelübergabe.

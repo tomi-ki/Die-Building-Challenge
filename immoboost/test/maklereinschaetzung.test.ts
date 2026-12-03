@@ -11,7 +11,7 @@ import { dossierMail } from "../src/mail/vorlagen.js";
 import type { MarktbandTreffer } from "../src/ki/pruefer.js";
 import type { KiBildInfo } from "../src/ki/schema.js";
 import { ladeAnzeigentext, ladeVorgang } from "../src/vorgang/dienst.js";
-import { ladeDossier, nimmHandPdf, setzeMarktwert } from "../src/vorgang/dossier.js";
+import { ladeDossier, nimmHandPdf, setzeLetzteSeite, setzeMarktwert } from "../src/vorgang/dossier.js";
 import { gibFrei } from "../src/vorgang/freigabe.js";
 import { ladeNeueAnzeige } from "../src/vorgang/kauf.js";
 import { baueApp, besuche, bisDossierEntwurf, bisReport, demo, demoAntwort, falschesPdf, falscherTreiber, formular, meldeAn, testPdf, WURZEL } from "./hilfe.js";
@@ -190,6 +190,8 @@ describe("AK22 Preisempfehlung", () => {
     expect(ladeDossier(a.teile, id)!.marktwert).toBeNull();
 
     expect((await sende(a, pruefer, id, "marktwert", { wert: "500.000", unten: "460.000", oben: "540.000" })).status).toBe(303);
+    // AK31: Dazu gehört bei einem echten PDF die Entscheidung zur letzten Seite.
+    expect((await sende(a, pruefer, id, "letzte-seite", { wahl: "entfernen" })).status).toBe(303);
     expect(ladeDossier(a.teile, id)!.marktwert).toMatchObject({ wertEur: 500_000, untenEur: 460_000, obenEur: 540_000, durch: "Prüfer im Team" });
     await a.app.request(`/pruefer/${id}/hausdossier.pdf`, { headers: { cookie: pruefer } });
     const html = pdf.dossier();
@@ -209,6 +211,7 @@ describe("AK22 Preisempfehlung", () => {
     await nimmHandPdf(a.teile, id, await testPdf(5));
     expect(ladeDossier(a.teile, id)!.marktwert).toBeNull();
     expect(setzeMarktwert(a.teile, id, "x", { wert: "500.000", unten: "460.000", oben: "540.000" })).toEqual({ ok: true });
+    expect(setzeLetzteSeite(a.teile, id, "x", "entfernen")).toEqual({ ok: true });
     expect((await gibFrei(a.teile, id, "x")).ok).toBe(true);
     expect(setzeMarktwert(a.teile, id, "x", { wert: "1.000.000", unten: "900.000", oben: "1.100.000" })).toEqual({ ok: false, grund: "zustand" });
   });

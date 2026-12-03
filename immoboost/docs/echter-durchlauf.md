@@ -125,7 +125,17 @@ Stand 03.12.2026: Anlegen und Export sind am echten Dash je einmal gelungen, abe
 | 13 | In der Karte „Freigabe“ unter „Werte aus dem PriceHubble-PDF“ die drei Zahlen in ganzen Euro eintragen, „Werte speichern“. | Grüner Hinweis „Eingetragen am …“ mit den drei Werten. | Rote Meldung zur Reihenfolge: Es muss gelten untere Grenze ≤ Marktwert ≤ obere Grenze. · Warnung „weicht um mehr als 50 % ab“: Tippfehler prüfen. Die Warnung sperrt nichts. |
 | 14 | „Vorschau des Hausdossiers öffnen“ und ganz lesen: Deckblatt, Preisempfehlung (Formel mit Ihren drei Zahlen), Unterlagen-Checkliste, Vermarktungsplan, Annahmen, Teil 2. Dann „Freigeben und senden“. | Die Karte zeigt „Freigegeben am … Gesendet am …“. | Knopf grau: Die drei Werte fehlen noch. · Meldung „hat sich geändert“: Seite neu laden, Vorschau noch einmal prüfen. · In der Preisempfehlung steht „Es fehlt: der Marktwert“: Schritt 13 nachholen. |
 
-**Aufbau seit 0.8.0:** Seite 1 ist unser Deckblatt, es ersetzt Seite 1 des PriceHubble-Reports. Danach folgen der PriceHubble-Report ab dessen Seite 2 (Teil 1), unsere Einschätzung (Teil 2) und der Foto-Leitfaden (Teil 3). **Offen:** Im Export vom 03.12.2026 stehen Kontaktangaben des Konto-Inhabers auf Seite 1 und auf Seite 20. Seite 20 bleibt im Dossier, bis entschieden ist, ob sie bleiben darf. Bitte in der Vorschau ansehen.
+**Aufbau seit 0.8.1:** Seite 1 ist unser Deckblatt, es ersetzt Seite 1 des PriceHubble-Reports. Danach folgen der PriceHubble-Report ab dessen Seite 2 (Teil 1), unsere Einschätzung (Teil 2) und der Foto-Leitfaden (Teil 3).
+
+**Neu, Pflicht vor der Freigabe: die letzte Seite des PriceHubble-Reports.** Im Export vom 03.12.2026 ist das Seite 20, die Seite „Preisstrategie“ mit Mindest- und Maximalpreis und dem Block „Ihr Ansprechpartner“ (Name, Telefon, E-Mail des Konto-Inhabers). In der Karte „Freigabe“ steht dazu eine Frage:
+
+1. In der Karte „PriceHubble-PDF“ auf „PDF öffnen“ und zur letzten Seite gehen.
+2. Steht dort der Ansprechpartner: „Letzte Seite entfernen“ wählen, „Entscheidung speichern“. Damit fällt auch die Preisstrategie von PriceHubble weg, die Preisempfehlung steht in Teil 2.
+3. Steht dort kein Ansprechpartner: „Letzte Seite behalten“.
+4. Steht ein Ansprechpartner auf einer anderen Seite als der ersten oder der letzten: nicht freigeben, sondern zurückweisen und melden. Der Code erkennt das nicht, er zählt nur Seiten.
+5. Danach die Vorschau noch einmal öffnen und Teil 1 bis zur letzten Seite durchblättern.
+
+Ohne diese Entscheidung bleibt „Freigeben und senden“ gesperrt.
 
 Der Verkäufer bekommt das Dossier erst jetzt: im Demo-Postfach die Mail „Ihr ImmoBoost-Hausdossier ist fertig“, auf seiner Seite `/v/<Vorgang>/dossier` der Knopf „Hausdossier als PDF öffnen“.
 
