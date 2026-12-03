@@ -1,12 +1,13 @@
 import { istMindestens, type Zustand } from "../domain/zustand.js";
-import { annahmenListe, type DossierEingabe, type Herkunft } from "../ph/felder.js";
+import { TIPPFEHLER_AB_PROZENT, weichtStarkAb } from "../domain/preisempfehlung.js";
+import { annahmenListe, type DossierEingabe, type Herkunft, type NachtragFeld } from "../ph/felder.js";
 import type { PhGrund } from "../ph/treiber.js";
 import type { VorgangAnsicht } from "../vorgang/dienst.js";
 import type { Konto } from "../konto/anmeldung.js";
 import { PREIS_DOSSIER_EUR, type DossierAnsicht, type DossierZeile, type LaufAnsicht } from "../vorgang/dossier.js";
 import { MAX_GRUND, MIN_GRUND, type PruefungAnsicht } from "../vorgang/freigabe.js";
 import type { WeitergabeAnsicht } from "../vorgang/weitergabe.js";
-import { EHRLICH_DOSSIER } from "./hausdossier.js";
+import { BAUSTEINE, EHRLICH_DOSSIER, MAKLER_ZEILE } from "./hausdossier.js";
 import { KontoLeiste } from "./konto.js";
 import { datum, datumZeit, euro, Seite } from "./layout.js";
 import { WeitergabeKarte } from "./makler.js";
@@ -119,16 +120,53 @@ function Hindernisse(p: { e: DossierEingabe }) {
 const ECHT_HINWEIS =
   "Achtung, echter Lauf: Der Kauf legt ein Dossier im echten PriceHubble-Dash an. Der Konto-Inhaber muss am Rechner sein und sich im Fenster selbst anmelden.";
 
+/** Ein Feld für eine Angabe des Verkäufers, mit Hilfe und der Meldung, wenn die Eingabe nicht stimmt. */
+function NachtragFeldZeile(p: { name: NachtragFeld; titel: string; hilfe: string; wert: string; fehler?: string; pflicht?: boolean; beispiel?: string; ziffern?: boolean; auto?: string }) {
+  return (
+    <>
+      <label for={p.name}>{p.titel}</label>
+      <p class="hilfe">{p.hilfe}</p>
+      <input
+        type="text"
+        id={p.name}
+        name={p.name}
+        value={p.wert}
+        maxlength={80}
+        required={p.pflicht}
+        inputmode={p.ziffern ? "decimal" : undefined}
+        autocomplete={p.auto ?? "off"}
+        placeholder={p.beispiel}
+        aria-invalid={p.fehler ? "true" : undefined}
+      />
+      {p.fehler && (
+        <p class="meldung" role="alert">
+          {p.fehler}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function DossierAngebot(p: {
   v: VorgangAnsicht;
   token: string;
+  /** Die Eingabe ohne Angaben des Verkäufers: Sie zeigt, was in der Anzeige fehlt. */
   e: DossierEingabe;
-  strasse: string;
+  /** Was der Verkäufer schon eingetragen hat (nach einer Meldung bleibt es stehen). */
+  werte?: Partial<Record<NachtragFeld, string>>;
+  fehler?: Partial<Record<NachtragFeld, string>>;
   /** false = Der Lauf geht an das echte Dash. Dann warnt die Seite vor dem Kauf. */
   nachbau: boolean;
   meldung?: string;
 }) {
   const { v, e } = p;
+  const werte = p.werte ?? {};
+  const fehler = p.fehler ?? {};
+  const fehlt = e.fehlt ?? [];
+  const strassePflicht = fehlt.includes("strasse");
+  // Lücken, die der Verkäufer nicht schließen kann (Mehrfamilienhaus): Dann legt ein Mensch das Dossier an.
+  const nurMensch = e.hindernisse.length > fehlt.length;
+  const fragtNach = fehlt.some((k) => k !== "strasse");
   const ausAnzeige = e.felder.filter((f) => f.herkunft === "anzeige" && f.feld !== "beschreibung");
   return (
     <Seite titel="ImmoBoost: Ihr Hausdossier">
@@ -138,14 +176,17 @@ export function DossierAngebot(p: {
           <span class="hand">Unser Angebot</span>
           <h1>Ihr Hausdossier für {euro(PREIS_DOSSIER_EUR)}</h1>
           <p class="vorspann">
-            Ein Dokument für Ihr Haus: unser ganzer Befund und eine Marktwertschätzung mit Vergleichsangeboten. Ein
-            Mensch prüft es, bevor es zu Ihnen geht.
+            {MAKLER_ZEILE}: ein Dokument für Ihr Haus mit Preisempfehlung, Unterlagen-Checkliste, Vermarktungsplan und
+            einer Marktwertschätzung mit Vergleichsangeboten. Ein Mensch prüft es, bevor es zu Ihnen geht.
           </p>
         </section>
 
         <section class="karte">
           <h2 class="ohne-abstand">Das bekommen Sie</h2>
           <ul class="haken-liste">
+            <li>{BAUSTEINE[0]}: Angebotspreis mit Spanne, Verhandlungsspielraum und Abstand zu Ihrem heutigen Preis</li>
+            <li>{BAUSTEINE[1]}: was Käufer und Bank sehen wollen, und was Ihre Anzeige davon schon nennt</li>
+            <li>{BAUSTEINE[2]}: Zielgruppe, Foto-Liste, Ablauf einer Besichtigung, Zeitplan für vier Wochen</li>
             <li>Befund in allen 8 Bereichen mit den größten Verkaufshindernissen</li>
             <li>Marktwertschätzung mit vergleichbaren Angeboten aus Ihrer Gegend</li>
             <li>Fragen, die Kaufinteressenten stellen werden</li>
@@ -160,7 +201,7 @@ export function DossierAngebot(p: {
             Die Schätzung braucht mehr Angaben, als in Ihrer Anzeige stehen. Was fehlt, erfinden wir nicht
             stillschweigend: Jede Annahme steht mit Grund im Dossier.
           </p>
-          <Hindernisse e={e} />
+          {nurMensch && <Hindernisse e={e} />}
           <h3>Das steht in Ihrer Anzeige</h3>
           <table class="tabelle">
             <tbody>
@@ -183,12 +224,65 @@ export function DossierAngebot(p: {
           )}
           <form class="formular" method="post" action={`/v/${v.id}/dossier-kaufen`} data-wartet>
             <input type="hidden" name="_t" value={p.token} />
-            <label for="strasse">Straße und Hausnummer (freiwillig)</label>
-            <p class="hilfe">
-              Die Lage bestimmt den Wert am stärksten. Mit Ihrer Adresse wird die Schätzung genauer. Ohne sie rechnen
-              wir mit einer Näherung und schreiben das ins Dossier.
-            </p>
-            <input type="text" id="strasse" name="strasse" value={p.strasse} maxlength={80} autocomplete="street-address" placeholder="z. B. Am Hang 12" />
+            {fragtNach && (
+              <>
+                <h2 class="ohne-abstand">Das fehlt in Ihrer Anzeige</h2>
+                <p>
+                  Diese Angaben stehen nicht in Ihrer Anzeige. Bitte tragen Sie sie ein: Wir raten sie nicht. Im Dossier
+                  steht, dass sie von Ihnen stammen. Bleibt ein Feld leer, kann die Schätzung nicht automatisch laufen.
+                  Dann übernimmt ein Mensch aus unserem Team.
+                </p>
+              </>
+            )}
+            {fehlt.includes("typ") && (
+              <>
+                <label for="objektart">Objektart</label>
+                <p class="hilfe">Die Anzeige sagt nicht eindeutig, ob es ein Haus oder eine Wohnung ist.</p>
+                <select id="objektart" name="objektart">
+                  <option value="">Bitte wählen</option>
+                  <option value="Haus" selected={werte.objektart === "Haus"}>
+                    Haus
+                  </option>
+                  <option value="Wohnung" selected={werte.objektart === "Wohnung"}>
+                    Wohnung
+                  </option>
+                </select>
+                {fehler.objektart && (
+                  <p class="meldung" role="alert">
+                    {fehler.objektart}
+                  </p>
+                )}
+              </>
+            )}
+            {fehlt.includes("baujahr") && (
+              <NachtragFeldZeile name="baujahr" titel="Baujahr" hilfe="Das Jahr, in dem das Haus fertig wurde." wert={werte.baujahr ?? ""} fehler={fehler.baujahr} beispiel="z. B. 1978" ziffern />
+            )}
+            {fehlt.includes("wohnflaeche_m2") && (
+              <NachtragFeldZeile name="wohnflaeche" titel="Wohnfläche in m²" hilfe="Ohne Keller, Garage und Dachboden." wert={werte.wohnflaeche ?? ""} fehler={fehler.wohnflaeche} beispiel="z. B. 140" ziffern />
+            )}
+            {fehlt.includes("grundstueck_m2") && (
+              <NachtragFeldZeile name="grundstueck" titel="Grundstücksfläche in m²" hilfe="Die Fläche steht im Grundbuch und im Kaufvertrag." wert={werte.grundstueck ?? ""} fehler={fehler.grundstueck} beispiel="z. B. 620" ziffern />
+            )}
+            {fehlt.includes("ort") && (
+              <>
+                <NachtragFeldZeile name="plz" titel="Postleitzahl" hilfe="Die Anzeige nennt keine vollständige Ortsangabe." wert={werte.plz ?? ""} fehler={fehler.plz} pflicht beispiel="z. B. 99089" ziffern auto="postal-code" />
+                <NachtragFeldZeile name="ort" titel="Ort" hilfe="Stadt oder Gemeinde." wert={werte.ort ?? ""} fehler={fehler.ort} pflicht beispiel="z. B. Erfurt" auto="address-level2" />
+              </>
+            )}
+            <NachtragFeldZeile
+              name="strasse"
+              titel={strassePflicht ? "Straße und Hausnummer (Pflicht)" : "Straße und Hausnummer (freiwillig)"}
+              hilfe={
+                strassePflicht
+                  ? "Die Lage bestimmt den Wert am stärksten. Für Ihre Postleitzahl haben wir keine Näherung hinterlegt, und wir raten keine Adresse. Ohne Straße und Hausnummer gibt es deshalb keine Schätzung."
+                  : "Die Lage bestimmt den Wert am stärksten. Mit Ihrer Adresse wird die Schätzung genauer. Ohne sie rechnen wir mit einer Näherung und schreiben das ins Dossier."
+              }
+              wert={werte.strasse ?? ""}
+              fehler={fehler.strasse}
+              pflicht={strassePflicht}
+              beispiel="z. B. Am Hang 12"
+              auto="street-address"
+            />
             {p.meldung && (
               <p class="meldung" role="alert">
                 {p.meldung}
@@ -410,8 +504,10 @@ function Lauf(p: { id: string; l: LaufAnsicht }) {
 }
 
 /** AK15: Vorschau, Annahmenliste und der Knopf "Freigeben und senden". Dazu der Weg zurück und der Verlauf. */
-function Freigabe(p: { v: VorgangAnsicht; dossier: DossierAnsicht; pruefungen: PruefungAnsicht[]; token: string }) {
+function Freigabe(p: { v: VorgangAnsicht; dossier: DossierAnsicht; pruefungen: PruefungAnsicht[]; token: string; brauchtMarktwert: boolean }) {
   const { v, dossier } = p;
+  const mw = dossier.marktwert;
+  const mwFehlt = p.brauchtMarktwert && !mw;
   const entwurf = v.zustand === "dossier_entwurf";
   const freigegeben = istMindestens(v.zustand, "freigegeben") && dossier.freigabeAm !== null;
   if (!entwurf && !freigegeben && p.pruefungen.length === 0) return null;
@@ -429,14 +525,55 @@ function Freigabe(p: { v: VorgangAnsicht; dossier: DossierAnsicht; pruefungen: P
               Vorschau des Hausdossiers öffnen
             </a>
           </p>
+          {p.brauchtMarktwert ? (
+            <form class="formular" method="post" action={`/pruefer/${v.id}/marktwert`}>
+              <input type="hidden" name="_t" value={p.token} />
+              <h3>Werte aus dem PriceHubble-PDF</h3>
+              <p class="hilfe">
+                Pflicht vor der Freigabe: Marktwert, untere und obere Grenze aus dem PriceHubble-PDF ablesen und in ganzen
+                Euro eintragen. Daraus rechnet das Dossier die Preisempfehlung. Kommt ein neues PDF, verfallen die Werte.
+              </p>
+              <label for="mw-wert">Marktwert in €</label>
+              <input type="text" id="mw-wert" name="wert" inputmode="numeric" required maxlength={14} value={mw ? String(mw.wertEur) : ""} placeholder="z. B. 512.000" />
+              <label for="mw-unten">Untere Grenze in €</label>
+              <input type="text" id="mw-unten" name="unten" inputmode="numeric" required maxlength={14} value={mw ? String(mw.untenEur) : ""} placeholder="z. B. 470.000" />
+              <label for="mw-oben">Obere Grenze in €</label>
+              <input type="text" id="mw-oben" name="oben" inputmode="numeric" required maxlength={14} value={mw ? String(mw.obenEur) : ""} placeholder="z. B. 548.000" />
+              <button type="submit" class="leise">
+                Werte speichern
+              </button>
+              {mw ? (
+                <p class="hinweisbox" role="status">
+                  Eingetragen am {datumZeit(mw.am)} durch {mw.durch}: {euro(mw.wertEur)}, Spanne {euro(mw.untenEur)} bis {euro(mw.obenEur)}. Bitte
+                  die Vorschau danach noch einmal öffnen.
+                </p>
+              ) : (
+                <p class="meldung" role="note">
+                  Noch nicht eingetragen. Ohne die drei Werte gibt es keine Freigabe.
+                </p>
+              )}
+              {mw && weichtStarkAb(mw.wertEur, v.eckdaten?.preis_eur) && (
+                <p class="meldung" role="note">
+                  Der Marktwert weicht um mehr als {TIPPFEHLER_AB_PROZENT} % vom Preis der Anzeige ab ({euro(v.eckdaten!.preis_eur!)}). Bitte einen
+                  Tippfehler ausschließen.
+                </p>
+              )}
+            </form>
+          ) : (
+            <p class="hinweisbox">
+              Teil 2 ist ein Platzhalter der nachgebauten Seite, ohne Marktwert. Die Preisempfehlung rechnet deshalb aus dem
+              Marktband und sagt das im Dossier.
+            </p>
+          )}
           <Hindernisse e={dossier.eingabe} />
           <Annahmen e={dossier.eingabe} />
           <form method="post" action={`/pruefer/${v.id}/freigeben`} data-wartet>
             <input type="hidden" name="_t" value={p.token} />
             <input type="hidden" name="stand" value={dossier.geaendertAm} />
-            <button type="submit" class="haupt">
+            <button type="submit" class="haupt" disabled={mwFehlt}>
               Freigeben und senden
             </button>
+            {mwFehlt && <p class="hilfe">Erst die drei Werte aus dem PriceHubble-PDF eintragen.</p>}
           </form>
           <details class="selbst">
             <summary>Nicht in Ordnung? Zurückweisen</summary>
@@ -504,6 +641,8 @@ export function PrueferVorgang(p: {
   token: string;
   nachbau: boolean;
   belegt: boolean;
+  /** true = Teil 2 ist ein echtes PriceHubble-PDF. Dann trägt der Prüfer den Marktwert ein. */
+  brauchtMarktwert: boolean;
   meldung?: string;
 }) {
   const { v, dossier } = p;
@@ -535,7 +674,7 @@ export function PrueferVorgang(p: {
           )}
         </section>
 
-        <Freigabe v={v} dossier={dossier} pruefungen={p.pruefungen} token={p.token} />
+        <Freigabe v={v} dossier={dossier} pruefungen={p.pruefungen} token={p.token} brauchtMarktwert={p.brauchtMarktwert} />
 
         <section class="karte">
           <h2 class="ohne-abstand">PriceHubble-PDF</h2>

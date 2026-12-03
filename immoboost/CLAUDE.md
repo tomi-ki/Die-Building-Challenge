@@ -11,7 +11,7 @@ Ergänzt die `CLAUDE.md` im Repo-Wurzelordner. Hier steht nur, was für den Ordn
 
 ## Wo was liegt
 
-- Was gebaut wird: `docs/spec.md` (Abnahmekriterien AK1-AK21). Warum es so gebaut ist: `docs/adr/`.
+- Was gebaut wird: `docs/spec.md` (Abnahmekriterien AK1-AK24). Warum es so gebaut ist: `docs/adr/`.
 - Regeln ohne Datenbank in `src/domain/`, Abläufe in `src/vorgang/`, Seiten in `src/views/`, Aufrufe in `src/app.tsx` und `src/routen/`.
 - Der Zustand eines Vorgangs ändert sich nur über `setzeZustand` in `src/vorgang/dienst.ts`.
 
@@ -28,6 +28,10 @@ Ergänzt die `CLAUDE.md` im Repo-Wurzelordner. Hier steht nur, was für den Ordn
 - Kein Hausdossier geht ohne Freigabe raus: Das fertige PDF entsteht nur in `gibFrei` (`src/vorgang/freigabe.ts`), der Verkäufer bekommt es nur über `hausdossierPfad`.
 - Anmeldung (ADR 0007): Passwörter nur als scrypt-Hash, Zugänge nur aus der `.env`, nie im Code, im Log oder im Chat. Jede neue Route für Prüfer oder Makler hängt unter `/pruefer` oder `/makler`, sonst greift der Schutz nicht.
 - Der Makler bekommt nur Kontakte mit geltender Einwilligung. Die Kennung des Maklers kommt aus der Sitzung, nie aus der Anfrage.
+- Maklereinschätzung (ADR 0008, AK22 bis AK24): Preisempfehlung, Unterlagen-Checkliste und Vermarktungsplan rechnet der Code ohne KI-Aufruf. Keine Zahl und kein Stand ohne Grundlage: Fehlt sie, steht im Baustein, was fehlt. Den Marktwert liest nur der Prüfer aus dem PriceHubble-PDF ab, der Code liest das PDF nicht. Rechenannahmen stehen in `konfig/dossier.json`, nie im Code.
+- Auftritt: „Die Einschätzung, die sonst ein Makler macht“ (`MAKLER_ZEILE` in `src/views/hausdossier.tsx`). Nie „ohne Makler“: Der Makler bewirbt den Link.
+- Echte KI nur auf das Wort des Konto-Inhabers. Steht ein Schlüssel in der `.env`, geht auch die Beispiel-Anzeige an die echte API. Jeder eigene Lauf (Live-Durchlauf, Probe, Video) startet deshalb mit `IMMOBOOST_KI=attrappe`, nur je Befehl gesetzt, und beginnt erst, wenn die Startzeile `"ki":"attrappe"` zeigt. Die `.env` nicht ändern, den Schlüssel nie ausgeben.
+- Anleitung für den echten Lauf: `docs/echter-durchlauf.md`. Es gibt kein Startskript, das das echte Ziel einschaltet, und es kommt keines dazu.
 
 ## Fallen
 
@@ -47,5 +51,8 @@ Ergänzt die `CLAUDE.md` im Repo-Wurzelordner. Hier steht nur, was für den Ordn
 - Die Browser von Playwright liegen im Projektordner `.pw-browsers/` (`src/pw-pfad.ts`, muss vor `playwright` geladen sein). Aus der Claude-App heraus ist der Benutzerordner umgeleitet, der sichtbare Chromium startet von dort nicht.
 - Tests melden sich mit `meldeAn(app, "pruefer")` oder `"makler"` an (`test/hilfe.ts`). Die Test-Zugänge rechnen den Hash mit kleinen Kosten, im Betrieb gilt `STANDARD_KOSTEN`.
 - Das fertige Hausdossier darf das Wort „Entwurf“ nicht enthalten, auch nicht als Klassenname in `druck.css`. Ein Test prüft das.
+- Zitate in Checkliste und Vermarktungsplan sind wörtliche Ausschnitte aus dem gespeicherten Anzeigentext (`src/dossier/unterlagen.ts`, `vermarktung.ts`). Wer dort Wortmuster ändert, prüft im Test, dass das Zitat im Text steht.
+- Ein Hand-Upload gilt als echtes PriceHubble-PDF: Danach verlangt die Freigabe den Marktwert. Tests, die nach `nimmHandPdf` freigeben, rufen vorher `setzeMarktwert`.
+- Ein Vorgang mit Lücken entsteht im Test, indem man nach `kaufeAnzeige` `eckdaten_json` und `rohtext` in der Tabelle `anzeige` ändert (`test/nachtrag.test.ts`). Ohne KI-Schlüssel kennt der Server selbst nur die Beispiel-Anzeige.
 - Skripte, die Dateien mit Rückstrichen schreiben, als Datei anlegen, nicht per Heredoc: Dort kommen doppelte Rückstriche halbiert an.
 - Die Bauart des echten Formulars steht in `docs/pricehubble-formular.md`. Die nachgebaute Seite muss dieselben Kennungen tragen.

@@ -184,6 +184,15 @@ const MIGRATIONEN: string[] = [
   ALTER TABLE lead ADD COLUMN kennung TEXT;
   CREATE UNIQUE INDEX lead_kennung ON lead(kennung);
   `,
+  // 6: Marktwert mit Grenzen aus dem PriceHubble-PDF, vom Prüfer eingetragen (AK22, ADR 0008).
+  //    Grundlage der Preisempfehlung. Verfällt, wenn ein neues PriceHubble-PDF kommt.
+  `
+  ALTER TABLE dossier ADD COLUMN marktwert_eur INTEGER;
+  ALTER TABLE dossier ADD COLUMN marktwert_unten_eur INTEGER;
+  ALTER TABLE dossier ADD COLUMN marktwert_oben_eur INTEGER;
+  ALTER TABLE dossier ADD COLUMN marktwert_durch TEXT;
+  ALTER TABLE dossier ADD COLUMN marktwert_am TEXT;
+  `,
 ];
 
 export function oeffneDb(pfad: string): DatabaseSync {

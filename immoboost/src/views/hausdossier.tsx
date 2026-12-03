@@ -1,16 +1,24 @@
 import type { BefundInhalt } from "../dossier/befund.js";
+import { STAND_TEXT, type UnterlageBeleg, type UnterlagenListe } from "../dossier/unterlagen.js";
+import { FOTO_STAND_TEXT, type GrundBeleg, type Vermarktungsplan } from "../dossier/vermarktung.js";
 import { KILLER_UNTER } from "../domain/hebel.js";
+import type { PreisFehlt, Preisempfehlung, PreisRechnung } from "../domain/preisempfehlung.js";
 import { preisSaetze } from "../report/report.js";
+import type { AnhangHerkunft } from "../vorgang/dossier.js";
 import { datum, euro, ganz } from "./layout.js";
 import { Balkenliste, belegText, BereichKarte, ScoreRing } from "./teile.js";
 
+export type { AnhangHerkunft } from "../vorgang/dossier.js";
+
 export const EHRLICH_DOSSIER = "Marktwertschätzung, kein Verkehrswertgutachten";
+/** Der Auftritt des Hausdossiers. Nie "ohne Makler": Der Makler bewirbt den Link. */
+export const MAKLER_ZEILE = "Die Einschätzung, die sonst ein Makler macht";
+export const EHRLICH_PREIS = "Schätzung, kein Verkehrswertgutachten";
+/** Die drei Bausteine der Maklereinschätzung, so wie sie im Inhalt und auf der Angebotsseite heißen. */
+export const BAUSTEINE = ["Preisempfehlung", "Unterlagen-Checkliste", "Vermarktungsplan"] as const;
 
 /** Vor der Freigabe trägt das Dokument einen Vermerk, danach das Datum der Freigabe. */
 export type Vermerk = { art: "offen" } | { art: "freigegeben"; am: string };
-
-/** Woher Teil 2 stammt: vom Skript aus PriceHubble, vom Skript aus der nachgebauten Seite oder von Hand exportiert. */
-export type AnhangHerkunft = "echt" | "nachbau" | "hand";
 
 export interface HausdossierProps {
   titel: string | null;
@@ -38,6 +46,248 @@ const ANHANG_TEXT: Record<AnhangHerkunft, (seiten: number) => string> = {
 
 /** Die Grenzen kommen aus dem Report. Im Dossier heißt das Dokument anders. */
 const alsDossierText = (s: string): string => s.replace("Dieser Report beruht", "Dieser Befund beruht").replace("Der Report ist keine", "Das Dossier ist keine");
+
+const prozent = (n: number): string => ganz(n).replace("-", "");
+
+const FEHLT_TEXT: Record<PreisFehlt, string> = {
+  marktwert: "der Marktwert aus der Marktwertschätzung in Teil 2 (ein Mensch aus unserem Team liest ihn dort ab)",
+  marktband: "ein hinterlegter Marktvergleich für den Ort der Anzeige",
+  wohnflaeche: "die Wohnfläche",
+};
+
+function abstandSatz(a: NonNullable<PreisRechnung["anzeige"]>): string {
+  const wo = a.abstandProzent === 0 ? "genau beim empfohlenen Angebotspreis" : `${prozent(a.abstandProzent)} % ${a.abstandProzent < 0 ? "unter" : "über"} dem empfohlenen Angebotspreis`;
+  const lage = a.lage === "in" ? "innerhalb der Spanne" : a.lage === "unter" ? "unter der Spanne" : "über der Spanne";
+  return `Ihr Preis in der Anzeige (${euro(a.preisEur)}) liegt ${wo} und ${lage}.`;
+}
+
+/** Die Formel mit eingesetzten Zahlen, damit jede Zahl nachzurechnen ist. */
+function formelZeilen(r: PreisRechnung): string[] {
+  const p = ganz(r.annahmen.verhandlungspufferProzent);
+  const voll = `auf volle ${euro(r.annahmen.rundungEur)} gerundet`;
+  if (r.quelle === "pricehubble") {
+    return [
+      `Angebotspreis: ${euro(r.grundlage.wertEur)} × (1 + ${p} %) = ${euro(r.startpreisEur)}, ${voll}.`,
+      `Spanne: ${euro(r.grundlage.untenEur)} × (1 + ${p} %) = ${euro(r.spanneVonEur)} bis ${euro(r.grundlage.obenEur)} × (1 + ${p} %) = ${euro(r.spanneBisEur)}, ${voll}.`,
+      `Erwarteter Abschluss: der Marktwert, ${euro(r.abschlussEur)}. Verhandlungsspielraum: ${euro(r.startpreisEur)} − ${euro(r.abschlussEur)} = ${euro(r.spielraumEur)}.`,
+      `Der Verhandlungspuffer von ${p} % ist eine Rechenannahme, kein Erfahrungswert für Ihr Haus.`,
+    ];
+  }
+  const m = r.marktband!;
+  const f = `${ganz(r.wohnflaeche!.m2)} m²`;
+  return [
+    `Angebotspreis: ${f} × ${ganz(m.eur_m2_median)} € (mittlerer Wert) = ${euro(r.grundlage.wertEur)}, ${voll}: ${euro(r.startpreisEur)}.`,
+    `Spanne: ${f} × ${ganz(m.eur_m2_p25)} € = ${euro(r.grundlage.untenEur)} bis ${f} × ${ganz(m.eur_m2_p75)} € = ${euro(r.grundlage.obenEur)}, ${voll}: ${euro(r.spanneVonEur)} bis ${euro(r.spanneBisEur)}.`,
+    `Erwarteter Abschluss: ${euro(r.startpreisEur)} ÷ (1 + ${p} %) = ${euro(r.abschlussEur)}, ${voll}. Verhandlungsspielraum: ${euro(r.spielraumEur)}.`,
+    `Der Verhandlungspuffer von ${p} % ist eine Rechenannahme. Das Marktband besteht aus Angebotspreisen, deshalb kommt kein Aufschlag obendrauf.`,
+    `Wohnfläche: ${r.wohnflaeche!.herkunft === "verkaeufer" ? "von Ihnen beim Kauf angegeben" : "aus Ihrer Anzeige"}. Marktband: ${m.quelle}, Stand ${m.stand}.`,
+  ];
+}
+
+/** AK22: empfohlener Angebotspreis mit Spanne, Spielraum und Abstand zur Anzeige. Ohne Grundlage keine Zahl. */
+function PreisBaustein(p: { preis: Preisempfehlung }) {
+  const r = p.preis;
+  return (
+    <section class="abschnitt">
+      <h2>Preisempfehlung</h2>
+      {r.ok ? (
+        <>
+          <p>
+            {r.quelle === "pricehubble"
+              ? `Grundlage ist der Marktwert aus der Marktwertschätzung in Teil 2: ${euro(r.grundlage.wertEur)}, Spanne ${euro(r.grundlage.untenEur)} bis ${euro(r.grundlage.obenEur)}. Ein Mensch aus unserem Team hat die Werte dort abgelesen.`
+              : `Rechnung aus dem Marktband: Für dieses Dossier liegt keine Marktwertschätzung vor, Teil 2 ist ein Platzhalter. Gerechnet ist deshalb mit den Angebotspreisen vergleichbarer Objekte in ${r.marktband!.ort} je m² mal Ihrer Wohnfläche. Lage, Zustand und Ausstattung Ihres Hauses stecken darin nicht.`}
+          </p>
+          <div class="kacheln">
+            <div class="kachel kachel-haupt">
+              <span class="k-name">Empfohlener Angebotspreis</span>
+              <span class="k-zahl">{euro(r.startpreisEur)}</span>
+              <span class="k-zusatz">
+                Spanne {euro(r.spanneVonEur)} bis {euro(r.spanneBisEur)}
+              </span>
+            </div>
+            <div class="kachel">
+              <span class="k-name">Verhandlungsspielraum</span>
+              <span class="k-zahl">{euro(r.spielraumEur)}</span>
+              <span class="k-zusatz">{ganz(r.annahmen.verhandlungspufferProzent)} % auf den erwarteten Abschluss</span>
+            </div>
+            <div class="kachel">
+              <span class="k-name">Erwarteter Abschluss</span>
+              <span class="k-zahl">{euro(r.abschlussEur)}</span>
+              <span class="k-zusatz">nach der Verhandlung</span>
+            </div>
+          </div>
+          <p>
+            <strong>{r.anzeige ? abstandSatz(r.anzeige) : "In der Anzeige steht kein Preis. Ein Abstand zum empfohlenen Angebotspreis lässt sich nicht rechnen."}</strong>
+          </p>
+          <h3>So ist gerechnet</h3>
+          <ul class="grenzen">
+            {formelZeilen(r).map((z) => (
+              <li>{z}</li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p class="banner">
+          Es fehlt: {r.fehlt.map((f) => FEHLT_TEXT[f]).join(" und ")}. Ohne diese Grundlage nennen wir keinen Preis.
+        </p>
+      )}
+      <p class="klein">
+        {EHRLICH_PREIS}. Die Empfehlung ersetzt keine Besichtigung durch einen Sachverständigen und ist keine Zusage
+        für einen Verkaufspreis.
+      </p>
+    </section>
+  );
+}
+
+const unterlageBeleg = (b: UnterlageBeleg | null): string => (b === null ? "" : b.art === "bild" ? `Bild ${b.inhalt}` : `„${b.inhalt}“`);
+
+/** AK23: Was Käufer und Bank sehen wollen, mit dem Stand aus der Anzeige. Nie "vorhanden" ohne Beleg. */
+function UnterlagenBaustein(p: { u: UnterlagenListe }) {
+  const { u } = p;
+  return (
+    <section class="abschnitt">
+      <h2>Unterlagen-Checkliste</h2>
+      <p>
+        Diese Unterlagen wollen Käufer und Bank sehen{u.objektart ? ` (Objektart: ${u.objektart})` : ""}. Ihre Anzeige nennt{" "}
+        <strong>
+          {u.genannt} von {u.zeilen.length}
+        </strong>
+        . Der Stand zeigt nur, was in der Anzeige steht: „Genannt“ heißt, die Anzeige erwähnt die Unterlage. Ob sie
+        vollständig und aktuell bei Ihnen liegt, haben wir nicht gesehen.
+      </p>
+      {u.objektart === null && <p class="klein">Die Objektart ist unklar. Bei einer Wohnung kommen Teilungserklärung, Protokolle und Hausgeld dazu.</p>}
+      <table class="tabelle unterlagen">
+        <thead>
+          <tr>
+            <th scope="col">Unterlage</th>
+            <th scope="col">Stand</th>
+            <th scope="col">Beleg aus Ihrer Anzeige</th>
+          </tr>
+        </thead>
+        <tbody>
+          {u.zeilen.map((z) => (
+            <tr>
+              <th scope="row">
+                <strong>{z.name}</strong>
+                <span class="klein u-wofuer">{z.wofuer}</span>
+              </th>
+              <td>
+                <span class={`u-stand u-${z.stand}`}>{STAND_TEXT[z.stand]}</span>
+              </td>
+              <td class="klein">{unterlageBeleg(z.beleg)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+const grundBeleg = (b: GrundBeleg): string => (b.art === "eckdaten" ? `Eckdaten der Anzeige: ${b.inhalt}` : `Aus Ihrer Anzeige: „${b.inhalt}“`);
+
+/** AK24: Zielgruppe, Foto-Liste, Besichtigung und die ersten vier Wochen. Alles nach festen Regeln. */
+function VermarktungBaustein(p: { plan: Vermarktungsplan; unterlagenOffen: string[] }) {
+  const { plan } = p;
+  return (
+    <section class="abschnitt">
+      <div class="kompakt">
+      <h2>Vermarktungsplan</h2>
+      <p class="klein">Der Plan entsteht nach festen Regeln aus Ihrer Anzeige und dem Befund. Er ersetzt kein Gespräch mit jemandem, der Ihr Haus kennt.</p>
+
+      <h3>Zielgruppe</h3>
+      {plan.zielgruppeFehlt ? (
+        <p>{plan.zielgruppeFehlt}</p>
+      ) : (
+        plan.zielgruppen.map((z, i) => (
+          <div class="zielgruppe">
+            <p>
+              <strong>
+                {i === 0 ? "Am besten passt: " : "Auch möglich: "}
+                {z.name}.
+              </strong>{" "}
+              {z.sucht}
+            </p>
+            <ul class="belege">
+              {z.gruende.map((g) => (
+                <li>
+                  {g.text} <span class="klein">{grundBeleg(g.beleg)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      )}
+      </div>
+
+      <h3>Foto-Liste</h3>
+      <p>
+        {plan.fotosOhneBilder
+          ? "Zu dieser Anzeige lagen keine Bilder vor. Alle Motive sind deshalb offen."
+          : "Diese Motive braucht Ihre Anzeige, in dieser Reihenfolge. Der Stand kommt aus der Bildbewertung des Checks."}
+      </p>
+      <table class="tabelle unterlagen">
+        <thead>
+          <tr>
+            <th scope="col">Motiv</th>
+            <th scope="col">Stand</th>
+            <th scope="col">Ihre Bilder</th>
+          </tr>
+        </thead>
+        <tbody>
+          {plan.fotos.map((f) => (
+            <tr>
+              <th scope="row">
+                <strong>{f.name}</strong>
+                <span class="klein u-wofuer">{f.tipp}</span>
+              </th>
+              <td>
+                <span class={`u-stand f-${f.stand}`}>{FOTO_STAND_TEXT[f.stand]}</span>
+              </td>
+              <td class="klein">{f.bilder.map((b) => `Bild ${b.nummer} (${b.qualitaet}${b.hinweis ? `: ${b.hinweis}` : ""})`).join(", ")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div class="kompakt">
+        <h3>So läuft eine Besichtigung</h3>
+        <ol class="schritte">
+          {plan.besichtigung.map((s) => (
+            <li>{s}</li>
+          ))}
+        </ol>
+        {p.unterlagenOffen.length > 0 && <p class="klein">In die Mappe gehören noch: {p.unterlagenOffen.join(", ")}.</p>}
+      </div>
+      {plan.besichtigungFragen.length > 0 && (
+        <div class="kompakt">
+          <p>
+            <strong>Darauf sollten Sie eine Antwort haben:</strong>
+          </p>
+          <ul class="grenzen">
+            {plan.besichtigungFragen.map((f) => (
+              <li>{f}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <h3>Die ersten vier Wochen</h3>
+      <div class="wochen">
+        {plan.wochen.map((w) => (
+          <div class="woche">
+            <p class="ueber">Woche {w.woche}</p>
+            <p class="woche-titel">{w.titel}</p>
+            <ul>
+              {w.punkte.map((x) => (
+                <li>{x}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 /**
  * Teil 1 des Hausdossiers als eigenständiges Druckdokument: Stile stehen im Dokument, nichts wird
@@ -68,6 +318,7 @@ export function HausdossierDruck(p: HausdossierProps) {
           <p class="ueber">Hausdossier</p>
           <h1>{p.titel ?? "Ihre Immobilie"}</h1>
           {p.ort && <p class="kurzurteil">{p.ort}</p>}
+          <p class="leitsatz">{MAKLER_ZEILE}.</p>
           <p class="ehrlich-gross">{EHRLICH_DOSSIER}.</p>
           {p.vermerk.art === "offen" ? (
             <p class="vermerk vermerk-offen">
@@ -87,8 +338,9 @@ export function HausdossierDruck(p: HausdossierProps) {
           <h2>Inhalt</h2>
           <ol class="inhalt">
             <li>
-              <strong>Teil 1: Unser Befund.</strong> Eckdaten, Verkaufshindernisse, alle 8 Bereiche, Marktband,
-              Kapitalbindung, Fragen der Kaufinteressenten, Annahmen, Grenzen.
+              <strong>Teil 1: Unsere Einschätzung.</strong> Eckdaten, {BAUSTEINE[0]}, Marktband, Kapitalbindung,
+              Verkaufshindernisse, alle 8 Bereiche, Fragen der Kaufinteressenten, {BAUSTEINE[1]}, {BAUSTEINE[2]}, Annahmen,
+              Grenzen.
             </li>
             <li>
               <strong>Teil 2: Marktwertschätzung.</strong>{" "}
@@ -98,7 +350,7 @@ export function HausdossierDruck(p: HausdossierProps) {
         </section>
 
         <section class="abschnitt neue-seite">
-          <p class="ueber">Teil 1 · Unser Befund</p>
+          <p class="ueber">Teil 1 · Unsere Einschätzung</p>
           <section class="score">
             <ScoreRing score={r.score} />
             <div>
@@ -122,34 +374,25 @@ export function HausdossierDruck(p: HausdossierProps) {
               ))}
             </tbody>
           </table>
-        </section>
-
-        <section class="abschnitt">
-          <h2>{KILLER_TITEL[b.verkaufskiller.length] || "Verkaufshindernisse"}</h2>
-          {b.verkaufskiller.length === 0 ? (
-            <p>Kein Bereich liegt unter {KILLER_UNTER} Punkten. Ihre Anzeige hat kein großes Verkaufshindernis.</p>
-          ) : (
+          {b.vomVerkaeufer.length > 0 && (
             <>
-              <p>Diese Punkte kosten Sie am meisten Anfragen. Mit ihnen fangen Sie an.</p>
-              <ol class="hebel">
-                {b.verkaufskiller.map((x, i) => (
-                  <BereichKarte b={x} nummer={i + 1} />
-                ))}
-              </ol>
+              <h3>Ihre Angaben beim Kauf</h3>
+              <p class="klein">Das stand nicht in der Anzeige. Sie haben es beim Kauf des Dossiers selbst eingetragen.</p>
+              <table class="tabelle">
+                <tbody>
+                  {b.vomVerkaeufer.map((f) => (
+                    <tr>
+                      <th scope="row">{f.name}</th>
+                      <td>{f.anzeige}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </>
           )}
         </section>
 
-        <section class="abschnitt">
-          <h2>Alle 8 Bereiche im Einzelnen</h2>
-          <Balkenliste bereiche={r.bereiche} nichtBewertet={r.nichtBewertet} />
-          <ul class="hebel hebel-voll">
-            {r.bereiche.map((x) => (
-              <BereichKarte b={x} ruhig={x.punkte >= KILLER_UNTER} />
-            ))}
-          </ul>
-        </section>
-
+        <PreisBaustein preis={b.preis} />
         <section class="abschnitt kompakt">
           <h2>Marktband: Ihr Preis je m² im Vergleich</h2>
           {preisSaetze(r.preis).map((s) => (
@@ -208,6 +451,32 @@ export function HausdossierDruck(p: HausdossierProps) {
         </section>
 
         <section class="abschnitt">
+          <h2>{KILLER_TITEL[b.verkaufskiller.length] || "Verkaufshindernisse"}</h2>
+          {b.verkaufskiller.length === 0 ? (
+            <p>Kein Bereich liegt unter {KILLER_UNTER} Punkten. Ihre Anzeige hat kein großes Verkaufshindernis.</p>
+          ) : (
+            <>
+              <p>Diese Punkte kosten Sie am meisten Anfragen. Mit ihnen fangen Sie an.</p>
+              <ol class="hebel">
+                {b.verkaufskiller.map((x, i) => (
+                  <BereichKarte b={x} nummer={i + 1} />
+                ))}
+              </ol>
+            </>
+          )}
+        </section>
+
+        <section class="abschnitt">
+          <h2>Alle 8 Bereiche im Einzelnen</h2>
+          <Balkenliste bereiche={r.bereiche} nichtBewertet={r.nichtBewertet} />
+          <ul class="hebel hebel-voll">
+            {r.bereiche.map((x) => (
+              <BereichKarte b={x} ruhig={x.punkte >= KILLER_UNTER} />
+            ))}
+          </ul>
+        </section>
+
+        <section class="abschnitt">
           <h2>Fragen, die Kaufinteressenten stellen werden</h2>
           {r.fragen.length === 0 ? (
             <p>Zu dieser Anzeige gibt es keine Frage, die sich an einer Stelle der Anzeige belegen lässt.</p>
@@ -222,6 +491,9 @@ export function HausdossierDruck(p: HausdossierProps) {
             </ol>
           )}
         </section>
+
+        <UnterlagenBaustein u={b.unterlagen} />
+        <VermarktungBaustein plan={b.vermarktung} unterlagenOffen={b.unterlagen.zeilen.filter((z) => z.stand !== "genannt").map((z) => z.name)} />
 
         <section class="abschnitt">
           <h2>Annahmen in diesem Dossier</h2>

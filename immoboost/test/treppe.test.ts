@@ -543,7 +543,7 @@ describe("Datenbank", () => {
     neu.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 5 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 6 });
     expect(db.prepare("SELECT score, fragen_json, bilder_json FROM bewertung").get()).toEqual({ score: 48, fragen_json: "[]", bilder_json: "[]" });
     db.close();
   });
@@ -558,7 +558,7 @@ describe("Datenbank", () => {
     alt.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 5 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 6 });
     expect(db.prepare("SELECT zustand FROM vorgang").get()).toEqual({ zustand: "anzeige_fertig" });
     expect(db.prepare("SELECT stufe, betrag_eur FROM zahlung").get()).toEqual({ stufe: "anzeige", betrag_eur: 15 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM dossier").get()).toEqual({ n: 0 });
@@ -572,6 +572,10 @@ describe("Datenbank", () => {
     // Stand nach Migration 3: Hausdossier ohne die Spalten der Freigabe, keine Anmeldung, keine Leads.
     alt.exec("DROP TABLE lead; DROP TABLE dossier_pruefung; DROP TABLE pruefer;");
     alt.exec("ALTER TABLE dossier DROP COLUMN hausdossier_pdf; ALTER TABLE dossier DROP COLUMN gesendet_am;");
+    // Die Spalten für den Marktwert kamen erst mit Migration 6.
+    for (const spalte of ["marktwert_eur", "marktwert_unten_eur", "marktwert_oben_eur", "marktwert_durch", "marktwert_am"]) {
+      alt.exec(`ALTER TABLE dossier DROP COLUMN ${spalte}`);
+    }
     alt.exec("DELETE FROM schema_version WHERE version >= 4");
     // (Die Spalte lead.kennung aus Migration 5 ist mit der Tabelle verschwunden.)
     alt.exec("INSERT INTO makler (kennung, name, firma) VALUES ('demo-makler', 'Maria Beispiel', 'Beispiel Immobilien Erfurt')");
@@ -581,13 +585,16 @@ describe("Datenbank", () => {
     alt.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 5 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 6 });
     expect(db.prepare("SELECT zustand FROM vorgang").get()).toEqual({ zustand: "dossier_entwurf" });
-    expect(db.prepare("SELECT ph_pdf, hausdossier_pdf, freigabe_am, gesendet_am FROM dossier").get()).toEqual({
+    expect(db.prepare("SELECT ph_pdf, hausdossier_pdf, freigabe_am, gesendet_am, marktwert_eur, marktwert_am FROM dossier").get()).toEqual({
       ph_pdf: "pricehubble-lauf-9.pdf",
       hausdossier_pdf: null,
       freigabe_am: null,
       gesendet_am: null,
+      // Migration 6: Zu alten Dossiers ist kein Marktwert eingetragen. Erfunden wird keiner.
+      marktwert_eur: null,
+      marktwert_am: null,
     });
     for (const tabelle of ["pruefer", "lead", "dossier_pruefung"]) {
       expect(db.prepare(`SELECT COUNT(*) AS n FROM ${tabelle}`).get()).toEqual({ n: 0 });

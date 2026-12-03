@@ -123,7 +123,9 @@ describe("AK13 Adresse", () => {
   it("nimmt Postleitzahl und Ort nur in sauberer Form in die Adresse", () => {
     const kaputt = baueDossierEingabe(quelle({ strasse: "Am Hang 12", eckdaten: { ...demoAntwort.eckdaten, plz: "99089\nX" } }));
     expect(feldWert(kaputt, "adresse")).toBeNull();
-    expect(kaputt.hindernisse.join(" ")).toContain("Adresse fehlt");
+    // Die kaputte Postleitzahl gilt als nicht genannt. Der Verkäufer kann sie nachtragen (fehlt: "ort").
+    expect(kaputt.hindernisse.join(" ")).toContain("Adresse unvollständig");
+    expect(kaputt.fehlt).toEqual(["ort"]);
     const ort = baueDossierEingabe(quelle({ strasse: "Am Hang 12", eckdaten: { ...demoAntwort.eckdaten, ort: "Erfurt\n\tNord" } }));
     expect(feldWert(ort, "adresse")).toBe("Am Hang 12, 99089 Erfurt Nord");
   });

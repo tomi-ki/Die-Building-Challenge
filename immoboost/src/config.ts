@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DemoZugaenge, Zugang } from "./db.js";
+import type { PreisAnnahmen } from "./domain/preisempfehlung.js";
 import { pruefeGewichte, type Gewichte } from "./domain/score.js";
 import { LOGIN_FORM, MAX_PASSWORT, MIN_PASSWORT } from "./konto/anmeldung.js";
 
@@ -31,12 +32,16 @@ export interface Konfig {
   demoOrdner: string;
   modell: string;
   apiSchluesselDa: boolean;
+  /** Wer bewertet und schreibt: die Claude-API oder die festen Demo-Antworten (Schalter IMMOBOOST_KI). */
+  ki: "claude" | "attrappe";
   checksProStunde: number;
   abrufeProStunde: number;
   exposePreisEur: number;
   gewichte: Gewichte;
   /** Zinssatz pro Jahr für die Kapitalbindung im Hausdossier (konfig/dossier.json). */
   kapitalbindungProzentPa: number;
+  /** Verhandlungspuffer und Rundung der Preisempfehlung im Hausdossier (konfig/dossier.json). */
+  preisempfehlung: PreisAnnahmen;
   ph: PhKonfig;
 }
 
@@ -58,6 +63,35 @@ export function ladeKapitalbindung(datei = path.join(WURZEL, "konfig", "dossier.
     throw new Error("konfig/dossier.json: kapitalbindung_prozent_pa muss eine Zahl über 0 und höchstens 20 sein.");
   }
   return n;
+}
+
+/** Rechenannahmen der Preisempfehlung im Hausdossier (AK22). Nichts davon steht im Code. */
+export function ladePreisAnnahmen(datei = path.join(WURZEL, "konfig", "dossier.json")): PreisAnnahmen {
+  const roh = JSON.parse(readFileSync(datei, "utf8")) as { preisempfehlung?: { verhandlungspuffer_prozent?: unknown; rundung_eur?: unknown } };
+  const puffer = roh.preisempfehlung?.verhandlungspuffer_prozent;
+  const rundung = roh.preisempfehlung?.rundung_eur;
+  if (typeof puffer !== "number" || !Number.isFinite(puffer) || puffer < 0 || puffer > 20) {
+    throw new Error("konfig/dossier.json: preisempfehlung.verhandlungspuffer_prozent muss eine Zahl von 0 bis 20 sein.");
+  }
+  if (typeof rundung !== "number" || !Number.isInteger(rundung) || rundung < 1 || rundung > 10_000) {
+    throw new Error("konfig/dossier.json: preisempfehlung.rundung_eur muss eine ganze Zahl von 1 bis 10000 sein.");
+  }
+  return { verhandlungspufferProzent: puffer, rundungEur: rundung };
+}
+
+/**
+ * Echte KI oder feste Demo-Antworten? Ohne Schalter gilt: echt, sobald ein Schlüssel da ist.
+ * IMMOBOOST_KI=attrappe erzwingt die festen Antworten auch mit Schlüssel, damit Demo-Läufe und das
+ * Demo-Video nichts kosten und immer dieselben Werte zeigen. Ein unbekannter Wert bricht den Start ab:
+ * Ein Tippfehler darf nicht still zu bezahlten Aufrufen führen. Die Meldung nennt nie den Schlüssel.
+ */
+export function waehleKi(env: NodeJS.ProcessEnv): "claude" | "attrappe" {
+  const schalter = env.IMMOBOOST_KI?.trim().toLowerCase() ?? "";
+  if (schalter !== "" && schalter !== "echt" && schalter !== "attrappe") {
+    throw new Error("IMMOBOOST_KI kennt nur die Werte „echt“ und „attrappe“. Bitte berichtigen oder die Zeile leer lassen.");
+  }
+  if (schalter === "attrappe") return "attrappe";
+  return env.ANTHROPIC_API_KEY?.trim() ? "claude" : "attrappe";
 }
 
 const ja = (roh: string | undefined): boolean => roh?.trim().toLowerCase() === "ja";
@@ -119,11 +153,13 @@ export function ladeKonfig(env: NodeJS.ProcessEnv = process.env): Konfig {
     demoOrdner: path.join(WURZEL, "demo"),
     modell: env.IMMOBOOST_MODELL?.trim() || "claude-opus-5-5",
     apiSchluesselDa: Boolean(env.ANTHROPIC_API_KEY?.trim()),
+    ki: waehleKi(env),
     checksProStunde: zahl(env.CHECKS_PRO_STUNDE, 5),
     abrufeProStunde: zahl(env.ABRUFE_PRO_STUNDE, 10),
     exposePreisEur: zahl(env.EXPOSE_PREIS_EUR, 0),
     gewichte: ladeGewichte(),
     kapitalbindungProzentPa: ladeKapitalbindung(),
+    preisempfehlung: ladePreisAnnahmen(),
     ph: ladePhKonfig(env, port),
   };
 }

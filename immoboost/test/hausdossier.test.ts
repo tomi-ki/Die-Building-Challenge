@@ -10,9 +10,8 @@ import { baueBefund } from "../src/dossier/befund.js";
 import { listeMails } from "../src/mail/mailer.js";
 import { erstellePlaywrightPdf, PdfNichtBereit } from "../src/pdf/erzeuger.js";
 import { fuehreZusammen, PdfUnlesbar, zaehleSeiten } from "../src/pdf/zusammen.js";
-import { ladeVorgang } from "../src/vorgang/dienst.js";
-import { ladeDossier } from "../src/vorgang/dossier.js";
-import { nimmHandPdf } from "../src/vorgang/dossier.js";
+import { ladeAnzeigentext, ladeVorgang } from "../src/vorgang/dienst.js";
+import { ladeDossier, nimmHandPdf, setzeMarktwert } from "../src/vorgang/dossier.js";
 import { gibFrei, ladePruefungen, sendeDossier, weiseZurueck } from "../src/vorgang/freigabe.js";
 import { ladeNeueAnzeige } from "../src/vorgang/kauf.js";
 import {
@@ -37,6 +36,9 @@ afterEach(() => {
 });
 
 type Aufbau = ReturnType<typeof baueApp>;
+
+/** Was der Prüfer aus einem von Hand hochgeladenen PriceHubble-PDF abliest. */
+const MARKTWERT = { wert: "500.000", unten: "460.000", oben: "540.000" };
 
 const zustand = (a: Aufbau, id: string): string =>
   (a.db.prepare("SELECT zustand FROM vorgang WHERE id = ?").get(id) as { zustand: string }).zustand;
@@ -91,6 +93,10 @@ describe("Bausteine des Befunds", () => {
       eingabe: ladeDossier(a.teile, id)!.eingabe,
       gewichte: a.konfig.gewichte,
       kapitalbindungProzentPa: 4,
+      text: ladeAnzeigentext(a.db, id)!,
+      marktwert: null,
+      echtesPdf: false,
+      preisAnnahmen: a.konfig.preisempfehlung,
     });
     expect(b.report.bereiche.map((x) => x.bereich)).toEqual(BEREICHE.map((x) => x.key));
     expect(b.verkaufskiller).toHaveLength(3);
@@ -256,7 +262,8 @@ describe("AK15 Freigabe durch einen Menschen", () => {
     expect(alt.status).toBe(422);
     expect(await alt.text()).toContain("hat sich geändert");
     expect(zustand(a, id)).toBe("dossier_entwurf");
-    // Mit der neu geladenen Seite geht es.
+    // Mit der neu geladenen Seite geht es, sobald der Marktwert aus dem neuen PDF eingetragen ist (AK22).
+    expect(setzeMarktwert(a.teile, id, "Prüfer im Team", MARKTWERT)).toEqual({ ok: true });
     expect((await alsPruefer(a, pruefer, id, "freigeben")).status).toBe(303);
     expect(zustand(a, id)).toBe("gesendet");
   });
@@ -310,6 +317,7 @@ describe("AK15 Freigabe durch einen Menschen", () => {
     f.set("pdf", new File([new Uint8Array(await testPdf(4))], "export.pdf", { type: "application/pdf" }));
     expect((await a.app.request(`/pruefer/${id}/hand-upload`, { method: "POST", headers: { cookie: pruefer }, body: f })).status).toBe(303);
     expect(zustand(a, id)).toBe("dossier_entwurf");
+    expect(setzeMarktwert(a.teile, id, "Prüfer im Team", MARKTWERT)).toEqual({ ok: true });
     expect((await alsPruefer(a, pruefer, id, "freigeben")).status).toBe(303);
     expect(zustand(a, id)).toBe("gesendet");
     expect((await PDFDocument.load(readFileSync(path.join(ordner, "dossier", id, "hausdossier.pdf")))).getPageCount()).toBe(6);

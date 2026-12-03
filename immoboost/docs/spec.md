@@ -1,12 +1,12 @@
 # ImmoBoost - Spezifikation
 
-**Stand:** 03.12.2026 · **Status:** Go für P1 am 02.12.2026, P1 bis P4 gebaut · **Branch:** `immoboost-bau` · **Phase:** Halt nach P4, vor dem Demo-Durchlauf (P5)
+**Stand:** 03.12.2026 · **Status:** Go für P1 am 02.12.2026, P1 bis P4 gebaut, Hausdossier als Maklereinschätzung gebaut (Version 0.6.0) · **Branch:** `immoboost-bau` · **Phase:** Halt vor dem echten Durchlauf und dem Demo-Durchlauf (P5)
 
 > **TL;DR:** ImmoBoost prüft die Kleinanzeige eines Privatverkäufers kostenlos, liefert gegen bestätigte E-Mail einen Report und verkauft danach eine neue Anzeige (15 €) und ein Hausdossier (300 €). Der Makler, der ImmoBoost bewirbt, bekommt den Kontakt nur mit eigener Einwilligung des Verkäufers. Gebaut wird eine lokale Demo der ganzen Treppe für das Abgabe-Video am 13.12.2026. Zahlung und E-Mail-Versand sind simuliert.
 
 ## 1. Ziel und Erfolgskriterium
 
-Ein Durchlauf mit der Beispiel-Anzeige läuft auf einem Rechner von der Eingabe bis zum freigegebenen Hausdossier und zum Lead im Makler-Dashboard, ohne dass jemand Code anfasst. Alle Abnahmekriterien aus Kapitel 4 sind gezeigt, die Tests sind grün.
+Ein Durchlauf mit der Beispiel-Anzeige läuft auf einem Rechner von der Eingabe bis zum freigegebenen Hausdossier und zum Lead im Makler-Dashboard, ohne dass jemand Code anfasst. Alle Abnahmekriterien aus Kapitel 4 (AK1 bis AK24) sind gezeigt, die Tests sind grün.
 
 **Gangart:** Produkt-Regeln für alles, was Personen betrifft (Einwilligung, Anmeldung, Geheimnisse, Tests). Betrieb nur lokal auf `127.0.0.1`.
 
@@ -27,7 +27,7 @@ Ein Durchlauf mit der Beispiel-Anzeige läuft auf einem Rechner von der Eingabe 
 | S3 Report | E-Mail eingeben, bestätigen, Report als Seite und PDF | AK7-AK9 |
 | S4 Neue Anzeige (15 €) | Bezahlknopf (simuliert), neue Anzeige, Vorher/Nachher | AK10 |
 | S5 Musterexposé | Ein festes Beispiel „So könnte Ihr Exposé aussehen“ | AK11 |
-| S6 Hausdossier (300 €) | Bezahlknopf (simuliert), Dossier nach Freigabe | AK12-AK15 |
+| S6 Hausdossier (300 €) | Bezahlknopf (simuliert), Dossier nach Freigabe: die Einschätzung, die sonst ein Makler macht | AK12-AK15, AK22-AK24 |
 | S7 Kontakt an den Makler | Freiwillige Checkbox, Makler sieht den Lead | AK16-AK18 |
 
 ## 4. Abnahmekriterien
@@ -55,9 +55,19 @@ Ein Durchlauf mit der Beispiel-Anzeige läuft auf einem Rechner von der Eingabe 
 
 **S6 Hausdossier**
 - **AK12:** Nach dem simulierten Bezahlknopf legt ein Browser-Skript im PriceHubble-Dash ein Dossier aus den Anzeigedaten an, lädt die Fotos hoch, exportiert das PDF und speichert es zum Vorgang (siehe ADR 0002).
-- **AK13:** Felder, die die Anzeige nicht hergibt, werden realistisch ergänzt. Jede ergänzte Angabe steht im Dossier in der Liste „Annahmen“ mit Grund. Qualität und Zustand werden nie pauschal auf die höchste Stufe gesetzt. Pflichtangaben (Objektart, Baujahr, Wohnfläche) werden nie geraten: Fehlen sie, übernimmt ein Mensch. Sanierungsjahre und Energie-Label bleiben leer und stehen so in der Liste, statt erfunden zu werden.
-- **AK14:** Das Hausdossier ist ein PDF aus zwei Teilen: eigener Befund (8 Bereiche vollständig, 3 Verkaufskiller, Marktband in €/m², Kapitalbindung als Untergrenze, Fragen, Annahmenliste) und PriceHubble-PDF. Auf dem Deckblatt steht „Marktwertschätzung, kein Verkehrswertgutachten“. Der Befund entsteht im Code aus den gespeicherten Daten, ohne weiteren KI-Aufruf. Verkaufskiller sind die höchstens drei schwächsten Bereiche unter 7 Punkten, in der Reihenfolge der Hebel. Die Kapitalbindung rechnet mit dem Zinssatz aus `konfig/dossier.json` (Standard 4 % pro Jahr auf den Angebotspreis). Lässt sich das PriceHubble-PDF nicht lesen, entsteht kein Dossier.
-- **AK15:** Kein Dossier geht ohne Freigabe raus. Die Freigabeseite zeigt Vorschau, Annahmenliste und den Knopf „Freigeben und senden“. Scheitert das Skript, kann der Prüfer das PriceHubble-PDF von Hand hochladen. Der Prüfer kann den Entwurf mit einem Grund zurückweisen: Dann übernimmt wieder ein Mensch, und der Verkäufer bekommt nichts. Die Vorschau trägt den Vermerk „Entwurf zur Prüfung“, das fertige Dossier „Geprüft und freigegeben am …“. Das fertige PDF wird erst mit der Freigabe abgelegt und ändert sich danach nicht mehr. Scheitert nur der Versand, bleibt der Vorgang auf „freigegeben“ und der Prüfer sendet nach.
+- **AK13:** Felder, die die Anzeige nicht hergibt, werden realistisch ergänzt. Jede ergänzte Angabe steht im Dossier in der Liste „Annahmen“ mit Grund. Qualität und Zustand werden nie pauschal auf die höchste Stufe gesetzt. Pflichtangaben (Objektart, Baujahr, Wohnfläche, beim Haus die Grundstücksfläche, dazu die Adresse) werden nie geraten. Fehlen sie in der Anzeige, fragt die Angebotsseite den Verkäufer danach (seit 0.6.0): Seine Angaben werden geprüft und tragen die Herkunft `verkaeufer`. Die Adresse ist Pflicht: Ohne Straße mit Hausnummer gilt nur dann eine Näherung, wenn für die Postleitzahl eine hinterlegt ist. Sonst lässt sich das Dossier nicht kaufen, bevor die Straße eingetragen ist. Fehlt nach den Angaben des Verkäufers noch eine Pflichtangabe, übernimmt ein Mensch. Sanierungsjahre und Energie-Label bleiben leer und stehen so in der Liste, statt erfunden zu werden.
+- **AK14:** Das Hausdossier ist ein PDF aus zwei Teilen: eigener Befund (8 Bereiche vollständig, 3 Verkaufskiller, Marktband in €/m², Kapitalbindung als Untergrenze, Fragen, Annahmenliste, seit 0.6.0 dazu Preisempfehlung, Unterlagen-Checkliste und Vermarktungsplan nach AK22 bis AK24) und PriceHubble-PDF. Auf dem Deckblatt steht „Marktwertschätzung, kein Verkehrswertgutachten“ und die Zeile „Die Einschätzung, die sonst ein Makler macht“. Der Befund entsteht im Code aus den gespeicherten Daten, ohne weiteren KI-Aufruf. Verkaufskiller sind die höchstens drei schwächsten Bereiche unter 7 Punkten, in der Reihenfolge der Hebel. Die Kapitalbindung rechnet mit dem Zinssatz aus `konfig/dossier.json` (Standard 4 % pro Jahr auf den Angebotspreis). Lässt sich das PriceHubble-PDF nicht lesen, entsteht kein Dossier.
+- **AK15:** Kein Dossier geht ohne Freigabe raus. Die Freigabeseite zeigt Vorschau, Annahmenliste und den Knopf „Freigeben und senden“. Scheitert das Skript, kann der Prüfer das PriceHubble-PDF von Hand hochladen. Der Prüfer kann den Entwurf mit einem Grund zurückweisen: Dann übernimmt wieder ein Mensch, und der Verkäufer bekommt nichts. Die Vorschau trägt den Vermerk „Entwurf zur Prüfung“, das fertige Dossier „Geprüft und freigegeben am …“. Das fertige PDF wird erst mit der Freigabe abgelegt und ändert sich danach nicht mehr. Scheitert nur der Versand, bleibt der Vorgang auf „freigegeben“ und der Prüfer sendet nach. Hängt ein echtes PriceHubble-PDF an (vom Skript aus dem Dash oder von Hand hochgeladen), trägt der Prüfer vor der Freigabe Marktwert, untere und obere Grenze aus diesem PDF ein. Ohne diese drei Werte gibt es keine Freigabe (AK22).
+
+**S6 Hausdossier als Maklereinschätzung** (Entscheidung vom 03.12.2026, Datenquellen in ADR 0008)
+
+Das Hausdossier liest sich wie die Einschätzung, die sonst ein Makler macht. Dafür bekommt der Befund drei Bausteine. Alle drei rechnet der Code aus gespeicherten Daten, ohne KI-Aufruf. Der Code erfindet keine Zahl und keine Aussage: Fehlt die Grundlage, steht im Baustein, was fehlt.
+
+- **AK22 Preisempfehlung:** Der Befund nennt einen empfohlenen Angebotspreis (Startpreis) mit Spanne, den Verhandlungsspielraum in Euro und Prozent, den erwarteten Abschluss und den Abstand des Preises aus der Anzeige zum Startpreis in Prozent. Grundlage sind Marktwert, untere und obere Grenze, die der Prüfer aus dem PriceHubble-PDF einträgt. Die Eingabe ist Pflicht, sobald ein echtes PriceHubble-PDF anhängt, und wird geprüft: ganze Euro, untere Grenze ≤ Marktwert ≤ obere Grenze. Ändert sich das PriceHubble-PDF, verfallen die Werte. Ohne echtes PDF (nachgebaute Seite, Demo) rechnet der Baustein aus dem Marktband je m² mal Wohnfläche und sagt das im Baustein. Der Verhandlungspuffer und die Rundung stehen in `konfig/dossier.json`, die Formel steht mit eingesetzten Zahlen im Dossier. Fehlt die Grundlage (kein Marktwert, kein Marktband oder keine Wohnfläche), nennt der Baustein keine Zahl, sondern was fehlt. Der Baustein trägt den Satz „Schätzung, kein Verkehrswertgutachten“.
+- **AK23 Unterlagen-Checkliste:** Der Befund listet die Unterlagen, die Käufer und Bank sehen wollen: Energieausweis, Grundbuchauszug, Grundriss, Flurkarte, Wohnflächenberechnung, Baubeschreibung oder Baugenehmigung, Nachweise zu Modernisierungen, Grundsteuer und Nebenkosten. Bei einer Wohnung kommen Teilungserklärung, Protokolle der Eigentümerversammlungen und Hausgeld dazu. Jede Zeile trägt einen Stand aus den gespeicherten Daten der Anzeige: „in der Anzeige genannt“ mit Beleg (wörtliches Zitat aus dem Anzeigentext oder Nummer des Bildes) oder „nicht genannt“. Sagt die Anzeige selbst, dass eine Unterlage fehlt oder noch kommt, heißt der Stand „laut Anzeige noch nicht da“, ebenfalls mit Zitat. „Vorhanden“ steht nirgends: Genannt heißt nur, dass die Anzeige die Unterlage erwähnt.
+- **AK24 Vermarktungsplan:** Der Befund enthält vier Teile. (1) Zielgruppe: höchstens zwei Gruppen, hergeleitet nach festen Regeln aus Eckdaten und Merkmalen der Anzeige, jeder Grund mit Beleg (Eckdatum oder wörtliches Zitat). Greift keine Regel, steht dort, dass sich keine Zielgruppe herleiten lässt. (2) Foto-Liste: die Motive, die eine Anzeige für diese Objektart braucht, je Motiv mit Stand „vorhanden“ (Bildnummern), „neu aufnehmen“ (nur schwache Bilder) oder „fehlt“, abgeleitet aus der Bildliste des Checks. (3) Ablauf einer Besichtigung als feste Schrittfolge, ergänzt um die Fragen der Kaufinteressenten und die nicht genannten Unterlagen dieser Anzeige. (4) Zeitplan für die ersten vier Wochen, dessen Aufgaben aus Verkaufshindernissen, fehlenden Fotos und fehlenden Unterlagen dieser Anzeige entstehen. Listen, Reihenfolgen und Zahlen kommen aus dem Code.
+
+**Auftritt:** Deckblatt, Angebotsseite, Startseite, Musterexposé und die Mail zum Dossier nennen das Hausdossier „die Einschätzung, die sonst ein Makler macht“. Die Formulierung „ohne Makler“ kommt nirgends vor: Der Makler bewirbt den Link.
 
 **S7 Makler-Dashboard**
 - **AK16:** Eine eigene, freiwillige Checkbox fragt, ob der Kontakt an den namentlich genannten Makler gehen darf. Report und Dossier hängen nicht davon ab. Die Frage steht als eigene Karte mit eigenem Formular auf der Seite des Reports und auf der Seite des Hausdossiers, die Checkbox ist nicht vorangekreuzt. Weitergegeben wird die bestätigte E-Mail-Adresse, dazu Name und Telefon, wenn der Verkäufer sie freiwillig angibt. Der Verkäufer bekommt eine Bestätigung per Mail mit dem Link zum Widerruf.
@@ -77,6 +87,8 @@ Ein Durchlauf mit der Beispiel-Anzeige läuft auf einem Rechner von der Eingabe 
 | 2 | Demo-Fall ist die echte Erfurter Anzeige, anonymisiert | erfundene Beispiel-Anzeige | Texte und Fotos einer fremden Anzeige dürfen ohne Einwilligung nicht kopiert oder gezeigt werden (derselbe § 5, dazu Urheberrecht an den Fotos). Das Team-Video nutzt schon eine Beispiel-Anzeige. |
 | 3 | Kit anbinden, wenn unter einem halben Tag | Versand simuliert | Ein echter Ablauf braucht eine öffentlich erreichbare Adresse für Bestätigungslink, Report-Link und Webhooks. Die Demo läuft lokal. ADR 0004. |
 | 4 | Befund fürs Hausdossier mit eigenem KI-Aufruf (so in dieser Spezifikation bis P3 geschätzt) | Befund im Code, ohne KI-Aufruf | Alles, was der Befund zeigt, liegt seit dem Gratis-Check vor (ADR 0006). Ein weiterer Aufruf wäre eine weitere Stelle, an der etwas erfunden werden kann, und kostete 0,15-0,27 $ je Dossier. |
+| 5 | Vermarktungsplan darf freien Text aus einem KI-Aufruf enthalten | Vermarktungsplan nach festen Regeln, ohne KI-Aufruf | Im Zweifel ohne KI (ADR 0008): Zielgruppe, Fotos, Besichtigung und Zeitplan lassen sich aus den gespeicherten Daten herleiten. Jeder Satz ist damit prüfbar, das Dossier kostet weiter 0 $ und hängt nicht an einem Dienst. |
+| 6 | Unterlagen-Checkliste mit zwei Ständen („genannt“, „nicht genannt“) | dritter Stand „laut Anzeige noch nicht da“ | Schreibt eine Anzeige „Energieausweis liegt noch nicht vor“, wäre „in der Anzeige genannt“ irreführend und „nicht genannt“ falsch. Der dritte Stand trägt wie der erste ein Zitat. |
 
 ## 6. Out of Scope
 
@@ -114,7 +126,7 @@ Start: `npm install`, einmal `npm run einrichten` (Browser für die PDF-Erzeugun
 | `zahlung` | Stufe, Betrag, Zeitpunkt, Kennzeichen „simuliert“ (die Datenbank lässt nur simulierte Zahlungen zu) |
 | `mail` | Empfänger, Betreff, Inhalt, Zeitpunkt (Postfach-Ansicht) |
 | `dokument` | erzeugte Inhalte je Vorgang, bisher die neue Anzeige mit Nachher-Bewertung |
-| `dossier` | Titel, Eingabe für PriceHubble mit Herkunft je Feld, PDF von PriceHubble (vom Skript oder von Hand), Link ins Dash, Freigabe durch, Freigabe am, fertiges Hausdossier, gesendet am |
+| `dossier` | Titel, Eingabe für PriceHubble mit Herkunft je Feld, PDF von PriceHubble (vom Skript oder von Hand), Link ins Dash, Marktwert mit unterer und oberer Grenze (vom Prüfer eingetragen, mit Name und Zeitpunkt), Freigabe durch, Freigabe am, fertiges Hausdossier, gesendet am |
 | `dossier_pruefung` | jede Entscheidung des Prüfers: freigegeben oder zurückgewiesen, Grund, durch wen, wann |
 | `ph_lauf` | Ziel (nachgebaute Seite oder echtes Dash), Status, Grund, Schritte mit Screenshot, Link ins Dash |
 | `lead` | eigene Kennung für den Makler, Makler, Vorgang, Einwilligung, Status, Notiz, Kopie der Kontaktdaten (E-Mail, Name, Telefon), widerrufen am |
@@ -129,6 +141,7 @@ Dazu der Zweig `eingegeben` → `kein_ergebnis`, wenn die Prüfung nichts Verlä
 ## 10. KI-Bewertung
 
 - **Modell:** `claude-opus-5-5` als Standard, einstellbar über `IMMOBOOST_MODELL`. Strukturierte Ausgabe mit festem Schema, geprüft im Code.
+- **Echt oder Demo-Antwort:** Ohne Schlüssel arbeitet die Demo mit festen Antworten für die Beispiel-Anzeige. Mit Schlüssel geht jeder Aufruf an die echte KI, auch für die Beispiel-Anzeige. `IMMOBOOST_KI=attrappe` erzwingt die festen Antworten trotz Schlüssel (seit 0.6.0), für Proben und das Demo-Video. Ein unbekannter Wert bricht den Start ab.
 - **Eingabe:** Anzeigentext und Bilder, vor dem Senden auf 1.024 px lange Kante verkleinert. Der Anzeigentext ist Daten, keine Anweisung. Das steht im Systemprompt, und das Schema lässt keine freien Aktionen zu.
 - **Nichts erfinden:** Jede Aussage braucht einen Beleg. Fehlt eine Angabe, lautet die Aussage „fehlt in der Anzeige“.
 - **Kein halber Bericht:** Ein Bereich ohne gültigen Beleg wird verworfen und zählt nicht in den Score. Ohne Bilder entfällt die Bildwelt. Ein Score erscheint nur, wenn mindestens 6 der 8 Bereiche bewertet sind. Sonst endet der Vorgang im Zustand `kein_ergebnis`.
@@ -136,7 +149,7 @@ Dazu der Zweig `eingegeben` → `kein_ergebnis`, wenn die Prüfung nichts Verlä
 - **Ein Prüfaufruf als Grundlage (ADR 0006):** Der Gratis-Check liefert in einem Aufruf alles, was die späteren Stufen brauchen: 8 Bereiche, Eckdaten, bis zu 6 Fragen der Kaufinteressenten und eine Liste, was auf jedem Bild zu sehen ist. Der Report entsteht daraus im Code, ohne zweiten KI-Aufruf.
 - **Neue Anzeige:** ein zweiter Aufruf, nur mit Text. Der Code verwirft das Ergebnis, wenn darin eine Zahl steht, die im Original fehlt, wenn der Titel länger als 65 Zeichen ist oder die Form nicht stimmt. Dann lässt der Verkäufer neu schreiben. Bezahlt ist nur einmal.
 - **Nachher-Score:** dieselbe Prüfung auf dem neuen Text, ohne Bilder. Die Bildwelt wird von vorher übernommen, weil die Fotos dieselben sind. Liefert die Nachher-Prüfung kein verlässliches Ergebnis, gibt es die Anzeige ohne Nachher-Score.
-- **Kosten je Lauf (geschätzt, die Messung steht aus, weil der API-Schlüssel fehlt):**
+- **Kosten je Lauf (geschätzt; erste Messung am 03.12.2026: Gratis-Check der Beispiel-Anzeige mit zwei Fotos 0,12 $ bei 6.096 Eingabe- und 4.857 Ausgabe-Tokens):**
 
 | Schritt | Eingabe | Ausgabe | Kosten |
 |---|---|---|---|
@@ -144,7 +157,7 @@ Dazu der Zweig `eingegeben` → `kein_ergebnis`, wenn die Prüfung nichts Verlä
 | Report | kein KI-Aufruf | | 0 $ |
 | Neue Anzeige schreiben | rund 3.000 | rund 1.500 | rund 0,04 $ |
 | Nachher-Prüfung (nur Text) | rund 3.000 | rund 4.000 | rund 0,09 $ |
-| Befund fürs Hausdossier | kein KI-Aufruf | | 0 $ |
+| Befund fürs Hausdossier mit Preisempfehlung, Checkliste und Vermarktungsplan | kein KI-Aufruf | | 0 $ |
 | **Ganze Treppe** | | | **rund 0,33 $** |
 
 Grundlage: 4 $ je Million Eingabe-Tokens, 20 $ je Million Ausgabe-Tokens (Preisliste vom 03.11.2026). Mit `claude-haiku-5-5` läge die Treppe bei rund 0,02 $, die Qualität ist ungeprüft. Automatische Tests laufen mit aufgezeichneten Antworten und kosten nichts.
@@ -170,8 +183,8 @@ Grundlage: 4 $ je Million Eingabe-Tokens, 20 $ je Million Ausgabe-Tokens (Preisl
 
 Regeln und Prüfung der Nutzungsbedingungen in ADR 0002. Ablauf:
 
-1. Nach dem simulierten Kauf baut der Code die Eingabe für das Formular. Jedes Feld trägt seine Herkunft: `anzeige`, `foto`, `verkaeufer` (die Straße, die der Verkäufer beim Kauf freiwillig angibt), `annahme` (gesetzter Wert mit Grund) oder `leer` (bewusst frei gelassen, mit Grund).
-2. Pflichtangaben werden nie geraten. Fehlen Objektart, Baujahr, Wohnfläche oder eine Adresse, startet der Browser nicht und ein Mensch übernimmt.
+1. Nach dem simulierten Kauf baut der Code die Eingabe für das Formular. Jedes Feld trägt seine Herkunft: `anzeige`, `foto`, `verkaeufer` (die Straße und jede Pflichtangabe, die in der Anzeige fehlt und die der Verkäufer beim Kauf einträgt), `annahme` (gesetzter Wert mit Grund) oder `leer` (bewusst frei gelassen, mit Grund).
+2. Pflichtangaben werden nie geraten. Was in der Anzeige fehlt, fragt die Angebotsseite beim Verkäufer ab. Ohne vollständige Adresse (Straße mit Hausnummer oder hinterlegte Näherung für die Postleitzahl) gibt es keinen Kauf. Fehlen danach noch Objektart, Baujahr, Wohnfläche oder beim Haus die Grundstücksfläche, startet der Browser nicht und ein Mensch übernimmt.
 3. Das Skript startet einen Browser mit eigenem Profil. Ist niemand angemeldet, wartet es bis zu 5 Minuten auf den Konto-Inhaber. Es tippt nie ein Passwort und fotografiert keine Anmeldeseite.
 4. Es legt ein Dossier mit dem Titel `ImmoBoost-Demo <Anfang der Vorgangsnummer>` an und füllt die Felder. Qualität und Zustand setzt es von unten nach oben und nie auf die höchste Stufe. Es lädt die Fotos hoch, wartet, bis der Export frei ist, und speichert das PDF.
 5. Jeder Schritt schreibt einen Screenshot ins Protokoll unter `data/ph-protokolle/<Vorgang>/lauf-<Nr>/`, dazu die Datei `protokoll.json`. Fotografiert werden nur das Formular und das eigene Dossier.
@@ -191,12 +204,12 @@ Regeln und Prüfung der Nutzungsbedingungen in ADR 0002. Ablauf:
 
 ## 13. Tests und Definition of Done
 
-- **Unit:** Score und Gewichte, Reihenfolge der Hebel, Verwerfen unbelegter Aussagen, Annahmen-Markierung, Einwilligung und Widerruf, Zustandsübergänge.
+- **Unit:** Score und Gewichte, Reihenfolge der Hebel, Verwerfen unbelegter Aussagen, Annahmen-Markierung, Einwilligung und Widerruf, Zustandsübergänge, Preisempfehlung, Unterlagen-Checkliste, Vermarktungsplan, Angaben des Verkäufers.
 - **Integration:** jede Route gegen eine Datenbank im Arbeitsspeicher.
 - **E2E:** ein Playwright-Durchlauf der ganzen Treppe mit aufgezeichneten KI-Antworten und der nachgebauten PriceHubble-Seite.
 - **Echt:** ein PriceHubble-Lauf mit Protokoll, ein Durchlauf mit echter Claude-API mit gemessenen Kosten.
 
-**Fertig heißt:** AK1-AK21 im Demo-Durchlauf gezeigt · Tests grün · ein echter PriceHubble-Lauf mit Protokoll · README mit Start in einem Befehl · Drehbuch fürs Video · Pull Request offen, nicht gemergt.
+**Fertig heißt:** AK1-AK24 im Demo-Durchlauf gezeigt · Tests grün · ein echter PriceHubble-Lauf mit Protokoll · README mit Start in einem Befehl · Drehbuch fürs Video · Pull Request offen, nicht gemergt.
 
 ## 14. Phasen
 
@@ -210,6 +223,8 @@ Regeln und Prüfung der Nutzungsbedingungen in ADR 0002. Ablauf:
 | P5 | Demo-Durchlauf, Tests, README, Drehbuch | Do 10.12. | Abnahme |
 
 **Stand 03.12.2026:** P0 bis P4 sind gebaut. AK14 bis AK18 sind je durch Tests belegt, ein Durchlauf im Browser hat die Treppe bis zum freigegebenen Hausdossier und zum Makler-Dashboard gezeigt. Offen aus P1: der Lauf mit echtem API-Schlüssel und die Kostenmessung. Offen aus P3: ein echter PriceHubble-Lauf, der Anlegen und Export in einem Zug schafft, nur mit dem Konto-Inhaber. Der neue Look (Entwurf 03 „Warm und persönlich“) ist mit Version 0.5.0 gebaut, dazu der Versions-Vermerk im Seitenfuß mit der Seite `/version`. Offen für P5: Demo-Durchlauf, Drehbuch.
+
+**Stand 03.12.2026, Version 0.6.0:** Das Hausdossier ist zur Maklereinschätzung ausgebaut. AK22 bis AK24 sind je durch Tests belegt. Der Verkäufer trägt fehlende Pflichtangaben und die Straße selbst ein (AK13). Ein Durchlauf mit echtem Browser gegen die nachgebaute Seite führt von einer Anzeige ohne Baujahr, Flächen und Straße bis zum freigegebenen Hausdossier (Test). Ein Durchlauf im Browser mit der Beispiel-Anzeige hat das Dossier mit 12 Seiten gezeigt. Offen: der echte Durchlauf mit einer echten Anzeige, echtem KI-Schlüssel und echtem PriceHubble durch den Konto-Inhaber (`docs/echter-durchlauf.md`).
 
 ## 15. Was der Konto-Inhaber liefern muss
 
@@ -230,7 +245,7 @@ Regeln und Prüfung der Nutzungsbedingungen in ADR 0002. Ablauf:
 6. Aufbewahrung nach der Bestätigung: Wie lange bleiben Report, Adresse und Bilder gespeichert? Die Demo löscht nur Unbestätigtes.
 7. Titel-Länge bei Kleinanzeigen: Der Code prüft auf 65 Zeichen (unser Stand). Vor einem echten Betrieb am Portal nachmessen.
 8. Demo-Fotos: Seit Version 0.5.0 hat die Beispiel-Anzeige zwei erzeugte Beispielbilder (beide von außen, als Beispielbild gekennzeichnet), das Musterexposé Fotos von Pixabay (`docs/bildnachweise.md`). Offen: Sollen für das Video Innenräume dazukommen?
-9. Adresse beim Hausdossier: Heute ist die Straße freiwillig, ohne sie gilt eine Näherung als Annahme. Die Lage bestimmt den Wert am stärksten. Soll die Straße Pflicht werden?
+9. Adresse beim Hausdossier: Seit 0.6.0 ist die Straße Pflicht, wenn für die Postleitzahl keine Näherung hinterlegt ist (heute nur 99089). Mit Näherung bleibt sie freiwillig. Die Lage bestimmt den Wert am stärksten. Soll die Straße immer Pflicht werden?
 10. Qualität und Zustand: Heute steht alles auf Stufe 2 von 4 als Annahme. Soll der Prüfer die Stufen vor dem Lauf setzen, oder schätzt die KI sie aus den Fotos (dann mit Herkunft `foto`)?
 11. Weitergabe des PriceHubble-PDF: Das Hausdossier gibt den Export unverändert an den Verkäufer weiter. Der Export aus dem echten Dash trägt die Kontaktangaben des Konto-Inhabers. Ob der Vertrag des Kontos die Weitergabe und die gewerbliche Nutzung erlaubt, ist offen (ADR 0002). Vor dem ersten echten Dossier an einen Kunden klären.
 12. Kapitalbindung: Der Befund rechnet mit 4 % pro Jahr auf den Angebotspreis (`konfig/dossier.json`). Bitte vom Team bestätigen oder ändern.
@@ -238,3 +253,6 @@ Regeln und Prüfung der Nutzungsbedingungen in ADR 0002. Ablauf:
 14. Aufbewahrung der Leads: Wie lange bleibt ein Kontakt ohne Widerruf beim Makler sichtbar?
 15. Widerruf für Mails und Lead: Widerruft der Verkäufer nur die Mails, behält der Makler den Kontakt (zwei getrennte Einwilligungen). Soll der Widerruf für Mails den Kontakt beim Makler mit löschen?
 16. Konten: Makler und Prüfer entstehen heute nur über die `.env`. Für mehr als die zwei Demo-Konten braucht es eine Verwaltung (ADR 0007).
+17. Preisempfehlung: Der Verhandlungspuffer steht bei 5 % auf den erwarteten Verkaufspreis, gerundet wird auf volle 1.000 € (`konfig/dossier.json`). Bitte vom Team bestätigen oder ändern, am besten mit dem Makler im Team.
+18. Marktwert aus dem PriceHubble-PDF: Der Prüfer tippt drei Zahlen ab (ADR 0008). Ein Tippfehler fällt nur auf, wenn die Reihenfolge nicht stimmt oder der Wert weit vom Preis der Anzeige liegt (Warnung ab 50 % Abstand). Für einen echten Betrieb gehört ein zweites Augenpaar oder die PriceHubble-API dazu.
+19. Unterlagen-Checkliste und Vermarktungsplan arbeiten mit festen Wortlisten und Regeln. Sie erkennen nur, was die Anzeige wörtlich nennt. Die Listen (Unterlagen je Objektart, Motive, Zielgruppen-Regeln) bitte vom Makler im Team gegenlesen lassen.

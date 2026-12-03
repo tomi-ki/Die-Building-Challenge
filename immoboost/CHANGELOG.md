@@ -1,5 +1,20 @@
 # Changelog ImmoBoost
 
+## 0.6.0 - 2026-12-03 (Hausdossier als Maklereinschätzung, noch nicht veröffentlicht)
+
+- Das Hausdossier liest sich jetzt wie die Einschätzung, die sonst ein Makler macht. So heißt es auf dem Deckblatt, der Angebotsseite, der Startseite, im Musterexposé und in der Mail. Die Formulierung „ohne Makler“ kommt nirgends vor, ein Test prüft das.
+- Neuer Baustein **Preisempfehlung** (AK22): empfohlener Angebotspreis mit Spanne, Verhandlungsspielraum, erwarteter Abschluss und der Abstand des Preises aus der Anzeige in Prozent. Die Formel steht mit eingesetzten Zahlen im Dossier. Verhandlungspuffer (5 %) und Rundung (volle 1.000 €) stehen in `konfig/dossier.json`.
+- Die Grundlage der Preisempfehlung trägt der Prüfer ein: Marktwert, untere und obere Grenze aus dem PriceHubble-PDF. Pflicht vor der Freigabe, sobald ein echtes PriceHubble-PDF anhängt (Lauf gegen das echte Dash oder Hand-Upload). Geprüft wird: ganze Euro, untere Grenze ≤ Marktwert ≤ obere Grenze. Ab 50 % Abstand zum Preis der Anzeige warnt die Seite vor einem Tippfehler. Kommt ein neues PDF, verfallen die Werte.
+- Ohne echtes PDF (nachgebaute Seite, Demo) rechnet der Baustein aus dem Marktband je m² mal Wohnfläche und sagt das im Dossier. Fehlt die Grundlage, steht dort keine Zahl, sondern was fehlt.
+- Neuer Baustein **Unterlagen-Checkliste** (AK23): 8 Unterlagen beim Haus, 11 bei der Wohnung. Je Zeile ein Stand aus dem gespeicherten Anzeigentext: „in der Anzeige genannt“ mit wörtlichem Zitat (der Grundriss auch mit Bildnummer), „laut Anzeige noch nicht da“ mit Zitat oder „nicht genannt“. „Vorhanden“ behauptet die Liste nie.
+- Neuer Baustein **Vermarktungsplan** (AK24): Zielgruppe mit Beleg je Grund, Foto-Liste aus der Bildbewertung des Checks, Ablauf einer Besichtigung, Zeitplan für vier Wochen aus den Lücken dieser Anzeige. Nach festen Regeln, ohne KI-Aufruf (ADR 0008). Das Hausdossier kostet weiter 0 $ an KI.
+- Fehlt in der Anzeige eine Pflichtangabe (Baujahr, Wohnfläche, Grundstücksfläche, Objektart, Postleitzahl und Ort), fragt die Angebotsseite den Verkäufer danach. Seine Angaben werden geprüft, tragen die Herkunft „Verkäufer“ und stehen im Dossier unter „Ihre Angaben beim Kauf“. Vorher übernahm in diesen Fällen sofort ein Mensch.
+- Die Straße mit Hausnummer ist Pflicht, wenn für die Postleitzahl keine Näherung hinterlegt ist (hinterlegt ist nur 99089). Ohne Adresse gibt es keinen Kauf, geraten wird keine. Die Preisempfehlung rechnet mit der Wohnfläche des Verkäufers, wenn die Anzeige keine nennt.
+- Neue Anleitung `docs/echter-durchlauf.md`: Schritt für Schritt von einer fremden echten Anzeige bis zum Hausdossier mit echtem PriceHubble, mit den Zeichen für einen gescheiterten Schritt und dem Ausweg Hand-Upload.
+- Neuer Schalter `IMMOBOOST_KI=attrappe`: erzwingt die festen Demo-Antworten auch dann, wenn ein KI-Schlüssel in der `.env` steht. Dann geht kein KI-Aufruf raus, und die Beispiel-Anzeige zeigt immer dieselben Werte. Ohne Schalter gilt wie bisher: echte KI, sobald ein Schlüssel da ist. Ein unbekannter Wert bricht den Start ab. Die Startmeldung sagt, ob echte KI läuft.
+- Datenbank: Migration 6 ergänzt in `dossier` die Spalten für Marktwert, Grenzen, Prüfer und Zeitpunkt. Alte Dossiers bleiben ohne Marktwert.
+- 288 Tests, davon 15 mit echtem Browser. Neu: ein Durchlauf mit echtem Browser gegen die nachgebaute Seite für eine Anzeige ohne Baujahr, Flächen und Straße, vom Nachtrag des Verkäufers bis zum freigegebenen Hausdossier.
+
 ## 0.5.0 - 2026-12-03 (neuer Look, noch nicht veröffentlicht)
 
 - Die ganze Treppe trägt den Look „Warm und persönlich“ (Entwurf 03 der Homepage-Entwürfe): Creme, Terrakotta, Salbei, Schriften Fraunces, Nunito Sans und Caveat. Verhalten, Routen und Regeln sind unverändert.

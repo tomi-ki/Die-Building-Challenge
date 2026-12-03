@@ -80,11 +80,36 @@ export interface PhFeld {
   grund: string;
 }
 
+/** Pflichtangaben, die fehlen können. "ort" steht für Postleitzahl und Ort, "strasse" für Straße mit Hausnummer ohne hinterlegte Näherung. */
+export type PflichtKey = "ort" | "strasse" | "typ" | "baujahr" | "wohnflaeche_m2" | "grundstueck_m2";
+
 export interface DossierEingabe {
   felder: PhFeld[];
   /** Was einen automatischen Lauf verhindert. Dann übernimmt ein Mensch. */
   hindernisse: string[];
+  /** Dieselben Lücken als Schlüssel, damit die Angebotsseite gezielt nachfragen kann. Fehlt bei Dossiers vor 0.6.0. */
+  fehlt?: PflichtKey[];
 }
+
+/**
+ * Was der Verkäufer beim Kauf selbst einträgt, weil es in der Anzeige fehlt (AK13). Schon geprüft
+ * (leseNachtrag). Gilt nur dort, wo die Anzeige nichts nennt: Sie wird nie überschrieben.
+ */
+export interface Nachtrag {
+  /** Straße und Hausnummer. Leer = keine Angabe. */
+  strasse: string;
+  typ: PhTyp | null;
+  baujahr: number | null;
+  wohnflaeche_m2: number | null;
+  grundstueck_m2: number | null;
+  plz: string | null;
+  ort: string | null;
+}
+
+export const LEERER_NACHTRAG: Nachtrag = { strasse: "", typ: null, baujahr: null, wohnflaeche_m2: null, grundstueck_m2: null, plz: null, ort: null };
+
+/** Grenzen für Pflichtangaben. Sie gelten für die Anzeige und für die Angaben des Verkäufers gleich. */
+export const GRENZEN = { baujahrAb: 1700, wohnflaeche: [10, 2000], grundstueck: [20, 1_000_000] } as const;
 
 export interface Naeherung {
   adresse: string;
@@ -96,6 +121,8 @@ export interface FeldQuelle {
   text: string;
   /** Straße und Hausnummer, die der Verkäufer beim Kauf angegeben hat. Leer = keine Angabe. */
   strasse: string;
+  /** Weitere Angaben des Verkäufers zu dem, was in der Anzeige fehlt. */
+  nachtrag?: Partial<Omit<Nachtrag, "strasse">>;
   /** Näherungsadresse je Postleitzahl, von Hand gepflegt. */
   naeherung: Record<string, Naeherung>;
   jahr?: number;
@@ -177,24 +204,96 @@ function sauber(s: string | null, max: number): string | null {
   return t || null;
 }
 
+export type NachtragFeld = "strasse" | "objektart" | "baujahr" | "wohnflaeche" | "grundstueck" | "plz" | "ort";
+
+const text1 = (roh: unknown, max: number): string => (typeof roh === "string" ? roh.replace(/\s+/g, " ").trim().slice(0, max) : "");
+
+/** "120", "120,5" oder "120 m²". Alles andere ist keine Fläche. */
+function liesFlaeche(s: string): number | null {
+  const t = s.replace(/\s*(?:m²|m2|qm)$/i, "").trim();
+  if (!/^\d{1,7}(?:[.,]\d{1,2})?$/.test(t)) return null;
+  return Number(t.replace(",", "."));
+}
+
+/**
+ * Liest und prüft die Angaben des Verkäufers aus dem Formular der Angebotsseite. Leere Felder sind
+ * erlaubt (keine Angabe). Was nicht stimmt, steht je Feld in "fehler" und landet nicht im Nachtrag.
+ */
+export function leseNachtrag(roh: Record<string, unknown>, jahr = new Date().getFullYear()): { nachtrag: Nachtrag; fehler: Partial<Record<NachtragFeld, string>> } {
+  const n: Nachtrag = { ...LEERER_NACHTRAG };
+  const fehler: Partial<Record<NachtragFeld, string>> = {};
+
+  const strasse = text1(roh.strasse, 80);
+  if (strasse && !istStrasseMitNummer(strasse)) fehler.strasse = "Bitte Straße und Hausnummer angeben, zum Beispiel „Am Hang 12“.";
+  else n.strasse = strasse;
+
+  const art = text1(roh.objektart, 20);
+  if (art === "Haus" || art === "Wohnung") n.typ = art;
+  else if (art) fehler.objektart = "Bitte Haus oder Wohnung wählen.";
+
+  const baujahr = text1(roh.baujahr, 10);
+  if (baujahr) {
+    const j = /^\d{4}$/.test(baujahr) ? Number(baujahr) : NaN;
+    if (j >= GRENZEN.baujahrAb && j <= jahr) n.baujahr = j;
+    else fehler.baujahr = `Bitte das Baujahr als Jahreszahl angeben, zwischen ${GRENZEN.baujahrAb} und ${jahr}.`;
+  }
+
+  const flaeche = (feld: "wohnflaeche" | "grundstueck", name: string, [ab, bis]: readonly [number, number]): number | null => {
+    const s = text1(roh[feld], 20);
+    if (!s) return null;
+    const m = liesFlaeche(s);
+    if (m !== null && m >= ab && m <= bis) return m;
+    fehler[feld] = `Bitte die ${name} in m² als Zahl angeben, zwischen ${zahlForm.format(ab)} und ${zahlForm.format(bis)}.`;
+    return null;
+  };
+  n.wohnflaeche_m2 = flaeche("wohnflaeche", "Wohnfläche", GRENZEN.wohnflaeche);
+  n.grundstueck_m2 = flaeche("grundstueck", "Grundstücksfläche", GRENZEN.grundstueck);
+
+  const plz = text1(roh.plz, 10);
+  if (/^\d{5}$/.test(plz)) n.plz = plz;
+  else if (plz) fehler.plz = "Bitte die Postleitzahl mit fünf Ziffern angeben.";
+
+  const ort = text1(roh.ort, 60);
+  if (/^\p{L}[\p{L} .'\-()/]{1,59}$/u.test(ort)) n.ort = ort;
+  else if (ort) fehler.ort = "Bitte den Ort angeben, zum Beispiel „Erfurt“.";
+
+  return { nachtrag: n, fehler };
+}
+
+const VOM_VERKAEUFER = "Vom Verkäufer beim Kauf angegeben. In der Anzeige fehlt die Angabe.";
+
 /**
  * Baut die Eingabe für das PriceHubble-Formular. Reine Funktion ohne Seiteneffekte.
- * Pflichtangaben (Objektart, Baujahr, Wohnfläche, Adresse) werden nie geraten:
- * Fehlen sie, steht das unter "hindernisse" und ein Mensch übernimmt.
+ * Pflichtangaben (Objektart, Baujahr, Wohnfläche, Adresse, beim Haus das Grundstück) werden nie
+ * geraten: Nennt sie weder die Anzeige noch der Verkäufer, steht das unter "hindernisse" und
+ * "fehlt", und ein Mensch übernimmt.
  */
 export function baueDossierEingabe(q: FeldQuelle): DossierEingabe {
   const { eckdaten: e, text } = q;
   const jahr = q.jahr ?? new Date().getFullYear();
   const felder: PhFeld[] = [];
   const hindernisse: string[] = [];
+  const fehlt: PflichtKey[] = [];
+  const hindert = (key: PflichtKey | null, text: string): void => {
+    hindernisse.push(text);
+    if (key && !fehlt.includes(key)) fehlt.push(key);
+  };
+  const nt = q.nachtrag ?? {};
   const setze = (f: PhFeld): void => void felder.push(f);
   const leer = (feld: PhFeldKey, name: string, grund: string): void =>
     setze({ feld, name, wert: null, anzeige: "leer", herkunft: "leer", grund });
 
   // ---- Adresse ----
-  const plz = e.plz && /^\d{5}$/.test(e.plz.trim()) ? e.plz.trim() : null;
-  const ort = sauber(e.ort, 60);
+  const plzAnzeige = e.plz && /^\d{5}$/.test(e.plz.trim()) ? e.plz.trim() : null;
+  const ortAnzeige = sauber(e.ort, 60);
+  // Postleitzahl und Ort vom Verkäufer gelten nur, wo die Anzeige sie nicht nennt.
+  const plz = plzAnzeige ?? (nt.plz && /^\d{5}$/.test(nt.plz) ? nt.plz : null);
+  const ort = ortAnzeige ?? sauber(nt.ort ?? null, 60);
+  const ortVomVerkaeufer = (!plzAnzeige && plz !== null) || (!ortAnzeige && ort !== null);
   const ortszeile = [plz, ort].filter(Boolean).join(" ");
+  if (!plz || !ort) {
+    hindert("ort", ortszeile ? `Adresse unvollständig: Bekannt ist nur ${ortszeile}. Es fehlen Postleitzahl oder Ort.` : "Adresse fehlt: Die Anzeige nennt weder Postleitzahl noch Ort.");
+  }
   const strasse = q.strasse.trim();
   const naeherung = plz ? q.naeherung[plz] : undefined;
   if (strasse && istStrasseMitNummer(strasse) && plz && ort) {
@@ -214,20 +313,25 @@ export function baueDossierEingabe(q: FeldQuelle): DossierEingabe {
       wert: naeherung.adresse,
       anzeige: naeherung.adresse,
       herkunft: "annahme",
-      grund: `Die Anzeige nennt nur ${ortszeile}, keine Straße mit Hausnummer. Angesetzt ist eine Näherung im selben Postleitzahlgebiet (${naeherung.hinweis}). Die Lage bestimmt den Wert stark: Die Schätzung gilt deshalb nur grob.`,
+      grund: `${ortVomVerkaeufer ? "Bekannt ist" : "Die Anzeige nennt"} nur ${ortszeile}, keine Straße mit Hausnummer. Angesetzt ist eine Näherung im selben Postleitzahlgebiet (${naeherung.hinweis}). Die Lage bestimmt den Wert stark: Die Schätzung gilt deshalb nur grob.`,
     });
-  } else {
-    hindernisse.push(
+  } else if (!(strasse && istStrasseMitNummer(strasse))) {
+    // Ohne hinterlegte Näherung wird nichts geraten: Dann braucht es die Straße mit Hausnummer.
+    hindert(
+      "strasse",
       ortszeile
-        ? `Adresse fehlt: Die Anzeige nennt nur ${ortszeile}. Für dieses Postleitzahlgebiet ist keine Näherung hinterlegt.`
-        : "Adresse fehlt: Die Anzeige nennt weder Postleitzahl noch Ort.",
+        ? `Straße fehlt: Bekannt ist nur ${ortszeile}. Für dieses Postleitzahlgebiet ist keine Näherung hinterlegt.`
+        : "Straße fehlt: Ohne Postleitzahl gibt es auch keine Näherung.",
     );
   }
 
   // ---- Objektart ----
-  const typ = typAus(e, text);
+  const typAnzeige = typAus(e, text);
+  const typ: PhTyp | "mehrfamilienhaus" | null = typAnzeige ?? nt.typ ?? null;
   if (typ === "mehrfamilienhaus") {
-    hindernisse.push("Mehrfamilienhäuser legt ein Mensch von Hand an.");
+    hindert(null, "Mehrfamilienhäuser legt ein Mensch von Hand an.");
+  } else if (typ && !typAnzeige) {
+    setze({ feld: "typ", name: "Objektart", wert: typ, anzeige: typ, herkunft: "verkaeufer", grund: VOM_VERKAEUFER });
   } else if (typ) {
     setze({
       feld: "typ",
@@ -238,7 +342,7 @@ export function baueDossierEingabe(q: FeldQuelle): DossierEingabe {
       grund: zitat(typQuelle(e, text).slice(0, 80)),
     });
   } else {
-    hindernisse.push("Objektart unklar: Die Anzeige sagt nicht, ob es ein Haus oder eine Wohnung ist.");
+    hindert("typ", "Objektart unklar: Die Anzeige sagt nicht, ob es ein Haus oder eine Wohnung ist.");
   }
   const subtyp = typ === "Haus" ? subtypAus(`${e.objektart ?? ""}\n${e.titel ?? ""}\n${text}`) : null;
   if (subtyp) {
@@ -253,7 +357,9 @@ export function baueDossierEingabe(q: FeldQuelle): DossierEingabe {
   }
 
   // ---- Pflichtangaben: nie geraten ----
-  if (e.baujahr !== null && Number.isInteger(e.baujahr) && e.baujahr >= 1700 && e.baujahr <= jahr) {
+  const baujahrGilt = (j: number | null | undefined): j is number => j != null && Number.isInteger(j) && j >= GRENZEN.baujahrAb && j <= jahr;
+  const flaecheGilt = (m: number | null | undefined, [ab, bis]: readonly [number, number]): m is number => m != null && m >= ab && m <= bis;
+  if (baujahrGilt(e.baujahr)) {
     setze({
       feld: "baujahr",
       name: "Baujahr",
@@ -262,10 +368,12 @@ export function baueDossierEingabe(q: FeldQuelle): DossierEingabe {
       herkunft: "anzeige",
       grund: "Aus den Eckdaten der Anzeige.",
     });
+  } else if (baujahrGilt(nt.baujahr)) {
+    setze({ feld: "baujahr", name: "Baujahr", wert: nt.baujahr, anzeige: String(nt.baujahr), herkunft: "verkaeufer", grund: VOM_VERKAEUFER });
   } else {
-    hindernisse.push("Baujahr fehlt in der Anzeige. Ohne Baujahr rechnet PriceHubble nicht, und wir raten es nicht.");
+    hindert("baujahr", "Baujahr fehlt in der Anzeige. Ohne Baujahr rechnet PriceHubble nicht, und wir raten es nicht.");
   }
-  if (e.wohnflaeche_m2 !== null && e.wohnflaeche_m2 >= 10 && e.wohnflaeche_m2 <= 2000) {
+  if (flaecheGilt(e.wohnflaeche_m2, GRENZEN.wohnflaeche)) {
     setze({
       feld: "wohnflaeche_m2",
       name: "Wohnfläche",
@@ -274,8 +382,10 @@ export function baueDossierEingabe(q: FeldQuelle): DossierEingabe {
       herkunft: "anzeige",
       grund: "Aus den Eckdaten der Anzeige.",
     });
+  } else if (flaecheGilt(nt.wohnflaeche_m2, GRENZEN.wohnflaeche)) {
+    setze({ feld: "wohnflaeche_m2", name: "Wohnfläche", wert: nt.wohnflaeche_m2, anzeige: m2(nt.wohnflaeche_m2), herkunft: "verkaeufer", grund: VOM_VERKAEUFER });
   } else {
-    hindernisse.push("Wohnfläche fehlt in der Anzeige. Ohne Wohnfläche rechnet PriceHubble nicht, und wir raten sie nicht.");
+    hindert("wohnflaeche_m2", "Wohnfläche fehlt in der Anzeige. Ohne Wohnfläche rechnet PriceHubble nicht, und wir raten sie nicht.");
   }
 
   // ---- Angaben aus dem Text ----
@@ -342,7 +452,7 @@ export function baueDossierEingabe(q: FeldQuelle): DossierEingabe {
 
   // ---- Grundstück (nur Haus, dort Pflicht) und Garten (nur Wohnung, das Formular kennt ihn beim Haus nicht) ----
   if (typ === "Haus") {
-    if (e.grundstueck_m2 !== null && e.grundstueck_m2 >= 20 && e.grundstueck_m2 <= 1_000_000) {
+    if (flaecheGilt(e.grundstueck_m2, GRENZEN.grundstueck)) {
       setze({
         feld: "grundstueck_m2",
         name: "Grundstücksfläche",
@@ -351,8 +461,10 @@ export function baueDossierEingabe(q: FeldQuelle): DossierEingabe {
         herkunft: "anzeige",
         grund: "Aus den Eckdaten der Anzeige.",
       });
+    } else if (flaecheGilt(nt.grundstueck_m2, GRENZEN.grundstueck)) {
+      setze({ feld: "grundstueck_m2", name: "Grundstücksfläche", wert: nt.grundstueck_m2, anzeige: m2(nt.grundstueck_m2), herkunft: "verkaeufer", grund: VOM_VERKAEUFER });
     } else {
-      hindernisse.push("Grundstücksfläche fehlt in der Anzeige. Bei einem Haus rechnet PriceHubble nicht ohne sie, und wir raten sie nicht.");
+      hindert("grundstueck_m2", "Grundstücksfläche fehlt in der Anzeige. Bei einem Haus rechnet PriceHubble nicht ohne sie, und wir raten sie nicht.");
     }
   }
   if (typ === "Wohnung" && !KEIN_GARTEN.test(text)) {
@@ -487,7 +599,7 @@ export function baueDossierEingabe(q: FeldQuelle): DossierEingabe {
     });
   }
 
-  return { felder, hindernisse };
+  return { felder, hindernisse, fehlt };
 }
 
 export function feldWert(e: DossierEingabe, feld: PhFeldKey): string | number | null {

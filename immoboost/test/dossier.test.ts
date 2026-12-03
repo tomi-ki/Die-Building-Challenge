@@ -254,8 +254,10 @@ describe("Ausweg: Mensch übernimmt", () => {
     const ohneBaujahr = { ...demoAntwort, eckdaten: { ...demoAntwort.eckdaten, baujahr: null } };
     const { a, id, cookies, treiber } = await start({ pruefer: festerPruefer(ohneBaujahr) });
     const angebot = await (await a.app.request(`/v/${id}/dossier-angebot`)).text();
-    expect(angebot).toContain("Dieses Dossier legt ein Mensch von Hand an.");
-    expect(angebot).toContain("Baujahr fehlt");
+    // Seit 0.6.0 fragt die Angebotsseite den Verkäufer nach dem, was fehlt. Hier lässt er das Feld leer.
+    expect(angebot).toContain("Das fehlt in Ihrer Anzeige");
+    expect(angebot).toMatch(/<input[^>]*name="baujahr"/);
+    expect(angebot).not.toContain("Dieses Dossier legt ein Mensch von Hand an.");
 
     await kaufe(a, id, cookies);
     await lauffertig(a);

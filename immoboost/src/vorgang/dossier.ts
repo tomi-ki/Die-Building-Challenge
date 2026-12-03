@@ -5,12 +5,15 @@ import { jetzt } from "../db.js";
 import type { Zustand } from "../domain/zustand.js";
 import type { Eckdaten } from "../ki/schema.js";
 import { PdfUnlesbar, zaehleSeiten } from "../pdf/zusammen.js";
+import { pruefeMarktwert, type Marktwert } from "../domain/preisempfehlung.js";
 import {
   baueDossierEingabe,
   dossierTitel,
   istStrasseMitNummer,
   ladeNaeherungen,
+  LEERER_NACHTRAG,
   type DossierEingabe,
+  type Nachtrag,
 } from "../ph/felder.js";
 import type { PhErgebnis, PhGrund, PhSchritt, PhTreiber } from "../ph/treiber.js";
 import { echteZugriffe24h, merkeEchtenZugriff } from "../ph/zaehler.js";
@@ -39,6 +42,8 @@ export interface DossierAnsicht {
   phPdf: string | null;
   phPdfQuelle: "skript" | "hand" | null;
   phUrl: string | null;
+  /** Marktwert mit Grenzen aus dem PriceHubble-PDF, vom Prüfer eingetragen. null = noch nicht oder nicht nötig. */
+  marktwert: MarktwertAnsicht | null;
   /** Dateiname des freigegebenen Hausdossiers. null vor der Freigabe. */
   hausdossierPdf: string | null;
   freigabeDurch: string | null;
@@ -47,6 +52,14 @@ export interface DossierAnsicht {
   erstelltAm: string;
   geaendertAm: string;
 }
+
+export interface MarktwertAnsicht extends Marktwert {
+  durch: string;
+  am: string;
+}
+
+/** Woher Teil 2 des Hausdossiers stammt: echtes Dash, nachgebaute Seite oder von Hand hochgeladen. */
+export type AnhangHerkunft = "echt" | "nachbau" | "hand";
 
 export interface LaufAnsicht {
   id: number;
@@ -66,31 +79,40 @@ const webLink = (url: string | null): string | null => (url && (url.startsWith("
 const protokollOrdner = (datenOrdner: string, id: string, lauf: number): string =>
   path.join(datenOrdner, "ph-protokolle", id, `lauf-${lauf}`);
 
-/** Die Eingabe für PriceHubble, wie sie aus der Anzeige und der Angabe des Verkäufers entsteht. */
-export function baueEingabe(d: Pick<Abhaengigkeiten, "db" | "konfig">, id: string, strasse: string): DossierEingabe | null {
+/** Nur die Straße (oder nichts) als Angabe des Verkäufers. */
+const alsNachtrag = (angabe: string | Nachtrag): Nachtrag => (typeof angabe === "string" ? { ...LEERER_NACHTRAG, strasse: angabe.trim() } : angabe);
+
+/** Die Eingabe für PriceHubble, wie sie aus der Anzeige und den Angaben des Verkäufers entsteht. */
+export function baueEingabe(d: Pick<Abhaengigkeiten, "db" | "konfig">, id: string, angabe: string | Nachtrag): DossierEingabe | null {
   const v = ladeVorgang(d.db, id);
   const text = ladeAnzeigentext(d.db, id);
   if (!v?.eckdaten || text === null) return null;
+  const { strasse, ...nachtrag } = alsNachtrag(angabe);
   return baueDossierEingabe({
     eckdaten: v.eckdaten,
     text,
     strasse,
+    nachtrag,
     naeherung: ladeNaeherungen(path.join(d.konfig.demoOrdner, "naeherung-adressen.json")),
   });
 }
 
-export type DossierKauf = { ok: true } | { ok: false; grund: "zustand" | "strasse" };
+export type DossierKauf = { ok: true } | { ok: false; grund: "zustand" | "strasse" | "adresse" };
 
 /**
  * Simulierter Kauf des Hausdossiers. Legt die Eingabe für PriceHubble mit der Herkunft jedes
- * Feldes fest. Die Straße ist freiwillig: Ohne sie gilt eine Näherung, die als Annahme im Dossier steht.
+ * Feldes fest. Der Verkäufer trägt nach, was in der Anzeige fehlt. Die Adresse ist Pflicht: Ohne
+ * Straße gilt nur eine hinterlegte Näherung (als Annahme im Dossier), sonst gibt es keinen Kauf.
+ * Fehlt danach eine andere Pflichtangabe, übernimmt nach dem Kauf ein Mensch.
  */
-export function kaufeDossier(d: Abhaengigkeiten, id: string, strasse: string): DossierKauf {
+export function kaufeDossier(d: Abhaengigkeiten, id: string, angabe: string | Nachtrag): DossierKauf {
   if (leseZustand(d.db, id) !== "anzeige_fertig") return { ok: false, grund: "zustand" };
-  const s = strasse.trim();
-  if (s && !istStrasseMitNummer(s)) return { ok: false, grund: "strasse" };
-  const eingabe = baueEingabe(d, id, s);
+  const n = alsNachtrag(angabe);
+  if (n.strasse && !istStrasseMitNummer(n.strasse)) return { ok: false, grund: "strasse" };
+  const eingabe = baueEingabe(d, id, n);
   if (!eingabe) return { ok: false, grund: "zustand" };
+  // Ohne Adresse kann weder das Skript noch ein Mensch schätzen lassen. Geraten wird sie nie.
+  if (eingabe.fehlt?.some((k) => k === "strasse" || k === "ort")) return { ok: false, grund: "adresse" };
   const zeit = jetzt();
   d.db.exec("BEGIN");
   try {
@@ -107,6 +129,7 @@ export function kaufeDossier(d: Abhaengigkeiten, id: string, strasse: string): D
   d.log("dossier_bezahlt", {
     vorgang: id,
     annahmen: eingabe.felder.filter((f) => f.herkunft === "annahme").length,
+    vom_verkaeufer: eingabe.felder.filter((f) => f.herkunft === "verkaeufer").length,
     hindernisse: eingabe.hindernisse.length,
   });
   return { ok: true };
@@ -121,6 +144,11 @@ export function ladeDossier(d: Pick<Abhaengigkeiten, "db">, id: string): Dossier
         ph_pdf: string | null;
         ph_pdf_quelle: "skript" | "hand" | null;
         ph_url: string | null;
+        marktwert_eur: number | null;
+        marktwert_unten_eur: number | null;
+        marktwert_oben_eur: number | null;
+        marktwert_durch: string | null;
+        marktwert_am: string | null;
         hausdossier_pdf: string | null;
         freigabe_durch: string | null;
         freigabe_am: string | null;
@@ -136,6 +164,10 @@ export function ladeDossier(d: Pick<Abhaengigkeiten, "db">, id: string): Dossier
     phPdf: z.ph_pdf,
     phPdfQuelle: z.ph_pdf_quelle,
     phUrl: z.ph_url,
+    marktwert:
+      z.marktwert_eur !== null && z.marktwert_unten_eur !== null && z.marktwert_oben_eur !== null
+        ? { wertEur: z.marktwert_eur, untenEur: z.marktwert_unten_eur, obenEur: z.marktwert_oben_eur, durch: z.marktwert_durch ?? "", am: z.marktwert_am ?? "" }
+        : null,
     hausdossierPdf: z.hausdossier_pdf,
     freigabeDurch: z.freigabe_durch,
     freigabeAm: z.freigabe_am,
@@ -357,7 +389,7 @@ async function fuehreAus(d: DossierTeile, id: string, lauf: number, dossier: Dos
         zeit,
         lauf,
       );
-      db.prepare("UPDATE dossier SET ph_pdf = ?, ph_pdf_quelle = 'skript', ph_url = ?, geaendert_am = ? WHERE vorgang_id = ?").run(
+      db.prepare(`UPDATE dossier SET ph_pdf = ?, ph_pdf_quelle = 'skript', ph_url = ?, ${OHNE_MARKTWERT}, geaendert_am = ? WHERE vorgang_id = ?`).run(
         pdfName,
         dashUrl,
         zeit,
@@ -393,6 +425,46 @@ async function fuehreAus(d: DossierTeile, id: string, lauf: number, dossier: Dos
     grund: ergebnis.ok ? null : ergebnis.grund,
     schritte: schritte.length,
   });
+}
+
+// Der Marktwert gehört zu genau einem PriceHubble-PDF. Kommt ein neues, muss der Prüfer neu ablesen.
+const OHNE_MARKTWERT =
+  "marktwert_eur = NULL, marktwert_unten_eur = NULL, marktwert_oben_eur = NULL, marktwert_durch = NULL, marktwert_am = NULL";
+
+/** Woher das PriceHubble-PDF stammt. Das Dossier sagt es auf dem Deckblatt und vor Teil 2. */
+export function anhangHerkunft(d: Pick<Abhaengigkeiten, "db">, id: string, quelle: "skript" | "hand" | null): AnhangHerkunft {
+  if (quelle === "hand") return "hand";
+  const fertig = ladeLaeufe(d, id).find((l) => l.status === "fertig");
+  return fertig?.ziel === "echt" ? "echt" : "nachbau";
+}
+
+/** true = Teil 2 ist ein echtes PriceHubble-PDF. Dann braucht die Preisempfehlung den Marktwert des Prüfers (AK22). */
+export function brauchtMarktwert(d: Pick<Abhaengigkeiten, "db">, id: string, dossier: Pick<DossierAnsicht, "phPdf" | "phPdfQuelle">): boolean {
+  return dossier.phPdf !== null && anhangHerkunft(d, id, dossier.phPdfQuelle) !== "nachbau";
+}
+
+export type MarktwertErgebnis = { ok: true } | { ok: false; grund: "zustand" | "nachbau" | "zahl" | "bereich" | "reihenfolge" };
+
+/**
+ * Der Prüfer trägt Marktwert, untere und obere Grenze aus dem PriceHubble-PDF ein (AK22). Nur beim
+ * Entwurf und nur zu einem echten PDF. Der Stand des Dossiers ändert sich: Wer die Seite vorher
+ * offen hatte, gibt nicht ungesehen frei.
+ */
+export function setzeMarktwert(d: Pick<Abhaengigkeiten, "db" | "log">, id: string, durch: string, roh: { wert: string; unten: string; oben: string }): MarktwertErgebnis {
+  if (leseZustand(d.db, id) !== "dossier_entwurf") return { ok: false, grund: "zustand" };
+  const dossier = ladeDossier(d, id);
+  if (!dossier) return { ok: false, grund: "zustand" };
+  if (!brauchtMarktwert(d, id, dossier)) return { ok: false, grund: "nachbau" };
+  const r = pruefeMarktwert(roh);
+  if (!r.ok) return r;
+  const zeit = jetzt();
+  d.db
+    .prepare(
+      "UPDATE dossier SET marktwert_eur = ?, marktwert_unten_eur = ?, marktwert_oben_eur = ?, marktwert_durch = ?, marktwert_am = ?, geaendert_am = ? WHERE vorgang_id = ?",
+    )
+    .run(r.marktwert.wertEur, r.marktwert.untenEur, r.marktwert.obenEur, durch, zeit, zeit, id);
+  d.log("marktwert_eingetragen", { vorgang: id });
+  return { ok: true };
 }
 
 /** Der Pfad des PriceHubble-PDF zum Vorgang oder null, wenn es keines gibt. */
@@ -440,7 +512,7 @@ export async function nimmHandPdf(d: Abhaengigkeiten, id: string, daten: Buffer)
   d.db.exec("BEGIN");
   try {
     d.db
-      .prepare("UPDATE dossier SET ph_pdf = 'pricehubble-hand.pdf', ph_pdf_quelle = 'hand', geaendert_am = ? WHERE vorgang_id = ?")
+      .prepare(`UPDATE dossier SET ph_pdf = 'pricehubble-hand.pdf', ph_pdf_quelle = 'hand', ${OHNE_MARKTWERT}, geaendert_am = ? WHERE vorgang_id = ?`)
       .run(jetzt(), id);
     if (zustand === "mensch_uebernimmt") setzeZustand(d.db, id, "dossier_entwurf");
     d.db.exec("COMMIT");

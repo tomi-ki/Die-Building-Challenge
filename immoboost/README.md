@@ -2,7 +2,7 @@
 
 ImmoBoost prüft die Kleinanzeige eines privaten Immobilien-Verkäufers. Der Check ist kostenlos und zeigt einen Score von 0 bis 100 und die zwei bis drei wichtigsten Hebel. Danach folgen der Report gegen bestätigte E-Mail, die neu geschriebene Anzeige für 15 €, ein Musterexposé und das Hausdossier für 300 €. Projekt von Gruppe 3 der Building Challenge #5.
 
-**Stand 03.12.2026 (Version 0.5.0, Phase 4 mit neuem Look):** Die ganze Treppe läuft im Look „Warm und persönlich“: Gratis-Check, Report als Seite und PDF, Bestätigung per Mail, Demo-Postfach, neue Anzeige mit Vorher/Nachher, Musterexposé, Kauf des Hausdossiers mit Browser-Lauf, das zusammengeführte Hausdossier, die Freigabe durch einen Prüfer und das Makler-Dashboard mit Anmeldung. Ohne weitere Einstellung geht der Lauf an eine nachgebaute Formularseite, nicht an PriceHubble. Was genau gebaut wird, steht in [docs/spec.md](docs/spec.md).
+**Stand 03.12.2026 (Version 0.6.0, Hausdossier als Maklereinschätzung):** Das Hausdossier ist die Einschätzung, die sonst ein Makler macht: mit Preisempfehlung, Unterlagen-Checkliste und Vermarktungsplan. Fehlen in der Anzeige Baujahr, Flächen oder Straße, trägt der Verkäufer sie auf der Angebotsseite selbst ein. Die ganze Treppe läuft im Look „Warm und persönlich“: Gratis-Check, Report als Seite und PDF, Bestätigung per Mail, Demo-Postfach, neue Anzeige mit Vorher/Nachher, Musterexposé, Kauf des Hausdossiers mit Browser-Lauf, das zusammengeführte Hausdossier, die Freigabe durch einen Prüfer und das Makler-Dashboard mit Anmeldung. Ohne weitere Einstellung geht der Lauf an eine nachgebaute Formularseite, nicht an PriceHubble. Was genau gebaut wird, steht in [docs/spec.md](docs/spec.md).
 
 ## Starten
 
@@ -34,10 +34,10 @@ Was in der `.env` steht, gilt: Ein neues Passwort ersetzt das alte, eine leere Z
 7. Unten „Angebot ansehen“, dann „Für 15 € kaufen“. Die Zahlung ist simuliert.
 8. Die Seite „Ihre neue Anzeige“ zeigt Vorher 48 und Nachher 63, den neuen Titel, die neue Beschreibung mit markierten Lücken, die Bildreihenfolge und die Pflichtangaben aus dem Energieausweis.
 9. Unten „Musterexposé ansehen“.
-10. Unten „Hausdossier für 300 € ansehen“. Die Seite zeigt, was aus der Anzeige stammt, was angenommen wird und was leer bleibt.
+10. Unten „Hausdossier für 300 € ansehen“. Die Seite zeigt, was im Dossier steht (Preisempfehlung, Unterlagen-Checkliste, Vermarktungsplan), was aus der Anzeige stammt, was angenommen wird und was leer bleibt. Bei der Beispiel-Anzeige fehlt nichts, die Straße ist freiwillig. Bei einer Anzeige ohne Baujahr, Flächen oder Straße erscheinen dort Felder zum Nachtragen.
 11. „Für 300 € kaufen“ (simuliert). Die nächste Seite zeigt den Stand des Laufs und lädt sich selbst neu. Nach rund 10 Sekunden steht dort „liegt zur Prüfung bei uns“.
 12. Unten „Ansicht des Prüfers (Demo)“. Die Seite verlangt die Anmeldung als Prüfer (Zugang aus der `.env`).
-13. Die Seite des Prüfers zeigt oben die Karte „Freigabe“: „Vorschau des Hausdossiers öffnen“ zeigt das ganze PDF als Entwurf, darunter stehen die Annahmen. Weiter unten: Eingabe mit Herkunft je Feld, Protokoll des Laufs mit Screenshots.
+13. Die Seite des Prüfers zeigt oben die Karte „Freigabe“: „Vorschau des Hausdossiers öffnen“ zeigt das ganze PDF als Entwurf (12 Seiten bei der Beispiel-Anzeige), darunter stehen die Annahmen. In der Demo ist Teil 2 ein Platzhalter, die Preisempfehlung rechnet deshalb aus dem Marktband. Nach einem Hand-Upload oder einem echten Lauf verlangt die Karte zuerst Marktwert, untere und obere Grenze aus dem PriceHubble-PDF. Weiter unten: Eingabe mit Herkunft je Feld, Protokoll des Laufs mit Screenshots.
 14. „Freigeben und senden“. Der Vorgang steht danach auf „gesendet“.
 15. Im Demo-Postfach liegt die Mail „Ihr ImmoBoost-Hausdossier ist fertig“. Der Link darin öffnet das Hausdossier. Auf der Seite des Verkäufers (`/v/<Vorgang>/dossier`) steht „Ihr Hausdossier ist fertig“.
 16. Auf derselben Seite unten die Karte „Kontakt an Maria Beispiel?“: Häkchen setzen, Name und Telefon nach Wunsch, „Einwilligung speichern“. Im Postfach liegt die Bestätigung mit dem Link zum Widerruf.
@@ -87,7 +87,7 @@ Nach der neuen Anzeige kann der Verkäufer das Hausdossier für 300 € kaufen (
 
 ### Erster Lauf gegen das echte Dash
 
-Nur der Konto-Inhaber macht das, und nur in dieser Reihenfolge. **Gegen das echte Dash ist das Skript noch nie gelaufen.**
+Nur der Konto-Inhaber macht das, und nur in dieser Reihenfolge. Stand 03.12.2026: Anlegen und Export sind am echten Dash je einmal gelungen, aber in zwei Läufen (ADR 0002). **Die Anleitung für einen ganzen Durchlauf mit einer echten Anzeige steht in [docs/echter-durchlauf.md](docs/echter-durchlauf.md).**
 
 1. Den eigenen PriceHubble-Vertrag lesen: automatischer Zugriff, Weitergabe von Dossiers, gewerbliche Nutzung. Verbietet er automatischen Zugriff, endet es hier. Dann gilt der Weg „von Hand hochladen“.
 2. Die zwei Schalter `PH_ZIEL=echt` und `PH_VERTRAG_GEPRUEFT=ja` nur für diese Sitzung setzen, nicht dauerhaft in der `.env`. Solange sie stehen, legt jeder Klick auf „Für 300 € kaufen“ ein Dossier im echten Dash an. Die Angebotsseite warnt dann in einem roten Hinweis.
@@ -107,11 +107,13 @@ Das Skript fasst nur Dossiers an, deren Titel mit `ImmoBoost-Demo` beginnt. Es �
 2. In `.env` hinter `ANTHROPIC_API_KEY=` den eigenen Schlüssel eintragen. Die Datei `.env` kommt nie ins Repo.
 3. Server neu starten. In der Startmeldung steht dann `"ki":"claude"`.
 
-Geschätzte Kosten mit dem Standardmodell: Check mit 20 Bildern 0,20 $, neue Anzeige mit Nachher-Prüfung 0,13 $. Gemessen ist das noch nicht. Tokens und Kosten jedes Aufrufs stehen im Log (`data/log/immoboost.log`) und in der Tabelle `ki_lauf`.
+**Mit Schlüssel kostet jeder Klick, auch mit der Beispiel-Anzeige.** Für Proben und das Demo-Video gibt es den Schalter `IMMOBOOST_KI=attrappe`: Er erzwingt die festen Demo-Antworten auch mit Schlüssel, es geht kein KI-Aufruf raus. Am besten nur je Start setzen (`$env:IMMOBOOST_KI = "attrappe"`, dann `npm start`), nicht in der `.env`. Vor dem ersten Klick die Startzeile lesen: `"ki":"attrappe"` oder `"ki":"claude"`. Ein unbekannter Wert bricht den Start ab.
+
+Geschätzte Kosten mit dem Standardmodell: Check mit 20 Bildern 0,20 $, neue Anzeige mit Nachher-Prüfung 0,13 $. Gemessen ist bisher ein Check der Beispiel-Anzeige mit zwei Fotos: 0,12 $ (6.096 Eingabe-, 4.857 Ausgabe-Tokens, 03.12.2026). Tokens und Kosten jedes Aufrufs stehen im Log (`data/log/immoboost.log`) und in der Tabelle `ki_lauf`.
 
 ## Tests
 
-- `npm test` startet alle Tests. Sie laufen ohne KI-Schlüssel und ohne Internet. Zwei Tests erzeugen ein echtes PDF (Report und Hausdossier), zwölf Tests steuern einen echten Browser gegen die nachgebaute Formularseite. Sie werden übersprungen, wenn der Browser fehlt. Das echte PriceHubble-Dash berührt kein Test.
+- `npm test` startet alle Tests. Sie laufen ohne KI-Schlüssel und ohne Internet. Zwei Tests erzeugen ein echtes PDF (Report und Hausdossier), zwölf Tests steuern einen echten Browser gegen die nachgebaute Formularseite. Ein weiterer fährt mit echtem Browser den ganzen Weg einer Anzeige ohne Baujahr, Flächen und Straße: Nachtrag des Verkäufers, Lauf gegen die nachgebaute Seite, Freigabe, fertiges Hausdossier. Sie werden übersprungen, wenn der Browser fehlt. Das echte PriceHubble-Dash berührt kein Test.
 - `npm run typecheck` prüft die Typen.
 
 ## Fallen
@@ -125,7 +127,7 @@ Geschätzte Kosten mit dem Standardmodell: Check mit 20 Bildern 0,20 $, neue Anz
 - **Sichtbarer Browser startet nicht („spawn UNKNOWN“):** Der Browser lag im Benutzerordner und der Server lief aus einer verpackten Windows-App. Die Browser gehören in den Projektordner: `npm run einrichten`.
 - **Änderungen am Code wirken nicht:** `npm start` lädt den Code nur beim Start. Server neu starten oder `npm run dev` nehmen.
 - **Alte Gestaltung im Browser:** Nach Änderungen an `src/public/stil.css` oder `app.js` die Zahl `STAND` in `src/views/layout.tsx` hochzählen.
-- **Welche Version läuft:** Im Seitenfuß steht zum Beispiel `v0.5.0 · 65c30b1 · 03.12.2026` (Version aus `package.json`, Commit aus Git beim Start, Datum aus dem Changelog). Ein Klick öffnet `/version` mit allen Änderungen. Steht dort „lokal“, lief der Server ohne Git.
+- **Welche Version läuft:** Im Seitenfuß steht zum Beispiel `v0.6.0 · 65c30b1 · 03.12.2026` (Version aus `package.json`, Commit aus Git beim Start, Datum aus dem Changelog). Ein Klick öffnet `/version` mit allen Änderungen. Steht dort „lokal“, lief der Server ohne Git.
 - **Schriften fehlen oder sehen anders aus:** Fraunces, Nunito Sans und Caveat liegen in `src/public/fonts/` und kommen vom eigenen Server. In den PDFs sind sie eingebettet (`src/pdf/druck-css.ts`). Kein Aufruf geht an einen fremden Server.
 - **Fotos der Demo neu erzeugen:** `npm run demo:bilder` übernimmt die Fotos als verkleinerte Kopien aus `../HomePage-Mockups/assets/img`.
 - **Report-PDF zeigt alten Stand:** Das PDF wird je Vorgang einmal erzeugt und liegt dann in `data/pdf/`. Ordner löschen oder `npm run demo:reset`.

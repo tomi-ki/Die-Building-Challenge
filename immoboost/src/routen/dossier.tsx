@@ -7,10 +7,12 @@ import { formularToken, tokenStimmt } from "../sitzung.js";
 import { DossierAngebot, DossierStatus, PrueferListe, PrueferVorgang } from "../views/dossier.js";
 import { Hinweisseite } from "../views/ergebnis.js";
 import { ladeVorgang, type VorgangAnsicht } from "../vorgang/dienst.js";
-import { baueHausdossier, gibFrei, hausdossierPfad, ladePruefungen, sendeDossier, weiseZurueck, type BauGrund } from "../vorgang/freigabe.js";
+import { leseNachtrag, type NachtragFeld } from "../ph/felder.js";
+import { baueHausdossier, gibFrei, hausdossierPfad, ladePruefungen, sendeDossier, weiseZurueck, type FreigabeGrund } from "../vorgang/freigabe.js";
 import { ladeWeitergabe } from "../vorgang/weitergabe.js";
 import {
   baueEingabe,
+  brauchtMarktwert,
   kaufeDossier,
   ladeDossier,
   ladeLaeufe,
@@ -19,7 +21,9 @@ import {
   nimmHandPdf,
   phPdfPfad,
   screenshotPfad,
+  setzeMarktwert,
   starteLauf,
+  type MarktwertErgebnis,
 } from "../vorgang/dossier.js";
 
 type C = Context<Umgebung>;
@@ -31,7 +35,19 @@ const UPLOAD_MELDUNG = {
   unlesbar: "Die Datei lässt sich nicht als PDF lesen. Sie ist beschädigt oder mit einem Passwort geschützt.",
 } as const;
 
-const BAU_MELDUNG: Record<BauGrund | "laeuft" | "geaendert", string> = {
+const MARKTWERT_MELDUNG: Record<Exclude<MarktwertErgebnis, { ok: true }>["grund"], string> = {
+  zustand: "In diesem Stand lässt sich kein Marktwert eintragen.",
+  nachbau: "Teil 2 ist ein Platzhalter der nachgebauten Seite. Dort gibt es keinen Marktwert abzulesen.",
+  zahl: "Bitte alle drei Werte als ganze Euro-Beträge eintragen, zum Beispiel 512.000.",
+  bereich: "Die Werte liegen außerhalb des plausiblen Bereichs von 10.000 € bis 50.000.000 €.",
+  reihenfolge: "Die Reihenfolge stimmt nicht. Es muss gelten: untere Grenze ≤ Marktwert ≤ obere Grenze.",
+};
+
+const NACHTRAG_FELDER: NachtragFeld[] = ["strasse", "objektart", "baujahr", "wohnflaeche", "grundstueck", "plz", "ort"];
+
+const BAU_MELDUNG: Record<FreigabeGrund, string> = {
+  marktwert_fehlt:
+    "Zu diesem PriceHubble-PDF fehlt der Marktwert. Bitte Marktwert, untere und obere Grenze aus dem PDF eintragen, die Vorschau prüfen und dann freigeben.",
   zustand: "In diesem Stand gibt es kein Hausdossier zur Freigabe.",
   kein_pdf: "Das PriceHubble-PDF fehlt. Bitte ein PDF hochladen oder den Lauf noch einmal starten.",
   ph_unlesbar: "Das PriceHubble-PDF lässt sich nicht lesen. Bitte ein neues PDF von Hand hochladen.",
@@ -91,7 +107,7 @@ export function haengeDossierAn(app: Hono<Umgebung>, t: AppTeile): void {
         403,
       );
     }
-    return c.html(<DossierAngebot v={v} token={token(c)} e={e} strasse="" nachbau={nachbau} />);
+    return c.html(<DossierAngebot v={v} token={token(c)} e={e} nachbau={nachbau} />);
   });
 
   app.post("/v/:id/dossier-kaufen", async (c) => {
@@ -100,21 +116,25 @@ export function haengeDossierAn(app: Hono<Umgebung>, t: AppTeile): void {
     const id = c.req.param("id");
     const v = ladeVorgang(t.db, id);
     if (!v) return nichtGefunden(c);
-    const strasse = typeof body.strasse === "string" ? body.strasse.trim().slice(0, 80) : "";
-    const r = kaufeDossier(t, id, strasse);
-    if (!r.ok && r.grund === "strasse") {
+    // Was der Verkäufer einträgt, wird geprüft. Stimmt etwas nicht, bleibt alles im Formular stehen und nichts ist gekauft.
+    const werte: Partial<Record<NachtragFeld, string>> = {};
+    for (const feld of NACHTRAG_FELDER) {
+      const roh = body[feld];
+      if (typeof roh === "string") werte[feld] = roh.trim().slice(0, 80);
+    }
+    const { nachtrag, fehler } = leseNachtrag(werte);
+    const nochmal = (f: Partial<Record<NachtragFeld, string>>, meldung: string) => {
       const e = baueEingabe(t, id, "");
       if (!e) return nichtGefunden(c);
-      return c.html(
-        <DossierAngebot
-          v={v}
-          token={token(c)}
-          e={e}
-          strasse={strasse}
-          nachbau={nachbau}
-          meldung="Bitte geben Sie Straße und Hausnummer an, zum Beispiel „Am Hang 12“. Oder lassen Sie das Feld leer."
-        />,
-        422,
+      return c.html(<DossierAngebot v={v} token={token(c)} e={e} werte={werte} fehler={f} nachbau={nachbau} meldung={meldung} />, 422);
+    };
+    if (Object.keys(fehler).length > 0) return nochmal(fehler, "Bitte prüfen Sie die markierten Angaben. Gekauft ist noch nichts.");
+    const r = kaufeDossier(t, id, nachtrag);
+    if (!r.ok && r.grund === "strasse") return nochmal({ strasse: "Bitte Straße und Hausnummer angeben, zum Beispiel „Am Hang 12“." }, "Gekauft ist noch nichts.");
+    if (!r.ok && r.grund === "adresse") {
+      return nochmal(
+        {},
+        "Bitte tragen Sie Straße und Hausnummer ein. Für Ihre Postleitzahl haben wir keine Näherung hinterlegt, und wir raten keine Adresse. Gekauft ist noch nichts.",
       );
     }
     // Der Lauf arbeitet im Hintergrund. Die nächste Seite zeigt den Stand und lädt sich selbst neu.
@@ -163,6 +183,7 @@ export function haengeDossierAn(app: Hono<Umgebung>, t: AppTeile): void {
         token={token(c)}
         nachbau={nachbau}
         belegt={t.phSperre.aktiv !== null}
+        brauchtMarktwert={brauchtMarktwert(t, v.id, dossier)}
         meldung={meldung}
       />,
       status,
@@ -213,6 +234,18 @@ export function haengeDossierAn(app: Hono<Umgebung>, t: AppTeile): void {
     const r = await gibFrei(t, id, c.get("konto")!.name, typeof body.stand === "string" ? body.stand : undefined);
     if (!r.ok) return zeigePruefer(c, id, r.grund === "pdf_nicht_bereit" ? 503 : 422, BAU_MELDUNG[r.grund]);
     return c.redirect(`/pruefer/${id}`, 303);
+  });
+
+  // AK22: Der Prüfer trägt Marktwert und Grenzen aus dem PriceHubble-PDF ein. Grundlage der Preisempfehlung.
+  app.post("/pruefer/:id/marktwert", async (c) => {
+    const body = await c.req.parseBody();
+    if (!tokenStimmt(t.geheimnis, c.get("sitzung"), body._t)) return abgelaufen(c);
+    const id = c.req.param("id");
+    if (!ladeDossier(t, id)) return nichtGefunden(c);
+    const feld = (name: string): string => (typeof body[name] === "string" ? (body[name] as string).slice(0, 30) : "");
+    const r = setzeMarktwert(t, id, c.get("konto")!.name, { wert: feld("wert"), unten: feld("unten"), oben: feld("oben") });
+    if (!r.ok) return zeigePruefer(c, id, 422, MARKTWERT_MELDUNG[r.grund]);
+    return c.redirect(`/pruefer/${id}#freigabe`, 303);
   });
 
   app.post("/pruefer/:id/zurueckweisen", async (c) => {

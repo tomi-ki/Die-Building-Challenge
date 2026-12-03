@@ -2,6 +2,7 @@ import { BEREICHE } from "../domain/bereiche.js";
 import type { Makler } from "../db.js";
 import { PREIS_DOSSIER_EUR } from "../vorgang/dossier.js";
 import { PREIS_ANZEIGE_EUR } from "../vorgang/kontakt.js";
+import { MAKLER_ZEILE } from "./hausdossier.js";
 import { euro, Seite } from "./layout.js";
 
 export interface LandingProps {
@@ -302,7 +303,9 @@ export function Landing(p: LandingProps) {
                 <span class="preis-name">Hausdossier</span>
                 <div class="betrag">{euro(PREIS_DOSSIER_EUR)}</div>
                 <p class="preis-zusatz">einmalig, nach der neuen Anzeige</p>
+                <p class="preis-zusatz">{MAKLER_ZEILE}.</p>
                 <ul>
+                  <li>Preisempfehlung, Unterlagen-Checkliste, Vermarktungsplan</li>
                   <li>Befund in allen 8 Bereichen</li>
                   <li>Marktwertschätzung, kein Verkehrswertgutachten</li>
                   <li>Alle Annahmen offen ausgewiesen</li>
@@ -357,8 +360,9 @@ export function Landing(p: LandingProps) {
               <details>
                 <summary>Ist das eine Wertermittlung?</summary>
                 <p>
-                  Nein. Der Check vergleicht Angebotspreise. Das Hausdossier enthält eine Marktwertschätzung, kein
-                  Verkehrswertgutachten. Rechtsberatung ist es auch nicht.
+                  Nein. Der Check vergleicht Angebotspreise. Das Hausdossier ist die Einschätzung, die sonst ein Makler
+                  macht: mit Preisempfehlung und Marktwertschätzung, aber kein Verkehrswertgutachten. Rechtsberatung ist
+                  es auch nicht.
                 </p>
               </details>
             </div>

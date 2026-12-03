@@ -109,7 +109,11 @@ ${seite}/hausdossier.pdf
 Ihre Seite zum Hausdossier:
 ${seite}/dossier
 
-Das Dossier besteht aus zwei Teilen: unserem Befund mit allen Annahmen und der Marktwertschätzung. Es ist eine Marktwertschätzung, kein Verkehrswertgutachten.
+Das Hausdossier ist die Einschätzung, die sonst ein Makler macht. Es besteht aus zwei Teilen:
+- Teil 1, unsere Einschätzung: Preisempfehlung, Unterlagen-Checkliste, Vermarktungsplan, der Befund in allen 8 Bereichen und alle Annahmen.
+- Teil 2: die Marktwertschätzung.
+
+Es ist eine Marktwertschätzung, kein Verkehrswertgutachten.
 ${weitergabe}
 Sie möchten keine Mails mehr von uns? Hier widerrufen Sie Ihre Einwilligung:
 ${p.abmeldeLink}

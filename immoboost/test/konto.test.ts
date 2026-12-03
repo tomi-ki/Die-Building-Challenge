@@ -134,7 +134,7 @@ describe("Anmeldung über die Seite", () => {
       expect([pfad, res.status]).toEqual([pfad, 303]);
       expect(res.headers.get("location")).toBe(`/anmelden?weiter=${encodeURIComponent(pfad)}`);
     }
-    const schreibend = [`/pruefer/${id}/hand-upload`, `/pruefer/${id}/neu-starten`, `/pruefer/${id}/freigeben`, `/pruefer/${id}/zurueckweisen`, `/pruefer/${id}/senden`, `/makler/lead/${id}`];
+    const schreibend = [`/pruefer/${id}/hand-upload`, `/pruefer/${id}/neu-starten`, `/pruefer/${id}/freigeben`, `/pruefer/${id}/marktwert`, `/pruefer/${id}/zurueckweisen`, `/pruefer/${id}/senden`, `/makler/lead/${id}`];
     for (const pfad of schreibend) {
       const res = await a.app.request(pfad, { method: "POST", body: formular({}) });
       expect([pfad, res.status]).toEqual([pfad, 303]);

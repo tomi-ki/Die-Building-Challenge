@@ -1,4 +1,5 @@
 import type { VorgangAnsicht } from "../vorgang/dienst.js";
+import { MAKLER_ZEILE } from "./hausdossier.js";
 import { euro, Seite } from "./layout.js";
 
 export interface MusterAbschnitt {
@@ -136,8 +137,8 @@ export function MusterExpose(p: {
           <span class="hand">Der nächste Schritt</span>
           <h2>Ihr eigenes Hausdossier</h2>
           <p>
-            Für Ihr Haus entsteht so ein Dokument mit dem Hausdossier: unser ganzer Befund, eine Marktwertschätzung und
-            alle Annahmen offen ausgewiesen. Ein Mensch prüft es, bevor es zu Ihnen geht.
+            {MAKLER_ZEILE}, für Ihr Haus: Preisempfehlung, Unterlagen-Checkliste, Vermarktungsplan, unser ganzer Befund
+            und eine Marktwertschätzung. Alle Annahmen sind offen ausgewiesen. Ein Mensch prüft es, bevor es zu Ihnen geht.
           </p>
           {p.dossierFrei ? (
             <a class="knopf breit" href={`/v/${p.v.id}/dossier-angebot`}>

@@ -39,10 +39,10 @@ delete process.env.DEMO_PRUEFER_PASSWORT;
 for (const hinweis of zugaenge.hinweise) log("zugang_hinweis", { hinweis });
 
 const demo = (datei: string): string => path.join(konfig.demoOrdner, datei);
-const pruefer = konfig.apiSchluesselDa
+const pruefer = konfig.ki === "claude"
   ? erstelleClaudePruefer(konfig.modell)
   : erstelleAttrappe({ check: demo("attrappe-bewertung.json"), nachher: demo("attrappe-nachher.json") });
-const schreiber = konfig.apiSchluesselDa
+const schreiber = konfig.ki === "claude"
   ? erstelleClaudeSchreiber(konfig.modell)
   : erstelleSchreibAttrappe(demo("attrappe-anzeige.json"));
 const pdf = erstellePlaywrightPdf();
@@ -93,7 +93,13 @@ const server = serve({ fetch: app.fetch, hostname: konfig.host, port: konfig.por
     console.log(`Hinweis: Kein Zugang für ${ohneZugang.join(" und ")}. In .env DEMO_…_LOGIN und DEMO_…_PASSWORT setzen (Vorlage: .env.example).`);
   }
   if (pruefer.name === "attrappe") {
-    console.log("Hinweis: Kein ANTHROPIC_API_KEY gesetzt. Die Demo arbeitet nur mit der Beispiel-Anzeige und festen Antworten.");
+    console.log(
+      konfig.apiSchluesselDa
+        ? "Hinweis: IMMOBOOST_KI=attrappe. Trotz Schlüssel arbeitet die Demo nur mit der Beispiel-Anzeige und festen Antworten. Es geht kein KI-Aufruf raus."
+        : "Hinweis: Kein ANTHROPIC_API_KEY gesetzt. Die Demo arbeitet nur mit der Beispiel-Anzeige und festen Antworten.",
+    );
+  } else {
+    console.log("Achtung: Echte KI. Jeder Check und jede neue Anzeige kostet Geld, auch mit der Beispiel-Anzeige. Ohne Kosten: IMMOBOOST_KI=attrappe.");
   }
   console.log(`ImmoBoost läuft: http://${konfig.host}:${info.port}`);
 });

@@ -7,9 +7,9 @@ import { istMindestens } from "../domain/zustand.js";
 import { dossierMail } from "../mail/vorlagen.js";
 import { PdfNichtBereit, type PdfErzeuger } from "../pdf/erzeuger.js";
 import { fuehreZusammen, PdfUnlesbar, zaehleSeiten } from "../pdf/zusammen.js";
-import type { AnhangHerkunft, Vermerk } from "../views/hausdossier.js";
-import { ladeVorgang, leseZustand, setzeZustand, type Abhaengigkeiten } from "./dienst.js";
-import { ladeDossier, ladeLaeufe, phPdfPfad } from "./dossier.js";
+import type { Vermerk } from "../views/hausdossier.js";
+import { ladeAnzeigentext, ladeVorgang, leseZustand, setzeZustand, type Abhaengigkeiten } from "./dienst.js";
+import { anhangHerkunft, brauchtMarktwert, ladeDossier, phPdfPfad } from "./dossier.js";
 import { ladeNeueAnzeige } from "./kauf.js";
 import { abmeldeLink } from "./kontakt.js";
 import { ladeWeitergabe, weitergabeLink } from "./weitergabe.js";
@@ -27,16 +27,11 @@ export const MIN_GRUND = 5;
 export const MAX_GRUND = 500;
 
 export type BauGrund = "zustand" | "kein_pdf" | "ph_unlesbar" | "pdf_nicht_bereit";
+/** Die Freigabe scheitert zusätzlich, wenn zu einem echten PriceHubble-PDF der Marktwert fehlt (AK22). */
+export type FreigabeGrund = BauGrund | "marktwert_fehlt" | "laeuft" | "geaendert";
 export type BauErgebnis = { ok: true; pdf: Buffer; stand: string } | { ok: false; grund: BauGrund };
 
 const dossierOrdner = (datenOrdner: string, id: string): string => path.join(datenOrdner, "dossier", id);
-
-/** Woher das PriceHubble-PDF stammt. Das Dossier sagt es auf dem Deckblatt und vor Teil 2. */
-function anhangHerkunft(d: Pick<Abhaengigkeiten, "db">, id: string, quelle: "skript" | "hand" | null): AnhangHerkunft {
-  if (quelle === "hand") return "hand";
-  const fertig = ladeLaeufe(d, id).find((l) => l.status === "fertig");
-  return fertig?.ziel === "echt" ? "echt" : "nachbau";
-}
 
 /**
  * Baut das Hausdossier als ein PDF: Befund (Teil 1) plus PriceHubble-PDF (Teil 2).
@@ -52,6 +47,7 @@ export async function baueHausdossier(d: FreigabeTeile, id: string, vermerk: Ver
   const anhang = readFileSync(phPfad);
   try {
     const seiten = await zaehleSeiten(anhang);
+    const herkunft = anhangHerkunft(d, id, dossier.phPdfQuelle);
     const befund = baueBefund({
       eckdaten: v.eckdaten,
       bewertung: v.bewertung,
@@ -59,13 +55,17 @@ export async function baueHausdossier(d: FreigabeTeile, id: string, vermerk: Ver
       eingabe: dossier.eingabe,
       gewichte: d.konfig.gewichte,
       kapitalbindungProzentPa: d.konfig.kapitalbindungProzentPa,
+      text: ladeAnzeigentext(d.db, id) ?? "",
+      marktwert: dossier.marktwert,
+      echtesPdf: herkunft !== "nachbau",
+      preisAnnahmen: d.konfig.preisempfehlung,
     });
     const html = await hausdossierHtml({
       titel: v.eckdaten?.titel ?? null,
       ort: v.eckdaten ? [v.eckdaten.plz, v.eckdaten.ort].filter(Boolean).join(" ") || null : null,
       b: befund,
       vermerk,
-      anhang: { herkunft: anhangHerkunft(d, id, dossier.phPdfQuelle), seiten },
+      anhang: { herkunft, seiten },
       attrappe: v.bewertung.pruefer === "attrappe",
     });
     const teil1 = await d.pdf.ausHtml(html, HAUSDOSSIER_FUSS);
@@ -142,7 +142,7 @@ async function stelleZu(d: Abhaengigkeiten, id: string): Promise<SendeErgebnis> 
   return { ok: true, mail: Boolean(k) };
 }
 
-export type FreigabeErgebnis = { ok: true; gesendet: boolean } | { ok: false; grund: BauGrund | "laeuft" | "geaendert" };
+export type FreigabeErgebnis = { ok: true; gesendet: boolean } | { ok: false; grund: FreigabeGrund };
 
 // Schützt vor doppelter Freigabe, wenn jemand den Knopf zweimal drückt.
 const inArbeit = new Set<string>();
@@ -158,7 +158,10 @@ export async function gibFrei(d: FreigabeTeile, id: string, durch: string, geseh
   if (inArbeit.has(id)) return { ok: false, grund: "laeuft" };
   // Das Formular des Prüfers trägt den Stand des Entwurfs, den er gesehen hat. Kam inzwischen ein
   // anderes PDF dazu (zweites Fenster, zweiter Prüfer), gibt er nicht ungesehen etwas Neues frei.
-  if (gesehenerStand !== undefined && ladeDossier(d, id)?.geaendertAm !== gesehenerStand) return { ok: false, grund: "geaendert" };
+  const vorher = ladeDossier(d, id);
+  if (gesehenerStand !== undefined && vorher?.geaendertAm !== gesehenerStand) return { ok: false, grund: "geaendert" };
+  // AK22: Zu einem echten PriceHubble-PDF gehört der Marktwert, den der Prüfer daraus abliest. Ohne ihn keine Freigabe.
+  if (vorher && brauchtMarktwert(d, id, vorher) && !vorher.marktwert) return { ok: false, grund: "marktwert_fehlt" };
   inArbeit.add(id);
   try {
     const am = jetzt();

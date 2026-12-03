@@ -74,3 +74,30 @@ h3 { font-size: 11.5pt; margin: 10pt 0 4pt; break-after: avoid; }
 .annahmen li { padding: 6pt 9pt; border: 1px solid #d9c9b3; border-radius: 6pt; margin-bottom: 5pt; break-inside: avoid; }
 .annahmen p { margin: 3pt 0 0; font-size: 9pt; color: #6e5b4e; }
 .marke-annahme { display: inline-block; margin-left: 5pt; padding: 0 6pt; border-radius: 99pt; background: #fcf0d2; border: 1px solid #e6cf94; color: #624400; font-size: 8pt; font-weight: 700; }
+/* Hausdossier als Maklereinschätzung (0.6.0): Leitsatz, Preisempfehlung, Checkliste, Plan */
+.leitsatz { margin: 10pt 0 0; font-family: "Fraunces", Georgia, "Times New Roman", serif; font-size: 15pt; font-style: italic; color: #8c3f22; }
+.kacheln { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 8pt; margin: 8pt 0 10pt; break-inside: avoid; }
+.kachel { display: flex; flex-direction: column; gap: 2pt; padding: 8pt 10pt; border: 1px solid #d9c9b3; border-radius: 6pt; background: #fbf5ec; }
+.kachel-haupt { border-color: #a8502f; border-left: 4pt solid #a8502f; background: #fff; }
+.k-name { font-size: 8pt; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6e5b4e; }
+.k-zahl { font-family: "Fraunces", Georgia, "Times New Roman", serif; font-weight: 600; font-size: 17pt; line-height: 1.15; }
+.kachel-haupt .k-zahl { font-size: 22pt; color: #8c3f22; }
+.k-zusatz { font-size: 8.5pt; color: #6e5b4e; }
+.unterlagen th, .unterlagen td { width: auto; }
+.unterlagen thead th { font-size: 8pt; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6e5b4e; border-bottom: 1px solid #d9c9b3; }
+.unterlagen tbody th { width: 40%; color: #3a2a20; }
+.unterlagen tbody td:nth-child(2) { width: 24%; white-space: nowrap; }
+.unterlagen tr { break-inside: avoid; }
+.u-wofuer { display: block; font-weight: 400; }
+.u-stand { display: inline-block; padding: 1pt 7pt; border-radius: 99pt; font-size: 8.5pt; font-weight: 700; border: 1px solid #d9c9b3; background: #f5ede1; color: #6e5b4e; }
+.u-genannt, .f-vorhanden { background: #e4ece4; color: #375540; border-color: #bcd0c0; }
+.u-verneint, .f-schwach { background: #fcf0d2; color: #624400; border-color: #e6cf94; }
+.f-fehlt { background: #fbe7e3; color: #8a1b1f; border-color: #e3aaa6; }
+.zielgruppe { margin-bottom: 6pt; break-inside: avoid; }
+.schritte { margin: 0 0 6pt; padding-left: 16pt; }
+.schritte li { margin-bottom: 3pt; }
+.wochen { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; }
+.woche { padding: 8pt 10pt; border: 1px solid #d9c9b3; border-top: 3pt solid #5f7d66; border-radius: 6pt; break-inside: avoid; }
+.woche-titel { font-family: "Fraunces", Georgia, "Times New Roman", serif; font-weight: 600; font-size: 12pt; margin-bottom: 4pt; }
+.woche ul { margin: 0; padding-left: 13pt; font-size: 9.5pt; }
+.woche li { margin-bottom: 3pt; }

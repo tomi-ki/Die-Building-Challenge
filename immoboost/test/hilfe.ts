@@ -5,7 +5,7 @@ import { erstelleApp } from "../src/app.js";
 import type { AppTeile } from "../src/app-typen.js";
 import type { AbrufErgebnis, AnzeigenAbrufer } from "../src/anzeige/abruf.js";
 import { ladeDemoAnzeige } from "../src/anzeige/demo.js";
-import { ladeGewichte, ladePhKonfig, type Konfig, type PhKonfig } from "../src/config.js";
+import { ladeGewichte, ladePhKonfig, ladePreisAnnahmen, type Konfig, type PhKonfig } from "../src/config.js";
 import { holeGeheimnis, oeffneDb, saeeDemoDaten, type DemoZugaenge } from "../src/db.js";
 import { ANMELDE_COOKIE, type Rolle } from "../src/konto/anmeldung.js";
 import type { ScryptKosten } from "../src/konto/passwort.js";
@@ -182,11 +182,13 @@ export function baueApp(o: BauOptionen) {
     demoOrdner: DEMO,
     modell: "test",
     apiSchluesselDa: false,
+    ki: "attrappe",
     checksProStunde,
     abrufeProStunde,
     exposePreisEur: o.exposePreisEur ?? 0,
     gewichte: ladeGewichte(),
     kapitalbindungProzentPa: 4,
+    preisempfehlung: ladePreisAnnahmen(),
     ph: { ...ladePhKonfig({}, 8810), profilOrdner: path.join(o.ordner, "pw-profil"), ...o.ph },
   };
   const db = oeffneDb(":memory:");
