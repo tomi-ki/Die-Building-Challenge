@@ -3,7 +3,7 @@ import type { Child } from "hono/jsx";
 import { versionsStand } from "../version.js";
 
 // Bei jeder Änderung an stil.css oder app.js hochzählen, sonst zeigt der Browser die alte Fassung.
-export const STAND = "6";
+export const STAND = "7";
 
 export interface WarteText {
   text: string;
@@ -24,8 +24,18 @@ const KOPF_ZUSATZ: Record<SeitenArt, string> = {
   nuechtern: "Arbeitsbereich der Demo",
 };
 
-/** neuLadenSek: Die Seite lädt sich selbst neu, solange im Hintergrund etwas läuft. */
-export function Seite(props: { titel: string; children?: Child; warte?: WarteText; neuLadenSek?: number; art?: SeitenArt }) {
+/**
+ * neuLadenSek: Die Seite lädt sich selbst neu, solange im Hintergrund etwas läuft.
+ * neuLadenOhneSkript: dasselbe, aber nur ohne JavaScript. Mit JavaScript holt das Skript den Stand selbst (ADR 0009).
+ */
+export function Seite(props: {
+  titel: string;
+  children?: Child;
+  warte?: WarteText;
+  neuLadenSek?: number;
+  neuLadenOhneSkript?: number;
+  art?: SeitenArt;
+}) {
   const warte = props.warte ?? STANDARD_WARTEN;
   const art = props.art ?? "treppe";
   const menue =
@@ -42,6 +52,9 @@ export function Seite(props: { titel: string; children?: Child; warte?: WarteTex
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${props.titel}</title>
     ${props.neuLadenSek ? html`<meta http-equiv="refresh" content="${String(Math.round(props.neuLadenSek))}" />` : ""}
+    ${props.neuLadenOhneSkript
+      ? html`<noscript><meta http-equiv="refresh" content="${String(Math.round(props.neuLadenOhneSkript))}" /></noscript>`
+      : ""}
     <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/static/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/static/fonts/nunito-sans-latin.woff2" as="font" type="font/woff2" crossorigin />

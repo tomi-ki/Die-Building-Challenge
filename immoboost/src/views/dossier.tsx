@@ -4,7 +4,9 @@ import { annahmenListe, type DossierEingabe, type Herkunft, type NachtragFeld } 
 import type { PhGrund } from "../ph/treiber.js";
 import type { VorgangAnsicht } from "../vorgang/dienst.js";
 import type { Konto } from "../konto/anmeldung.js";
-import { PREIS_DOSSIER_EUR, type DossierAnsicht, type DossierZeile, type LaufAnsicht } from "../vorgang/dossier.js";
+import { PREIS_DOSSIER_EUR, VERKAEUFER_ABBRUCH, type DossierAnsicht, type DossierZeile, type LaufAnsicht } from "../vorgang/dossier.js";
+import type { DossierStand } from "../vorgang/stand.js";
+import { DossierLauf } from "./fortschritt.js";
 import { MAX_GRUND, MIN_GRUND, type PruefungAnsicht } from "../vorgang/freigabe.js";
 import type { WeitergabeAnsicht } from "../vorgang/weitergabe.js";
 import { BAUSTEINE, EHRLICH_DOSSIER, MAKLER_ZEILE } from "./hausdossier.js";
@@ -308,35 +310,50 @@ export function DossierAngebot(p: {
 export function DossierStatus(p: {
   v: VorgangAnsicht;
   dossier: DossierAnsicht;
-  lauf: LaufAnsicht | null;
+  /** Stand des neuesten Laufs für die Anzeige der Schritte. null, solange noch keiner begonnen hat. */
+  stand: DossierStand | null;
   nachbau: boolean;
   token: string;
   /** null = Kein Makler hat ImmoBoost empfohlen. Dann gibt es keine Frage nach der Weitergabe. */
   weitergabe: WeitergabeAnsicht | null;
   meldung?: string;
+  /** Meldung zum Lauf selbst, zum Beispiel wenn Abbrechen nicht mehr ging. */
+  laufMeldung?: string;
 }) {
-  const { v, dossier, lauf } = p;
+  const { v, dossier, stand } = p;
   const arbeitet = v.zustand === "dossier_bezahlt" || v.zustand === "ph_laeuft";
+  // Läuft der Lauf, holt das Skript den Stand selbst. Ohne Skript und beim Warten auf den Start lädt die Seite sich neu.
+  const mitSkript = arbeitet && stand?.status === "laeuft";
+  const selbstAbgebrochen = v.zustand === "mensch_uebernimmt" && v.fehler === VERKAEUFER_ABBRUCH;
   const inPruefung = v.zustand === "dossier_entwurf";
   // Erst die Freigabe durch einen Menschen macht das Dossier für den Verkäufer sichtbar.
   const fertig = istMindestens(v.zustand, "freigegeben") && dossier.freigabeAm !== null;
   const zurueck = v.zustand === "mensch_uebernimmt" && v.fehler === "zurueckgewiesen";
+  const uebernimmt = v.zustand === "mensch_uebernimmt" && !zurueck && !selbstAbgebrochen;
   return (
-    <Seite titel="ImmoBoost: Ihr Hausdossier" neuLadenSek={arbeitet ? 3 : undefined}>
+    <Seite
+      titel="ImmoBoost: Ihr Hausdossier"
+      neuLadenSek={arbeitet && !mitSkript ? 3 : undefined}
+      neuLadenOhneSkript={mitSkript ? 3 : undefined}
+      warte={mitSkript ? { text: "Wird abgebrochen …", dauer: "Das dauert nur einen Moment." } : undefined}
+    >
       <main class="blatt">
         <Stufen id={v.id} zustand={v.zustand} hier="dossier" />
         <section class="held">
           <span class="hand">Ihr Hausdossier</span>
           {arbeitet && <h1>Ihr Hausdossier wird erstellt</h1>}
-          {v.zustand === "mensch_uebernimmt" && !zurueck && <h1>Ein Mensch aus unserem Team übernimmt</h1>}
+          {uebernimmt && <h1>Ein Mensch aus unserem Team übernimmt</h1>}
+          {selbstAbgebrochen && <h1>Sie haben die Erstellung abgebrochen</h1>}
           {zurueck && <h1>Wir überarbeiten Ihr Hausdossier</h1>}
           {inPruefung && <h1>Ihr Hausdossier liegt zur Prüfung bei uns</h1>}
           {fertig && <h1>Ihr Hausdossier ist fertig</h1>}
           <p class="vorspann">
-            {arbeitet && "Wir tragen die Angaben aus Ihrer Anzeige zusammen und lassen den Marktwert schätzen. Diese Seite lädt sich selbst neu."}
-            {v.zustand === "mensch_uebernimmt" &&
-              !zurueck &&
+            {arbeitet &&
+              "Wir tragen die Angaben aus Ihrer Anzeige zusammen und lassen den Marktwert schätzen. Sie sehen hier jeden Schritt. Die Seite können Sie offen lassen oder später wieder aufrufen."}
+            {uebernimmt &&
               "Die automatische Erstellung ist an einer Stelle nicht weitergekommen. Sie müssen nichts tun: Wir erstellen Ihr Dossier von Hand."}
+            {selbstAbgebrochen &&
+              "Bei PriceHubble ist nichts angelegt. Ihr Hausdossier bleibt bezahlt. Sie können die Erstellung jederzeit neu starten."}
             {zurueck &&
               "Bei der Prüfung ist unserem Team etwas aufgefallen. Wir bessern nach, bevor das Dossier zu Ihnen geht. Sie müssen nichts tun."}
             {inPruefung && "Kein Dossier geht ohne Prüfung durch einen Menschen raus. Sie bekommen es per E-Mail, sobald es freigegeben ist."}
@@ -358,19 +375,24 @@ export function DossierStatus(p: {
 
         <section class="karte">
           <p class="hinweisbox">Zahlung erhalten (simuliert): {euro(PREIS_DOSSIER_EUR)}.</p>
-          {lauf && lauf.schritte.length > 0 && (
+          {p.laufMeldung && (
+            <p class="meldung" role="alert">
+              {p.laufMeldung}
+            </p>
+          )}
+          {selbstAbgebrochen && (
+            <form method="post" action={`/v/${v.id}/dossier-starten`} data-wartet>
+              <input type="hidden" name="_t" value={p.token} />
+              <button type="submit" class="haupt">
+                Erstellung neu starten
+              </button>
+              <p class="hilfe mitte">Bezahlt haben Sie nur einmal.</p>
+            </form>
+          )}
+          {stand && !selbstAbgebrochen && (
             <>
               <h2>Stand</h2>
-              <ol class="lauf-schritte">
-                {lauf.schritte.map((s) => (
-                  <li class={s.ok ? "ok" : "offen"}>{s.ok ? s.text : "Hier übernimmt ein Mensch."}</li>
-                ))}
-                {arbeitet && (
-                  <li class="laeuft">
-                    <span class="dreher" aria-hidden="true"></span>läuft …
-                  </li>
-                )}
-              </ol>
+              <DossierLauf id={v.id} stand={stand} token={p.token} />
             </>
           )}
         </section>

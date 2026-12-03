@@ -10,7 +10,11 @@ export interface LandingProps {
   makler: Makler | null;
   demoLink: string;
   meldung?: string;
+  /** Ein Hinweis ohne Fehler, zum Beispiel nach einem Abbruch. */
+  hinweis?: string;
   werte?: { link: string; text: string; eigene: boolean };
+  /** Klappt "Text und Fotos selbst einfügen" auf, auch wenn noch kein Text dasteht. */
+  selbstOffen?: boolean;
 }
 
 /**
@@ -42,6 +46,11 @@ function Eingabe(p: LandingProps) {
           {p.meldung}
         </p>
       )}
+      {p.hinweis && (
+        <p class="hinweisbox ohne-abstand" role="status">
+          {p.hinweis}
+        </p>
+      )}
 
       <label for="link">Link zu Ihrer Anzeige auf Kleinanzeigen</label>
       <input id="link" name="link" type="url" inputmode="url" value={p.werte?.link ?? ""} placeholder="https://www.kleinanzeigen.de/s-anzeige/…" />
@@ -56,7 +65,7 @@ function Eingabe(p: LandingProps) {
         </button>
       </p>
 
-      <details class="selbst" open={Boolean(p.werte?.text)}>
+      <details class="selbst" open={Boolean(p.werte?.text) || p.selbstOffen}>
         <summary>Lieber Text und Fotos selbst einfügen</summary>
         <label for="text">Text Ihrer Anzeige</label>
         <p class="hilfe">Kopieren Sie Titel, Preis und Beschreibung hier hinein. Dann rufen wir nichts ab.</p>
@@ -79,7 +88,7 @@ function Eingabe(p: LandingProps) {
 
 export function Landing(p: LandingProps) {
   return (
-    <Seite titel="ImmoBoost: Anzeige kostenlos prüfen" art="start" warte={{ text: "Ihre Anzeige wird geprüft …", dauer: "Das dauert bis zu einer Minute." }}>
+    <Seite titel="ImmoBoost: Anzeige kostenlos prüfen" art="start" warte={{ text: "Ihre Anzeige wird übertragen …", dauer: "Gleich sehen Sie, was wir prüfen." }}>
       <main class="start">
         <section class="buehne">
           <div class="rahmen">

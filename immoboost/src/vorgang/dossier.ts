@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { jetzt } from "../db.js";
@@ -19,6 +19,7 @@ import type { PhErgebnis, PhGrund, PhSchritt, PhTreiber } from "../ph/treiber.js
 import { echteZugriffe24h, merkeEchtenZugriff } from "../ph/zaehler.js";
 import { istVorgangsId, ladeAnzeigentext, ladeVorgang, leseZustand, setzeZustand, type Abhaengigkeiten } from "./dienst.js";
 import { bucheZahlung } from "./kauf.js";
+import { laufSchluessel, registriere, stoppe } from "./lauf.js";
 
 // Stufe 300 €: Hausdossier. Dieser Teil kauft (simuliert), baut die Eingabe für PriceHubble,
 // startet den Browser-Lauf und hält dessen Protokoll fest. Scheitert der Lauf, übernimmt ein Mensch.
@@ -285,12 +286,14 @@ export function starteLauf(d: DossierTeile, id: string, o: { vorhandenesDossier?
     d.phSperre.aktiv = null;
     throw fehler;
   }
-  const fertig = fuehreAus(d, id, lauf, dossier, o.vorhandenesDossier)
+  const abbruch = new AbortController();
+  const fertig = fuehreAus(d, id, lauf, dossier, abbruch.signal, o.vorhandenesDossier)
     .catch((fehler: unknown) => rette(d, id, lauf, fehler))
     .finally(() => {
       d.phSperre.aktiv = null;
       starteWartenden(d);
     });
+  registriere(d.laeufe, laufSchluessel("dossier", id), abbruch, fertig);
   // Das Log darf den Lauf nicht aufhalten: Es steht hinter der Kette, die die Sperre wieder löst.
   try {
     d.log("ph_start", { vorgang: id, lauf, ziel: d.ph.ziel });
@@ -328,7 +331,10 @@ function starteWartenden(d: DossierTeile): void {
   }
 }
 
-async function fuehreAus(d: DossierTeile, id: string, lauf: number, dossier: DossierAnsicht, vorhandenesDossier?: string): Promise<void> {
+/** Grund am Vorgang, wenn der Verkäufer den Lauf selbst abgebrochen hat. Von dort startet er oder der Prüfer neu. */
+export const VERKAEUFER_ABBRUCH = "verkaeufer_abbruch";
+
+async function fuehreAus(d: DossierTeile, id: string, lauf: number, dossier: DossierAnsicht, signal: AbortSignal, vorhandenesDossier?: string): Promise<void> {
   const { db, konfig } = d;
   const schritte: PhSchritt[] = [];
   const ordner = protokollOrdner(konfig.datenOrdner, id, lauf);
@@ -363,6 +369,7 @@ async function fuehreAus(d: DossierTeile, id: string, lauf: number, dossier: Dos
           schritte.push(s);
           merke.run(JSON.stringify(schritte), lauf);
         },
+        signal,
       );
     } catch (fehler) {
       ergebnis = { ok: false, grund: "fehler", detail: String(fehler).split("\n")[0]!.slice(0, 300), dossierUrl: null };
@@ -375,6 +382,13 @@ async function fuehreAus(d: DossierTeile, id: string, lauf: number, dossier: Dos
   if (offen?.status !== "laeuft") {
     d.log("ph_verworfen", { vorgang: id, lauf, ok: ergebnis.ok });
     return;
+  }
+
+  // Abbruch durch den Verkäufer (AK29): Die Screenshots dieses Laufs werden gelöscht, im Protokoll bleiben nur die Schritte.
+  const vomVerkaeufer = !ergebnis.ok && ergebnis.grund === "abgebrochen" && signal.aborted;
+  if (vomVerkaeufer) {
+    rmSync(ordner, { recursive: true, force: true });
+    for (const s of schritte) s.screenshot = null;
   }
 
   const dashUrl = webLink(ergebnis.dossierUrl);
@@ -403,12 +417,17 @@ async function fuehreAus(d: DossierTeile, id: string, lauf: number, dossier: Dos
       if (dashUrl) {
         db.prepare("UPDATE dossier SET ph_url = ?, geaendert_am = ? WHERE vorgang_id = ?").run(dashUrl, zeit, id);
       }
-      setzeZustand(db, id, "mensch_uebernimmt", { grund: ergebnis.grund, detail: ergebnis.detail });
+      setzeZustand(db, id, "mensch_uebernimmt", { grund: vomVerkaeufer ? VERKAEUFER_ABBRUCH : ergebnis.grund, detail: ergebnis.detail });
     }
     db.exec("COMMIT");
   } catch (fehler) {
     db.exec("ROLLBACK");
     throw fehler;
+  }
+
+  if (vomVerkaeufer) {
+    d.log("ph_abgebrochen", { vorgang: id, lauf, schritte: schritte.length });
+    return;
   }
 
   // Das Protokoll liegt auch als Datei neben den Screenshots.
@@ -425,6 +444,36 @@ async function fuehreAus(d: DossierTeile, id: string, lauf: number, dossier: Dos
     grund: ergebnis.ok ? null : ergebnis.grund,
     schritte: schritte.length,
   });
+}
+
+export type DossierAbbruch = { ok: true } | { ok: false; grund: "zustand" | "zu_spaet" | "laeuft_noch" };
+
+/** true, solange der laufende Lauf bei PriceHubble noch nichts angelegt hat. Nur dann darf der Verkäufer abbrechen. */
+export function istAbbrechbar(lauf: Pick<LaufAnsicht, "status" | "schritte"> | null): boolean {
+  return lauf?.status === "laeuft" && !lauf.schritte.some((s) => s.name === SCHRITT_ANLEGEN || s.name === "dossier_offen");
+}
+
+/**
+ * Der Verkäufer bricht den Hausdossier-Lauf ab (AK29). Das geht nur, solange das Protokoll den Schritt
+ * "anlegen_klick" nicht enthält: Danach kann bei PriceHubble ein Dossier liegen. Der Browser wird
+ * geschlossen, der Vorgang geht auf "mensch_uebernimmt" mit dem Grund "verkaeufer_abbruch". Die Zahlung bleibt.
+ */
+export async function brichDossierAb(d: DossierTeile, id: string): Promise<DossierAbbruch> {
+  if (leseZustand(d.db, id) !== "ph_laeuft") return { ok: false, grund: "zustand" };
+  if (!istAbbrechbar(ladeLaeufe(d, id)[0] ?? null)) return { ok: false, grund: "zu_spaet" };
+  const stopp = await stoppe(d.laeufe, laufSchluessel("dossier", id));
+  if (stopp === "kein_lauf") return { ok: false, grund: "zustand" };
+  if (leseZustand(d.db, id) === "ph_laeuft") return { ok: false, grund: "laeuft_noch" };
+  // Der Treiber nimmt den Abbruch ab dem Klick auf "Dossier anlegen" nicht mehr an. Dann ist der Lauf normal zu Ende gegangen.
+  const v = d.db.prepare("SELECT fehler FROM vorgang WHERE id = ?").get(id) as { fehler: string | null } | undefined;
+  return v?.fehler === VERKAEUFER_ABBRUCH ? { ok: true } : { ok: false, grund: "zu_spaet" };
+}
+
+/** Nach einem eigenen Abbruch startet der Verkäufer die Erstellung selbst neu. Sonst entscheidet der Prüfer. */
+export function starteNachAbbruch(d: DossierTeile, id: string): LaufStart {
+  const v = d.db.prepare("SELECT zustand, fehler FROM vorgang WHERE id = ?").get(id) as { zustand: string; fehler: string | null } | undefined;
+  if (v?.zustand !== "mensch_uebernimmt" || v.fehler !== VERKAEUFER_ABBRUCH) return { ok: false, grund: "zustand" };
+  return starteLauf(d, id);
 }
 
 // Der Marktwert gehört zu genau einem PriceHubble-PDF. Kommt ein neues, muss der Prüfer neu ablesen.

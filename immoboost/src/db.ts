@@ -193,6 +193,20 @@ const MIGRATIONEN: string[] = [
   ALTER TABLE dossier ADD COLUMN marktwert_durch TEXT;
   ALTER TABLE dossier ADD COLUMN marktwert_am TEXT;
   `,
+  // 7: Fortschritt langer Läufe (Check, neue Anzeige; AK25 bis AK30, ADR 0009). Nur eine neue Tabelle:
+  //    Vorhandene Daten bleiben, wie sie sind. Der Hausdossier-Lauf steht weiter in ph_lauf.
+  `
+  CREATE TABLE lauf (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    vorgang_id TEXT NOT NULL REFERENCES vorgang(id) ON DELETE CASCADE,
+    art TEXT NOT NULL CHECK (art IN ('check', 'anzeige')),
+    status TEXT NOT NULL CHECK (status IN ('laeuft', 'fertig', 'fehler', 'abgebrochen')),
+    schritte_json TEXT NOT NULL,
+    gestartet_am TEXT NOT NULL,
+    beendet_am TEXT
+  );
+  CREATE INDEX lauf_vorgang ON lauf(vorgang_id, art);
+  `,
 ];
 
 export function oeffneDb(pfad: string): DatabaseSync {

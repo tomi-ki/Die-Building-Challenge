@@ -11,11 +11,13 @@ import { baueReport } from "../report/report.js";
 import { formularToken, tokenStimmt } from "../sitzung.js";
 import { Angebot, NeueAnzeigeSeite } from "../views/anzeige.js";
 import { Ergebnis, Hinweisseite, KeinErgebnis } from "../views/ergebnis.js";
+import { CheckLauf, CheckLaufSeite, SchreibLauf, SchreibLaufSeite } from "../views/fortschritt.js";
 import { MusterExpose, musterBilder, type MusterExposeInhalt } from "../views/expose.js";
 import { Abmelden, PostfachListe, PostfachMail } from "../views/postfach.js";
 import { ReportDruck, ReportSeite } from "../views/report.js";
 import { ladeVorgang, leseZustand, type VorgangAnsicht } from "../vorgang/dienst.js";
-import { erzeugeAnzeige, exposeFrei, kaufeAnzeige, kaufeExpose, ladeNeueAnzeige, type KaufErgebnis } from "../vorgang/kauf.js";
+import { bezahleAnzeige, brichAnzeigeAb, exposeFrei, kaufeExpose, ladeNeueAnzeige, starteAnzeige } from "../vorgang/kauf.js";
+import { anzeigeStand, checkStand } from "../vorgang/stand.js";
 import { bestaetige, fordereReportAn, ladeKontakt, signaturStimmt, widerrufe } from "../vorgang/kontakt.js";
 import { ladeWeitergabe } from "../vorgang/weitergabe.js";
 
@@ -54,7 +56,7 @@ export function haengeTreppeAn(app: Hono<Umgebung>, t: AppTeile): void {
   const token = (c: C): string => formularToken(t.geheimnis, c.get("sitzung"));
 
   const nichtGefunden = (c: C): Antwort =>
-    c.html(<Hinweisseite titel="Nicht gefunden" text="Diesen Vorgang gibt es nicht." />, 404);
+    c.html(<Hinweisseite titel="Nicht gefunden" text="Diesen Vorgang gibt es nicht. Vielleicht wurde er abgebrochen oder gelöscht." />, 404);
 
   const abgelaufen = (c: C): Antwort =>
     c.html(
@@ -89,6 +91,11 @@ export function haengeTreppeAn(app: Hono<Umgebung>, t: AppTeile): void {
   };
 
   const zeigeErgebnis = (c: C, v: VorgangAnsicht, status: 200 | 422 = 200, meldung?: string): Antwort => {
+    // Solange der Check läuft oder wenn er an einem Schritt gescheitert ist, zeigt die Seite die Schritte (AK25, AK28).
+    if (v.zustand === "eingegeben" || v.zustand === "kein_ergebnis") {
+      const stand = checkStand(t, v.id);
+      if (stand) return c.html(<CheckLaufSeite id={v.id} stand={stand} grund={v.fehler} token={token(c)} />);
+    }
     if (v.zustand === "kein_ergebnis" || !v.bewertung) return c.html(<KeinErgebnis grund={v.fehler} />);
     const makler = v.maklerKennung ? findeMakler(t.db, v.maklerKennung) : null;
     return c.html(
@@ -101,6 +108,14 @@ export function haengeTreppeAn(app: Hono<Umgebung>, t: AppTeile): void {
   app.get("/v/:id", (c) => {
     const v = ladeVorgang(t.db, c.req.param("id"));
     return v ? zeigeErgebnis(c, v) : nichtGefunden(c);
+  });
+
+  // Der Stand des Checks als HTML-Stück. Das Skript der Seite fragt ihn zweimal je Sekunde ab (ADR 0009).
+  app.get("/v/:id/stand", (c) => {
+    const v = ladeVorgang(t.db, c.req.param("id"));
+    const stand = v ? checkStand(t, v.id) : null;
+    if (!v || !stand) return c.notFound();
+    return c.html(<CheckLauf id={v.id} stand={stand} grund={v.fehler} token={token(c)} />);
   });
 
   // ---- S3: Report gegen bestätigte E-Mail ----
@@ -196,35 +211,67 @@ export function haengeTreppeAn(app: Hono<Umgebung>, t: AppTeile): void {
     if (!z.ok) return z.antwort;
     if (istMindestens(z.v.zustand, "anzeige_fertig")) return c.redirect(`/v/${z.v.id}/anzeige`, 303);
     return c.html(
-      <Angebot v={z.v} token={token(c)} bezahlt={z.v.zustand === "anzeige_bezahlt"} fehler={c.req.query("fehler") === "1"} />,
+      <Angebot
+        v={z.v}
+        token={token(c)}
+        bezahlt={z.v.zustand === "anzeige_bezahlt"}
+        fehler={c.req.query("fehler") === "1"}
+        abgebrochen={c.req.query("abgebrochen") === "1"}
+      />,
     );
   });
 
-  const nachKauf = (c: C, id: string, r: KaufErgebnis): Response => {
-    if (r.ok) return c.redirect(`/v/${id}/anzeige`, 303);
-    return c.redirect(`/v/${id}/angebot${r.grund === "ki" ? "?fehler=1" : ""}`, 303);
+  // Das Schreiben läuft im Hintergrund. Der Aufruf antwortet sofort, die nächste Seite zeigt die Schritte (ADR 0009).
+  const starteSchreiben = (c: C, id: string): Response => {
+    const start = starteAnzeige(t, id);
+    return c.redirect(start.ok || start.grund === "laeuft" ? `/v/${id}/anzeige` : `/v/${id}/angebot`, 303);
   };
 
   app.post("/v/:id/anzeige-kaufen", async (c) => {
     if (!(await formular(c))) return abgelaufen(c);
     const id = c.req.param("id");
     if (!leseZustand(t.db, id)) return nichtGefunden(c);
-    return nachKauf(c, id, await kaufeAnzeige(t, id));
+    if (!bezahleAnzeige(t, id)) return c.redirect(`/v/${id}/angebot`, 303);
+    return starteSchreiben(c, id);
   });
 
   app.post("/v/:id/anzeige-erzeugen", async (c) => {
     if (!(await formular(c))) return abgelaufen(c);
     const id = c.req.param("id");
     if (!leseZustand(t.db, id)) return nichtGefunden(c);
-    return nachKauf(c, id, await erzeugeAnzeige(t, id));
+    return starteSchreiben(c, id);
+  });
+
+  // AK29: Der Verkäufer bricht das Schreiben ab. Die Zahlung bleibt, er kann neu schreiben lassen.
+  app.post("/v/:id/anzeige-abbrechen", async (c) => {
+    if (!(await formular(c))) return abgelaufen(c);
+    const id = c.req.param("id");
+    if (!leseZustand(t.db, id)) return nichtGefunden(c);
+    const steht = await brichAnzeigeAb(t, id);
+    return c.redirect(steht ? `/v/${id}/angebot?abgebrochen=1` : `/v/${id}/anzeige`, 303);
   });
 
   app.get("/v/:id/anzeige", (c) => {
     const z = zugang(c, "report_fertig");
     if (!z.ok) return z.antwort;
+    if (z.v.zustand === "anzeige_bezahlt") {
+      // Bezahlt und noch nicht fertig: Läuft das Schreiben oder ist es an einem Schritt gescheitert, zeigt die Seite die Schritte.
+      const stand = anzeigeStand(t, z.v.id);
+      if (stand && (stand.status === "laeuft" || stand.status === "fehler")) {
+        return c.html(<SchreibLaufSeite v={z.v} stand={stand} token={token(c)} />);
+      }
+    }
     const dok = istMindestens(z.v.zustand, "anzeige_fertig") ? ladeNeueAnzeige(t, z.v.id) : null;
     if (!dok) return c.redirect(`/v/${z.v.id}/angebot`, 303);
     return c.html(<NeueAnzeigeSeite v={z.v} dok={dok} exposePreisEur={t.konfig.exposePreisEur} />);
+  });
+
+  app.get("/v/:id/anzeige/stand", (c) => {
+    const z = zugang(c, "report_fertig");
+    if (!z.ok) return c.notFound();
+    const stand = anzeigeStand(t, z.v.id);
+    if (!stand) return c.notFound();
+    return c.html(<SchreibLauf v={z.v} stand={stand} token={token(c)} />);
   });
 
   // ---- S5: Musterexposé, gratis oder gegen simulierte Zahlung (Schalter EXPOSE_PREIS_EUR) ----

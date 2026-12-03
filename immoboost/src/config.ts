@@ -28,8 +28,14 @@ export interface Konfig {
   port: number;
   /** Adresse, unter der die Links in den Mails erreichbar sind. */
   basisUrl: string;
+  /** Datenbank, Uploads, PDFs, Protokolle. Standard: data im Projekt, sonst der Ordner aus IMMOBOOST_DATEN. */
   datenOrdner: string;
   demoOrdner: string;
+  /**
+   * Schaulauf der Demo: Mit festen Antworten dauert ein Check unter einer Sekunde. Damit man die
+   * Schritte sieht, hält der Lauf nach jedem echten Schritt kurz an, zusammen so lange (ms). 0 = aus.
+   */
+  demoPauseMs: number;
   modell: string;
   apiSchluesselDa: boolean;
   /** Wer bewertet und schreibt: die Claude-API oder die festen Demo-Antworten (Schalter IMMOBOOST_KI). */
@@ -100,12 +106,23 @@ const ja = (roh: string | undefined): boolean => roh?.trim().toLowerCase() === "
  * Das echte Dash ist nur das Ziel, wenn beide Schalter stehen: PH_ZIEL=echt und
  * PH_VERTRAG_GEPRUEFT=ja. Sonst läuft alles gegen die nachgebaute Seite.
  */
-export function ladePhKonfig(env: NodeJS.ProcessEnv, port: number): PhKonfig {
+/**
+ * Wo die Daten liegen. Ohne Schalter im Ordner data des Projekts. Mit IMMOBOOST_DATEN in einem eigenen
+ * Ordner: So laufen zwei Server nebeneinander (zum Beispiel Probe und Demo), ohne sich Datenbank,
+ * Uploads oder Browser-Profil zu teilen. Ein Pfad ohne Laufwerk gilt vom Projektordner aus.
+ */
+export function liesDatenOrdner(env: NodeJS.ProcessEnv): string {
+  const roh = env.IMMOBOOST_DATEN?.trim() ?? "";
+  return roh === "" ? path.join(WURZEL, "data") : path.resolve(WURZEL, roh);
+}
+
+export function ladePhKonfig(env: NodeJS.ProcessEnv, port: number, datenOrdner: string = liesDatenOrdner(env)): PhKonfig {
   const echt = env.PH_ZIEL?.trim() === "echt" && ja(env.PH_VERTRAG_GEPRUEFT);
   return {
     ziel: echt ? "echt" : "nachbau",
     basisUrl: echt ? "https://dash.pricehubble.com" : `http://127.0.0.1:${port}/ph-nachbau`,
-    profilOrdner: echt ? path.join(WURZEL, ".pw-profile") : path.join(WURZEL, "data", "pw-nachbau"),
+    // Das Profil für das echte Dash bleibt, wo es ist: Dort liegt die Anmeldung des Konto-Inhabers.
+    profilOrdner: echt ? path.join(WURZEL, ".pw-profile") : path.join(datenOrdner, "pw-nachbau"),
     // Am echten Dash meldet sich ein Mensch an und sieht zu: immer mit Fenster.
     sichtbar: echt || ja(env.PH_SICHTBAR),
     trocken: ja(env.PH_TROCKEN),
@@ -145,12 +162,14 @@ export function ladeDemoZugaenge(env: NodeJS.ProcessEnv = process.env): DemoZuga
 
 export function ladeKonfig(env: NodeJS.ProcessEnv = process.env): Konfig {
   const port = zahl(env.IMMOBOOST_PORT, 8810);
+  const datenOrdner = liesDatenOrdner(env);
   return {
     host: "127.0.0.1", // nie 0.0.0.0: die Demo ist nur lokal erreichbar
     port,
     basisUrl: `http://127.0.0.1:${port}`,
-    datenOrdner: path.join(WURZEL, "data"),
+    datenOrdner,
     demoOrdner: path.join(WURZEL, "demo"),
+    demoPauseMs: Math.min(Math.round(zahl(env.IMMOBOOST_DEMO_PAUSE_MS, 5000)), 60_000),
     modell: env.IMMOBOOST_MODELL?.trim() || "claude-opus-5-5",
     apiSchluesselDa: Boolean(env.ANTHROPIC_API_KEY?.trim()),
     ki: waehleKi(env),
@@ -160,6 +179,6 @@ export function ladeKonfig(env: NodeJS.ProcessEnv = process.env): Konfig {
     gewichte: ladeGewichte(),
     kapitalbindungProzentPa: ladeKapitalbindung(),
     preisempfehlung: ladePreisAnnahmen(),
-    ph: ladePhKonfig(env, port),
+    ph: ladePhKonfig(env, port, datenOrdner),
   };
 }

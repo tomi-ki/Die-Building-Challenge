@@ -41,8 +41,30 @@ export function darfWechseln(von: Zustand, nach: Zustand): boolean {
   return ERLAUBT[von].includes(nach);
 }
 
+/**
+ * Status eines Laufs im Hintergrund (Check, neue Anzeige; ADR 0009). Der Vorgang selbst bekommt dafür
+ * keinen neuen Zustand: Ein laufender Check steht auf "eingegeben", eine Anzeige in Arbeit auf
+ * "anzeige_bezahlt". Ein Lauf endet genau einmal und ändert sich danach nicht mehr.
+ */
+export const LAUF_STATUS = ["laeuft", "fertig", "fehler", "abgebrochen"] as const;
+
+export type LaufStatus = (typeof LAUF_STATUS)[number];
+
+export function darfLaufWechseln(von: LaufStatus, nach: LaufStatus): boolean {
+  return von === "laeuft" && nach !== "laeuft";
+}
+
+export function wechsleLauf(von: LaufStatus, nach: LaufStatus): LaufStatus {
+  if (!darfLaufWechseln(von, nach)) throw new UnerlaubterWechsel(von, nach);
+  return nach;
+}
+
+export function istLaufStatus(s: string): s is LaufStatus {
+  return (LAUF_STATUS as readonly string[]).includes(s);
+}
+
 export class UnerlaubterWechsel extends Error {
-  constructor(von: Zustand, nach: Zustand) {
+  constructor(von: string, nach: string) {
     super(`Zustandswechsel nicht erlaubt: ${von} -> ${nach}`);
     this.name = "UnerlaubterWechsel";
   }

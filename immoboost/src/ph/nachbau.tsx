@@ -40,6 +40,8 @@ export interface NachbauDossier {
   privat: boolean;
   felder: Record<string, string>;
   fotos: number;
+  /** Dateinamen der Fotos in der Reihenfolge, in der sie ankamen. Das oberste Bild ist das Titelbild. */
+  fotoNamen: string[];
 }
 
 export interface NachbauZustand {
@@ -340,8 +342,8 @@ function DossierSeite(p: { praefix: string; d: NachbauDossier; sperreMs: number 
 }
 
 const text = (wert: unknown): string => (typeof wert === "string" ? wert.trim() : "");
-const dateien = (wert: unknown): number =>
-  (Array.isArray(wert) ? wert : wert === undefined ? [] : [wert]).filter((x) => x instanceof File && x.size > 0).length;
+const dateien = (wert: unknown): string[] =>
+  (Array.isArray(wert) ? wert : wert === undefined ? [] : [wert]).filter((x): x is File => x instanceof File && x.size > 0).map((x) => x.name);
 
 /** Standardschriften im PDF kennen nur Latin-1. Alles andere wird ersetzt. */
 const latin = (s: string): string => s.replace(/[^\x20-\x7E\xA0-\xFF]/g, "?");
@@ -389,6 +391,7 @@ export function erstelleNachbau(o: NachbauOptionen = {}): { app: Hono; zustand: 
     privat: true,
     felder: { adresse: "Musterweg 3, 00000 Musterstadt" },
     fotos: 0,
+    fotoNamen: [],
   });
 
   const app = new Hono();
@@ -501,12 +504,14 @@ export function erstelleNachbau(o: NachbauOptionen = {}): { app: Hono; zustand: 
       if (t) felder[name] = t;
     }
     const id = randomBytes(6).toString("hex");
+    const fotoNamen = dateien(body.fotos);
     zustand.dossiers.set(id, {
       id,
       titel: text(body.title) || "Ohne Titel",
       privat: false,
       felder,
-      fotos: dateien(body.fotos),
+      fotos: fotoNamen.length,
+      fotoNamen,
     });
     return c.redirect(`${praefix}/dossier/${id}/overview`, 303);
   });

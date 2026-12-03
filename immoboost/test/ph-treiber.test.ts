@@ -88,6 +88,76 @@ async function laufe(
 
 const eigene = (z: NachbauZustand) => [...z.dossiers.values()].filter((d) => !d.privat);
 
+describe("AK29 Abbruch des Laufs", () => {
+  /** Lässt den Lauf laufen und bricht ab, sobald der genannte Schritt gemeldet ist. */
+  async function laufeMitAbbruchBei(ctx: TestContext, basisUrl: string, schritt: string) {
+    const treiber = erstellePlaywrightTreiber({
+      ziel: "nachbau",
+      basisUrl,
+      profilOrdner: path.join(ordner, "profil"),
+      sichtbar: false,
+      trocken: false,
+      anmeldeWarteMs: 6000,
+      exportWarteMs: 10_000,
+      schrittWarteMs: 8000,
+    });
+    const abbruch = new AbortController();
+    const schritte: PhSchritt[] = [];
+    let abgebrochenUm = 0;
+    const pdf = path.join(ordner, "dossier", "pricehubble.pdf");
+    const ergebnis = await treiber.fuehreAus(
+      { titel: TITEL, eingabe: eingabe(), fotos: FOTOS, protokollOrdner: path.join(ordner, "protokoll"), pdfZiel: pdf },
+      (s) => {
+        schritte.push(s);
+        if (s.name === schritt && abgebrochenUm === 0) {
+          abgebrochenUm = Date.now();
+          abbruch.abort();
+        }
+      },
+      abbruch.signal,
+    );
+    if (!ergebnis.ok && ergebnis.grund === "browser") ctx.skip();
+    return { ergebnis, schritte, pdf, dauerNachAbbruch: Date.now() - abgebrochenUm };
+  }
+
+  it("schließt den Browser binnen 2 Sekunden, solange nichts angelegt ist: Im Dash liegt danach kein Dossier", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau();
+    const { ergebnis, schritte, pdf, dauerNachAbbruch } = await laufeMitAbbruchBei(ctx, basisUrl, "formular_offen");
+    expect(ergebnis).toMatchObject({ ok: false, grund: "abgebrochen", dossierUrl: null });
+    expect(dauerNachAbbruch).toBeLessThan(2000);
+    expect(schritte.map((s) => s.name)).not.toContain("anlegen_klick");
+    expect(schritte.at(-1)).toMatchObject({ name: "abbruch", ok: false });
+    expect(eigene(zustand)).toHaveLength(0);
+    expect(existsSync(pdf)).toBe(false);
+  });
+
+  it("nimmt ab dem Klick auf „Dossier anlegen“ keinen Abbruch mehr an und bringt das Dossier zu Ende", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau();
+    const { ergebnis, schritte, pdf } = await laufeMitAbbruchBei(ctx, basisUrl, "anlegen_klick");
+    expect(ergebnis).toMatchObject({ ok: true });
+    expect(schritte.map((s) => s.name)).toContain("export");
+    expect(eigene(zustand)).toHaveLength(1);
+    expect(existsSync(pdf)).toBe(true);
+  });
+
+  it("startet keinen Browser, wenn der Abbruch schon vor dem Start da ist", async () => {
+    const { zustand, basisUrl } = await starteNachbau();
+    const treiber = erstellePlaywrightTreiber({ ziel: "nachbau", basisUrl, profilOrdner: path.join(ordner, "profil"), sichtbar: false, trocken: false, anmeldeWarteMs: 6000, exportWarteMs: 10_000 });
+    const abbruch = new AbortController();
+    abbruch.abort();
+    const schritte: PhSchritt[] = [];
+    const ergebnis = await treiber.fuehreAus(
+      { titel: TITEL, eingabe: eingabe(), fotos: FOTOS, protokollOrdner: path.join(ordner, "protokoll"), pdfZiel: path.join(ordner, "x.pdf") },
+      (s) => schritte.push(s),
+      abbruch.signal,
+    );
+    expect(ergebnis).toMatchObject({ ok: false, grund: "abgebrochen" });
+    expect(schritte).toHaveLength(0);
+    expect(existsSync(path.join(ordner, "profil"))).toBe(false);
+    expect(eigene(zustand)).toHaveLength(0);
+  });
+});
+
 describe("AK12 PriceHubble-Lauf gegen die nachgebaute Seite", () => {
   it("legt das Dossier an, lädt die Fotos hoch und speichert das PDF", async (ctx) => {
     const { zustand, basisUrl } = await starteNachbau();
@@ -123,6 +193,8 @@ describe("AK12 PriceHubble-Lauf gegen die nachgebaute Seite", () => {
       expect(d!.felder[`${raum}Condition`]).toBe("well_maintained");
     }
     expect(d!.fotos).toBe(FOTOS.length);
+    // Der Treiber übergibt die Fotos in der Reihenfolge der Anzeige: Bild 1 steht oben und ist das Titelbild.
+    expect(d!.fotoNamen).toEqual(FOTOS.map((f) => path.basename(f)));
 
     expect(readFileSync(pdf).subarray(0, 5).toString()).toBe("%PDF-");
     if (ergebnis.ok) expect(ergebnis.dossierUrl).toBe(`${basisUrl}/dossier/${d!.id}/overview`);

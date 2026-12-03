@@ -5,6 +5,8 @@ import type { AppTeile, Umgebung } from "../app-typen.js";
 import { istMindestens } from "../domain/zustand.js";
 import { formularToken, tokenStimmt } from "../sitzung.js";
 import { DossierAngebot, DossierStatus, PrueferListe, PrueferVorgang } from "../views/dossier.js";
+import { DossierLauf } from "../views/fortschritt.js";
+import { dossierStand } from "../vorgang/stand.js";
 import { Hinweisseite } from "../views/ergebnis.js";
 import { ladeVorgang, type VorgangAnsicht } from "../vorgang/dienst.js";
 import { leseNachtrag, type NachtragFeld } from "../ph/felder.js";
@@ -13,6 +15,8 @@ import { ladeWeitergabe } from "../vorgang/weitergabe.js";
 import {
   baueEingabe,
   brauchtMarktwert,
+  brichDossierAb,
+  starteNachAbbruch,
   kaufeDossier,
   ladeDossier,
   ladeLaeufe,
@@ -63,18 +67,19 @@ const PDF_KOPF = {
 };
 
 /** Die Seite des Verkäufers zum Hausdossier. Auch die Einwilligung zur Weitergabe zeigt sie, mit Meldung. */
-export function zeigeDossierStatus(c: C, t: AppTeile, v: VorgangAnsicht, status: 200 | 422 = 200, meldung?: string) {
+export function zeigeDossierStatus(c: C, t: AppTeile, v: VorgangAnsicht, status: 200 | 422 = 200, meldung?: string, laufMeldung?: string) {
   const dossier = ladeDossier(t, v.id);
   if (!dossier) return c.redirect(`/v/${v.id}/dossier-angebot`, 303);
   return c.html(
     <DossierStatus
       v={v}
       dossier={dossier}
-      lauf={ladeLaeufe(t, v.id)[0] ?? null}
+      stand={dossierStand(t, v.id)}
       nachbau={t.ph.ziel === "nachbau"}
       token={formularToken(t.geheimnis, c.get("sitzung"))}
       weitergabe={ladeWeitergabe(t, v.id)}
       meldung={meldung}
+      laufMeldung={laufMeldung}
     />,
     status,
   );
@@ -146,6 +151,48 @@ export function haengeDossierAn(app: Hono<Umgebung>, t: AppTeile): void {
     const v = ladeVorgang(t.db, c.req.param("id"));
     if (!v) return nichtGefunden(c);
     return zeigeDossierStatus(c, t, v);
+  });
+
+  // Der Stand des Laufs als HTML-Stück. Das Skript der Seite fragt ihn zweimal je Sekunde ab (ADR 0009).
+  app.get("/v/:id/dossier/stand", (c) => {
+    const v = ladeVorgang(t.db, c.req.param("id"));
+    const stand = v ? dossierStand(t, v.id) : null;
+    if (!v || !stand) return c.notFound();
+    return c.html(<DossierLauf id={v.id} stand={stand} token={token(c)} />);
+  });
+
+  // AK29: Abbrechen geht nur, solange bei PriceHubble noch nichts angelegt ist. Die Zahlung bleibt.
+  app.post("/v/:id/dossier-abbrechen", async (c) => {
+    const body = await c.req.parseBody();
+    if (!tokenStimmt(t.geheimnis, c.get("sitzung"), body._t)) return abgelaufen(c);
+    const v = ladeVorgang(t.db, c.req.param("id"));
+    if (!v) return nichtGefunden(c);
+    const r = await brichDossierAb(t, v.id);
+    const danach = ladeVorgang(t.db, v.id) ?? v;
+    if (r.ok || r.grund === "zustand") return c.redirect(`/v/${v.id}/dossier`, 303);
+    return zeigeDossierStatus(
+      c,
+      t,
+      danach,
+      422,
+      undefined,
+      r.grund === "zu_spaet"
+        ? "Abbrechen ging nicht mehr: Das Dossier wurde bei PriceHubble schon angelegt."
+        : "Der Lauf hat noch nicht angehalten. Bitte sehen Sie gleich noch einmal nach.",
+    );
+  });
+
+  // Nach einem eigenen Abbruch startet der Verkäufer die Erstellung selbst neu.
+  app.post("/v/:id/dossier-starten", async (c) => {
+    const body = await c.req.parseBody();
+    if (!tokenStimmt(t.geheimnis, c.get("sitzung"), body._t)) return abgelaufen(c);
+    const v = ladeVorgang(t.db, c.req.param("id"));
+    if (!v) return nichtGefunden(c);
+    const r = starteNachAbbruch(t, v.id);
+    if (!r.ok && r.grund === "belegt") {
+      return zeigeDossierStatus(c, t, v, 422, undefined, "Gerade läuft die Erstellung für ein anderes Dossier. Bitte versuchen Sie es in einer Minute noch einmal.");
+    }
+    return c.redirect(`/v/${v.id}/dossier`, 303);
   });
 
   // AK15: Der Verkäufer bekommt das Dossier erst nach der Freigabe durch einen Menschen.

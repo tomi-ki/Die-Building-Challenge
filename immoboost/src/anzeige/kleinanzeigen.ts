@@ -78,20 +78,45 @@ export function leseAnzeigenSeite(html: string): GeleseneAnzeige | null {
     .get()
     .filter((s) => s.length > 0);
 
-  // Bild-Adressen stehen sauber in den JSON-LD-Blöcken (ImageObject.contentUrl).
-  const bildUrls: string[] = [];
-  $('script[type="application/ld+json"]').each((_, el) => {
-    try {
-      const daten = JSON.parse($(el).text()) as { "@type"?: string; contentUrl?: unknown };
-      if (daten["@type"] === "ImageObject" && typeof daten.contentUrl === "string" && istBildLink(daten.contentUrl)) {
-        if (!bildUrls.includes(daten.contentUrl)) bildUrls.push(daten.contentUrl);
-      }
-    } catch {
-      // kaputter Block: überspringen
-    }
-  });
+  return { titel, preis, ort, eingestelltAm, merkmale, ausstattung, beschreibung, bildUrls: leseGalerie($) };
+}
 
-  return { titel, preis, ort, eingestelltAm, merkmale, ausstattung, beschreibung, bildUrls };
+/**
+ * Bild-Adressen der Anzeige selbst, in der Reihenfolge der Galerie: Bild 1 der Galerie bleibt Bild 1.
+ * Gelesen wird nur die Galerie (`#viewad-product .galleryimage-element`). Bild-Einträge stehen auf der Seite
+ * auch unter „Andere Anzeigen des Anbieters“ und „Das könnte dich auch interessieren“: Am 03.12.2026 kamen so
+ * 12 fremde Bilder in einen Check. Findet sich in der Galerie kein Bild, bleibt die Liste leer.
+ * Je Element zählt der Bild-Eintrag (JSON-LD, ImageObject.contentUrl), sonst die Adresse am `img`.
+ */
+function leseGalerie($: cheerio.CheerioAPI): string[] {
+  const bildUrls: string[] = [];
+  const gesehen = new Set<string>();
+  $("#viewad-product .galleryimage-element").each((_, el) => {
+    const $el = $(el);
+    const kandidaten: string[] = [];
+    $el.find('script[type="application/ld+json"]').each((_, block) => {
+      try {
+        const daten = JSON.parse($(block).text()) as { "@type"?: string; contentUrl?: unknown };
+        if (daten["@type"] === "ImageObject" && typeof daten.contentUrl === "string") kandidaten.push(daten.contentUrl);
+      } catch {
+        // kaputter Block: überspringen
+      }
+    });
+    // Spät geladene Bilder tragen die Adresse in data-imgsrc, im src steht dann ein Platzhalter.
+    const $img = $el.find("img").first();
+    for (const name of ["data-imgsrc", "src"]) {
+      const wert = $img.attr(name);
+      if (wert) kandidaten.push(wert);
+    }
+    const adresse = kandidaten.find(istBildLink);
+    if (!adresse) return;
+    // Dasselbe Bild kann in anderer Größe wiederkehren (?rule=...). Der Pfad benennt das Bild.
+    const bild = new URL(adresse).pathname;
+    if (gesehen.has(bild)) return;
+    gesehen.add(bild);
+    bildUrls.push(adresse);
+  });
+  return bildUrls;
 }
 
 /** Baut aus der gelesenen Seite den Anzeigentext, so wie ihn ein Verkäufer einfügen würde. */

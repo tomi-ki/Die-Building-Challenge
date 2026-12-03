@@ -19,6 +19,7 @@ import type { PhAuftrag, PhErgebnis, PhSchritt, PhTreiber } from "../src/ph/trei
 import { Mengenbegrenzer } from "../src/sitzung.js";
 import { kaufeDossier, starteLauf } from "../src/vorgang/dossier.js";
 import { kaufeAnzeige } from "../src/vorgang/kauf.js";
+import { neuesRegister, ruhe } from "../src/vorgang/lauf.js";
 import { bestaetige, fordereReportAn } from "../src/vorgang/kontakt.js";
 import { listeMails } from "../src/mail/mailer.js";
 import { PDFDocument } from "pdf-lib";
@@ -114,13 +115,19 @@ export function falscherTreiber(
       warte = new Promise<void>((fertig) => (weiter = fertig));
       return weiter;
     },
-    async fuehreAus(a: PhAuftrag, melde: (s: PhSchritt) => void): Promise<PhErgebnis> {
+    async fuehreAus(a: PhAuftrag, melde: (s: PhSchritt) => void, signal?: AbortSignal): Promise<PhErgebnis> {
       auftraege.push(a);
-      if (warte) {
-        await warte;
-        warte = null;
-      }
       melde({ name: "formular_offen", ok: true, text: "Das Formular ist offen.", screenshot: null, zeit: new Date().toISOString() });
+      if (warte) {
+        // Wie der echte Treiber: Solange nichts angelegt ist, beendet ein Abbruch den Lauf.
+        const abbruch = new Promise<"abbruch">((fertig) => signal?.addEventListener("abort", () => fertig("abbruch"), { once: true }));
+        const ende = await Promise.race([warte.then(() => "weiter" as const), abbruch]);
+        warte = null;
+        if (ende === "abbruch" || signal?.aborted) {
+          melde({ name: "abbruch", ok: false, text: "Der Lauf wurde abgebrochen.", screenshot: null, zeit: new Date().toISOString() });
+          return { ok: false, grund: "abgebrochen", detail: "Der Lauf wurde abgebrochen, bevor ein Dossier angelegt war.", dossierUrl: null };
+        }
+      }
       const r = ergebnis ?? { ok: true, dossierUrl: "http://127.0.0.1:8810/ph-nachbau/dossier/test", hinweise: [] };
       // Wie der echte Treiber: Vor dem Klick auf "Dossier anlegen" steht ein eigener Schritt im Protokoll.
       if (r.ok || ["anlegen", "fremdes_dossier", "export"].includes(r.grund)) {
@@ -168,6 +175,13 @@ export interface BauOptionen {
   /** Zugänge für Makler und Prüfer. Standard: die Test-Zugänge. */
   zugaenge?: DemoZugaenge;
   anmeldeBegrenzer?: Mengenbegrenzer;
+  /** Schaulauf der Demo in ms. In Tests 0, damit nichts wartet. */
+  demoPauseMs?: number;
+  /**
+   * false = Die App antwortet wie im Betrieb sofort, der Lauf arbeitet im Hintergrund weiter. So prüfen Tests
+   * den Stand unterwegs. Standard: Nach jedem Aufruf wartet der Test, bis kein Lauf mehr arbeitet.
+   */
+  laeufeAbwarten?: boolean;
 }
 
 /** Baut die App mit einer Datenbank im Arbeitsspeicher und Attrappen für alles, was nach außen ginge. */
@@ -180,6 +194,7 @@ export function baueApp(o: BauOptionen) {
     basisUrl: "http://127.0.0.1:8810",
     datenOrdner: o.ordner,
     demoOrdner: DEMO,
+    demoPauseMs: o.demoPauseMs ?? 0,
     modell: "test",
     apiSchluesselDa: false,
     ki: "attrappe",
@@ -204,6 +219,7 @@ export function baueApp(o: BauOptionen) {
     pdf,
     ph: o.treiber ?? falscherTreiber(),
     phSperre: { aktiv: null },
+    laeufe: neuesRegister(),
     log: (ereignis, daten) => {
       ereignisse.push({ ereignis, daten });
     },
@@ -213,7 +229,21 @@ export function baueApp(o: BauOptionen) {
     abrufBegrenzer: new Mengenbegrenzer(abrufeProStunde, 3_600_000),
     anmeldeBegrenzer: o.anmeldeBegrenzer ?? new Mengenbegrenzer(1000, 3_600_000),
   };
-  return { app: erstelleApp(teile), db, ereignisse, konfig, teile };
+  const app = erstelleApp(teile);
+  if (o.laeufeAbwarten !== false) {
+    // Check und neue Anzeige laufen im Hintergrund (ADR 0009). Die meisten Tests wollen das Ergebnis sehen:
+    // Nach jedem Aufruf wartet der Test deshalb, bis kein Lauf mehr arbeitet. Der Hausdossier-Lauf zählt nicht dazu.
+    const anfrage = app.request.bind(app);
+    const istDossier = (schluessel: string): boolean => schluessel.startsWith("dossier:");
+    app.request = (async (...argumente: Parameters<typeof anfrage>) => {
+      const antwort = await anfrage(...argumente);
+      while ([...teile.laeufe.aktiv.keys()].some((k) => !istDossier(k))) {
+        await Promise.allSettled([...teile.laeufe.aktiv.entries()].filter(([k]) => !istDossier(k)).map(([, x]) => x.fertig));
+      }
+      return antwort;
+    }) as typeof app.request;
+  }
+  return { app, db, ereignisse, konfig, teile, ruhe: () => ruhe(teile.laeufe) };
 }
 
 export type TestApp = ReturnType<typeof baueApp>["app"];
@@ -271,6 +301,8 @@ export async function bisReport(a: Aufbau, o: { makler?: string; email?: string 
     body: formular({ _t: token, link: demo.link, text: "" }),
   });
   const id = res.headers.get("location")!.slice(3);
+  // Der Check läuft im Hintergrund. Hier zählt das Ergebnis.
+  await a.ruhe();
   const r = await fordereReportAn(a.teile, id, o.email ?? "herr.k@beispiel.example");
   if (!r.ok) throw new Error(`Report nicht angefordert: ${r.grund}`);
   const mail = listeMails(a.db).find((m) => m.art === "bestaetigung" && m.vorgangId === id)!;

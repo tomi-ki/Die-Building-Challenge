@@ -1,12 +1,12 @@
 # ImmoBoost - Spezifikation
 
-**Stand:** 03.12.2026 · **Status:** Go für P1 am 02.12.2026, P1 bis P4 gebaut, Hausdossier als Maklereinschätzung gebaut (Version 0.6.0) · **Branch:** `immoboost-bau` · **Phase:** Halt vor dem echten Durchlauf und dem Demo-Durchlauf (P5)
+**Stand:** 03.12.2026 · **Status:** Go für P1 am 02.12.2026, P1 bis P4 gebaut, Hausdossier als Maklereinschätzung gebaut (Version 0.6.0), Fortschrittsanzeige für lange Läufe gebaut (Version 0.7.0) · **Branch:** `immoboost-bau` · **Phase:** Halt vor dem echten Durchlauf und dem Demo-Durchlauf (P5)
 
 > **TL;DR:** ImmoBoost prüft die Kleinanzeige eines Privatverkäufers kostenlos, liefert gegen bestätigte E-Mail einen Report und verkauft danach eine neue Anzeige (15 €) und ein Hausdossier (300 €). Der Makler, der ImmoBoost bewirbt, bekommt den Kontakt nur mit eigener Einwilligung des Verkäufers. Gebaut wird eine lokale Demo der ganzen Treppe für das Abgabe-Video am 13.12.2026. Zahlung und E-Mail-Versand sind simuliert.
 
 ## 1. Ziel und Erfolgskriterium
 
-Ein Durchlauf mit der Beispiel-Anzeige läuft auf einem Rechner von der Eingabe bis zum freigegebenen Hausdossier und zum Lead im Makler-Dashboard, ohne dass jemand Code anfasst. Alle Abnahmekriterien aus Kapitel 4 (AK1 bis AK24) sind gezeigt, die Tests sind grün.
+Ein Durchlauf mit der Beispiel-Anzeige läuft auf einem Rechner von der Eingabe bis zum freigegebenen Hausdossier und zum Lead im Makler-Dashboard, ohne dass jemand Code anfasst. Alle Abnahmekriterien aus Kapitel 4 (AK1 bis AK30) sind gezeigt, die Tests sind grün.
 
 **Gangart:** Produkt-Regeln für alles, was Personen betrifft (Einwilligung, Anmeldung, Geheimnisse, Tests). Betrieb nur lokal auf `127.0.0.1`.
 
@@ -29,6 +29,7 @@ Ein Durchlauf mit der Beispiel-Anzeige läuft auf einem Rechner von der Eingabe 
 | S5 Musterexposé | Ein festes Beispiel „So könnte Ihr Exposé aussehen“ | AK11 |
 | S6 Hausdossier (300 €) | Bezahlknopf (simuliert), Dossier nach Freigabe: die Einschätzung, die sonst ein Makler macht | AK12-AK15, AK22-AK24 |
 | S7 Kontakt an den Makler | Freiwillige Checkbox, Makler sieht den Lead | AK16-AK18 |
+| S2, S4, S6: lange Wartezeiten | Schritte, Balken, Restzeit, Knopf „Abbrechen“ statt Drehkreis | AK25-AK30 |
 
 ## 4. Abnahmekriterien
 
@@ -79,6 +80,17 @@ Das Hausdossier liest sich wie die Einschätzung, die sonst ein Makler macht. Da
 - **AK20:** Der Demo-Fall ist eine **erfundene Beispiel-Anzeige** („Herr K. aus Erfurt“) mit eigenen Texten und eigenen oder erzeugten Bildern. Erzeugte Bilder sind als Beispielbild gekennzeichnet. Es kommen keine Texte, Bilder oder Namen aus echten Anzeigen ins Repo oder ins Video.
 - **AK21:** Ein Befehl startet alles lokal. Die README erklärt Start, Demo-Durchlauf und Fallen.
 
+**Lange Wartezeiten: Fortschritt statt Drehkreis** (Entscheidung vom 03.12.2026, Bauart in ADR 0009)
+
+Gilt für drei Stellen: Gratis-Check, neue Anzeige schreiben, Hausdossier-Lauf. Kurze Klicks behalten den Drehkreis.
+
+- **AK25 Schrittfolge:** Das Absenden antwortet sofort, die Arbeit läuft im Hintergrund. Die Seite zeigt die Schritte in Klartext: fertige mit Haken, den laufenden hervorgehoben mit einer Zeile, was gerade geschieht, kommende blass. Jeder angezeigte Schritt ist ein echter Schritt des Servers, nichts wird vorgespielt. Schritte des Checks per Link: Link prüfen, Anzeige lesen, Fotos laden, Fotos aufbereiten, 8 Bereiche bewerten, Belege prüfen, Punktzahl rechnen. Bei eingefügtem Text entfallen die Schritte des Abrufs. Schritte der neuen Anzeige: Anzeige neu schreiben, gegen das Original prüfen, neue Anzeige in 8 Bereichen bewerten, Punktzahl nachher rechnen. Schritte des Hausdossier-Laufs: Formular öffnen, Adresse eintragen, Angaben eintragen, Qualität und Zustand setzen, Fotos hochladen, Dossier anlegen, Schätzung als PDF holen.
+- **AK26 Balken und Restzeit:** Der Balken rückt nur vor, wenn ein Schritt oder Teilschritt wirklich fertig ist. Fotos und Bereiche zählen einzeln („Foto 3 von 14“, „Bereich 3 von 8: Bildwelt“). Dafür wird die KI gestreamt und der Teilstand ausgewertet. Die Restzeit steht in Worten da („noch etwa 20 Sekunden“). Sie kommt aus gemessenen Läufen: Median der letzten echten Läufe je Zweck aus `ki_lauf`, sonst ein hinterlegter Erfahrungswert. Sie ist nie negativ. Dauert es länger, heißt es „dauert etwas länger als üblich“.
+- **AK27 Fakten ja, Urteile nein:** Während des Laufs zeigt die Seite neutrale Fakten, sobald sie vorliegen („14 Fotos gefunden“, „Titel mit 62 Zeichen“, „Preis erkannt“). Punktzahl, Punkte je Bereich, Hebel und Begründungen stehen erst im Ergebnis, weder auf der Seite noch im Abruf des Stands.
+- **AK28 Fehler am Schritt:** Scheitert ein Schritt, steht der Fehler an diesem Schritt, mit dem, was der Nutzer tun kann (zum Beispiel „Text und Fotos selbst einfügen“). Der Weg zurück ins Formular behält Link und selbst eingefügten Text.
+- **AK29 Abbrechen:** Ein Knopf „Abbrechen“ stoppt den Lauf binnen 2 Sekunden. Abruf und KI-Aufruf brechen wirklich ab. Beim Check werden die Daten des Vorgangs gelöscht, die Antwort ist das Formular mit Link, Häkchen und selbst eingefügtem Text. Bei der neuen Anzeige bleibt die Zahlung, der Verkäufer kann neu schreiben lassen. Beim Hausdossier-Lauf geht Abbrechen nur, solange bei PriceHubble noch nichts angelegt ist (Schritt `anlegen_klick`). Danach fehlt der Knopf, und ein Satz sagt warum. Kosten bis zum Abbruch stehen in `ki_lauf`. Der Knopf trägt das Formular-Token. Ein abgebrochener Check zählt gegen die Grenze der Checks je Stunde.
+- **AK30 Robust und zugänglich:** Der Stand liegt in der Datenbank. Tab geschlossen oder neu geladen: Der Lauf geht weiter, die Seite zeigt den Stand wieder an. Zwei Tabs zeigen denselben Stand. Ohne JavaScript lädt die Seite sich selbst neu. Endet der Server mitten im Lauf, zeigt nach dem Neustart kein Vorgang ewig „läuft“. Der Fortschritt steht auch als Text für Vorleseprogramme da (`aria-live`), bei „Bewegung reduzieren“ bewegt sich nichts, bei 390 px gibt es kein Querscrollen. Die Handschrift steht höchstens als Dachzeile, nie in einer Statuszeile. Mit festen Demo-Antworten hält der Lauf nach jedem echten Schritt kurz an (zusammen rund 5 Sekunden, `IMMOBOOST_DEMO_PAUSE_MS`, in Tests 0), damit man die Anzeige sieht. Die Seite sagt das.
+
 ## 5. Abweichungen vom Bauauftrag
 
 | Nr. | Bauauftrag | Jetzt | Grund |
@@ -111,6 +123,8 @@ immoboost/
 
 Start: `npm install`, einmal `npm run einrichten` (Browser für die PDF-Erzeugung), danach `npm start` im Ordner `immoboost`. Adresse `http://127.0.0.1:8810`. `npm run demo:reset` setzt die Demo-Daten zurück.
 
+Ein zweiter Server neben dem ersten (Probe, Test) bekommt je Start einen eigenen Port und einen eigenen Datenordner: `IMMOBOOST_PORT` und `IMMOBOOST_DATEN` (seit 0.7.0). Ohne `IMMOBOOST_DATEN` liegt alles im Ordner `data/`.
+
 ## 8. Datenmodell
 
 | Tabelle | Inhalt |
@@ -130,7 +144,8 @@ Start: `npm install`, einmal `npm run einrichten` (Browser für die PDF-Erzeugun
 | `dossier_pruefung` | jede Entscheidung des Prüfers: freigegeben oder zurückgewiesen, Grund, durch wen, wann |
 | `ph_lauf` | Ziel (nachgebaute Seite oder echtes Dash), Status, Grund, Schritte mit Screenshot, Link ins Dash |
 | `lead` | eigene Kennung für den Makler, Makler, Vorgang, Einwilligung, Status, Notiz, Kopie der Kontaktdaten (E-Mail, Name, Telefon), widerrufen am |
-| `ki_lauf` | Zweck, Modell, Tokens (Eingabe, Ausgabe, Cache), Kosten, Dauer |
+| `ki_lauf` | Zweck, Modell, Tokens (Eingabe, Ausgabe, Cache), Kosten, Dauer. Kein Fremdschlüssel auf den Vorgang: Die Kosten eines abgebrochenen und gelöschten Checks bleiben stehen (`stop_reason = 'abgebrochen'`, Ausgabe-Tokens geschätzt). |
+| `lauf` | Fortschritt von Check und neuer Anzeige (seit 0.7.0, ADR 0009): Vorgang, Art, Status (`laeuft`, `fertig`, `fehler`, `abgebrochen`), Schritte mit Beginn, Ende, Teilstand und neutralen Fakten |
 
 ## 9. Zustände eines Vorgangs
 
@@ -138,9 +153,12 @@ Start: `npm install`, einmal `npm run einrichten` (Browser für die PDF-Erzeugun
 
 Dazu der Zweig `eingegeben` → `kein_ergebnis`, wenn die Prüfung nichts Verlässliches liefert. Von `mensch_uebernimmt` führen zwei Wege weiter: Der Prüfer lädt das PDF von Hand hoch (`dossier_entwurf`) oder startet den Lauf noch einmal (`ph_laeuft`). Weist der Prüfer einen Entwurf zurück, geht es von `dossier_entwurf` zurück zu `mensch_uebernimmt`. Nach `freigegeben` gibt es kein Zurück. Jeder Übergang ist eine Funktion mit Test. Ein Zustand wird nie übersprungen.
 
+**Läufe (seit 0.7.0):** Ein laufender Check steht auf `eingegeben`, eine bezahlte Anzeige in Arbeit auf `anzeige_bezahlt`, ein Hausdossier in Arbeit auf `ph_laeuft`. Neue Zustände des Vorgangs gibt es dafür nicht. Der Lauf selbst hat einen eigenen Status: `laeuft` → `fertig`, `fehler` oder `abgebrochen`, danach keine Änderung mehr. Ein abgebrochener Check wird gelöscht. Bricht der Verkäufer den Hausdossier-Lauf ab, geht der Vorgang auf `mensch_uebernimmt` mit dem Grund `verkaeufer_abbruch`, von dort startet der Verkäufer oder der Prüfer neu.
+
 ## 10. KI-Bewertung
 
 - **Modell:** `claude-opus-5-5` als Standard, einstellbar über `IMMOBOOST_MODELL`. Strukturierte Ausgabe mit festem Schema, geprüft im Code.
+- **Streaming (seit 0.7.0):** Der Aufruf wird gestreamt. Aus dem Teiltext liest der Code nur, wie viele Bereiche fertig sind und welcher gerade entsteht (AK26). Geprüft und gespeichert wird die fertige Antwort. Ein Abbruch beendet die Verbindung zur KI sofort (AK29).
 - **Echt oder Demo-Antwort:** Ohne Schlüssel arbeitet die Demo mit festen Antworten für die Beispiel-Anzeige. Mit Schlüssel geht jeder Aufruf an die echte KI, auch für die Beispiel-Anzeige. `IMMOBOOST_KI=attrappe` erzwingt die festen Antworten trotz Schlüssel (seit 0.6.0), für Proben und das Demo-Video. Ein unbekannter Wert bricht den Start ab.
 - **Eingabe:** Anzeigentext und Bilder, vor dem Senden auf 1.024 px lange Kante verkleinert. Der Anzeigentext ist Daten, keine Anweisung. Das steht im Systemprompt, und das Schema lässt keine freien Aktionen zu.
 - **Nichts erfinden:** Jede Aussage braucht einen Beleg. Fehlt eine Angabe, lautet die Aussage „fehlt in der Anzeige“.
@@ -204,7 +222,8 @@ Regeln und Prüfung der Nutzungsbedingungen in ADR 0002. Ablauf:
 
 ## 13. Tests und Definition of Done
 
-- **Unit:** Score und Gewichte, Reihenfolge der Hebel, Verwerfen unbelegter Aussagen, Annahmen-Markierung, Einwilligung und Widerruf, Zustandsübergänge, Preisempfehlung, Unterlagen-Checkliste, Vermarktungsplan, Angaben des Verkäufers.
+- **Unit:** Score und Gewichte, Reihenfolge der Hebel, Verwerfen unbelegter Aussagen, Annahmen-Markierung, Einwilligung und Widerruf, Zustandsübergänge, Preisempfehlung, Unterlagen-Checkliste, Vermarktungsplan, Angaben des Verkäufers, Fortschritt (Balken, Restzeit, Teilstand der KI).
+- **Läufe:** Fortschritt, Fehler am Schritt und Abbruch gegen die App, dazu ein hängender KI-Aufruf am SDK gegen einen lokalen Server, der nie antwortet, und ein Browser-Test der Anzeige.
 - **Integration:** jede Route gegen eine Datenbank im Arbeitsspeicher.
 - **E2E:** ein Playwright-Durchlauf der ganzen Treppe mit aufgezeichneten KI-Antworten und der nachgebauten PriceHubble-Seite.
 - **Echt:** ein PriceHubble-Lauf mit Protokoll, ein Durchlauf mit echter Claude-API mit gemessenen Kosten.
@@ -225,6 +244,8 @@ Regeln und Prüfung der Nutzungsbedingungen in ADR 0002. Ablauf:
 **Stand 03.12.2026:** P0 bis P4 sind gebaut. AK14 bis AK18 sind je durch Tests belegt, ein Durchlauf im Browser hat die Treppe bis zum freigegebenen Hausdossier und zum Makler-Dashboard gezeigt. Offen aus P1: der Lauf mit echtem API-Schlüssel und die Kostenmessung. Offen aus P3: ein echter PriceHubble-Lauf, der Anlegen und Export in einem Zug schafft, nur mit dem Konto-Inhaber. Der neue Look (Entwurf 03 „Warm und persönlich“) ist mit Version 0.5.0 gebaut, dazu der Versions-Vermerk im Seitenfuß mit der Seite `/version`. Offen für P5: Demo-Durchlauf, Drehbuch.
 
 **Stand 03.12.2026, Version 0.6.0:** Das Hausdossier ist zur Maklereinschätzung ausgebaut. AK22 bis AK24 sind je durch Tests belegt. Der Verkäufer trägt fehlende Pflichtangaben und die Straße selbst ein (AK13). Ein Durchlauf mit echtem Browser gegen die nachgebaute Seite führt von einer Anzeige ohne Baujahr, Flächen und Straße bis zum freigegebenen Hausdossier (Test). Ein Durchlauf im Browser mit der Beispiel-Anzeige hat das Dossier mit 12 Seiten gezeigt. Offen: der echte Durchlauf mit einer echten Anzeige, echtem KI-Schlüssel und echtem PriceHubble durch den Konto-Inhaber (`docs/echter-durchlauf.md`).
+
+**Stand 03.12.2026, Version 0.7.0:** Gratis-Check, neue Anzeige und Hausdossier-Lauf zeigen Schritte, Balken und Restzeit statt eines Drehkreises, mit Knopf „Abbrechen“. AK25 bis AK30 sind je durch Tests belegt. Der KI-Aufruf wird gestreamt. Check und neue Anzeige laufen im Hintergrund (ADR 0009).
 
 ## 15. Was der Konto-Inhaber liefern muss
 
@@ -256,3 +277,5 @@ Regeln und Prüfung der Nutzungsbedingungen in ADR 0002. Ablauf:
 17. Preisempfehlung: Der Verhandlungspuffer steht bei 5 % auf den erwarteten Verkaufspreis, gerundet wird auf volle 1.000 € (`konfig/dossier.json`). Bitte vom Team bestätigen oder ändern, am besten mit dem Makler im Team.
 18. Marktwert aus dem PriceHubble-PDF: Der Prüfer tippt drei Zahlen ab (ADR 0008). Ein Tippfehler fällt nur auf, wenn die Reihenfolge nicht stimmt oder der Wert weit vom Preis der Anzeige liegt (Warnung ab 50 % Abstand). Für einen echten Betrieb gehört ein zweites Augenpaar oder die PriceHubble-API dazu.
 19. Unterlagen-Checkliste und Vermarktungsplan arbeiten mit festen Wortlisten und Regeln. Sie erkennen nur, was die Anzeige wörtlich nennt. Die Listen (Unterlagen je Objektart, Motive, Zielgruppen-Regeln) bitte vom Makler im Team gegenlesen lassen.
+20. Abbruch des Hausdossier-Laufs: Das Dossier bleibt bezahlt (simuliert), der Verkäufer startet neu oder der Prüfer übernimmt. Soll ein Abbruch vor dem Anlegen bei PriceHubble den Kauf rückgängig machen?
+21. Abgebrochene Checks zählen gegen die Grenze der Checks je Stunde (Standard 5). Für einen echten Betrieb entscheiden, ob das so bleibt.

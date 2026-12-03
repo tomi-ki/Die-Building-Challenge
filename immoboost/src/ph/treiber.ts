@@ -57,8 +57,15 @@ export type PhErgebnis =
 
 export interface PhTreiber {
   readonly ziel: "nachbau" | "echt";
-  fuehreAus(a: PhAuftrag, melde: (s: PhSchritt) => void): Promise<PhErgebnis>;
+  /**
+   * Mit dem Signal bricht der Lauf ab, solange noch nichts angelegt ist: Der Browser wird geschlossen,
+   * das Ergebnis trägt den Grund "abgebrochen". Ab dem Schritt "anlegen_klick" wirkt das Signal nicht mehr,
+   * sonst bliebe bei PriceHubble ein halbes Dossier zurück (AK29).
+   */
+  fuehreAus(a: PhAuftrag, melde: (s: PhSchritt) => void, signal?: AbortSignal): Promise<PhErgebnis>;
 }
+
+export const ABBRUCH_DETAIL = "Der Lauf wurde abgebrochen, bevor ein Dossier angelegt war.";
 
 export interface TreiberOptionen {
   ziel: "nachbau" | "echt";
@@ -375,10 +382,12 @@ export function erstellePlaywrightTreiber(o: TreiberOptionen): PhTreiber {
 
   return {
     ziel: o.ziel,
-    async fuehreAus(a: PhAuftrag, melde: (s: PhSchritt) => void): Promise<PhErgebnis> {
+    async fuehreAus(a: PhAuftrag, melde: (s: PhSchritt) => void, signal?: AbortSignal): Promise<PhErgebnis> {
       if (!a.titel.startsWith(TITEL_PRAEFIX)) {
         return { ok: false, grund: "fehler", detail: `Der Titel beginnt nicht mit ${TITEL_PRAEFIX}.`, dossierUrl: null };
       }
+      const abgebrochenErgebnis: PhErgebnis = { ok: false, grund: "abgebrochen", detail: ABBRUCH_DETAIL, dossierUrl: null };
+      if (signal?.aborted) return abgebrochenErgebnis;
       mkdirSync(a.protokollOrdner, { recursive: true });
       mkdirSync(path.dirname(a.pdfZiel), { recursive: true });
       mkdirSync(o.profilOrdner, { recursive: true });
@@ -396,6 +405,25 @@ export function erstellePlaywrightTreiber(o: TreiberOptionen): PhTreiber {
         return { ok: false, grund: "browser", detail: ersteZeile(fehler), dossierUrl: null };
       }
 
+      // Abbruch durch den Verkäufer: Der Browser wird geschlossen, der laufende Handgriff scheitert daran.
+      // Ab dem Klick auf "Dossier anlegen" wirkt der Abbruch nicht mehr.
+      let abgebrochen = false;
+      let abbrechbar = true;
+      // Der Lauf kehrt erst zurück, wenn der Browser wirklich zu ist: Sonst hielte er sein Profil noch offen.
+      let schliesst: Promise<void> | null = null;
+      const schliesse = (): Promise<void> => (schliesst ??= kontext.close().catch(() => undefined));
+      const beiAbbruch = (): void => {
+        if (!abbrechbar) return;
+        abgebrochen = true;
+        void schliesse();
+      };
+      signal?.addEventListener("abort", beiAbbruch, { once: true });
+      if (signal?.aborted) {
+        signal.removeEventListener("abort", beiAbbruch);
+        await schliesse();
+        return abgebrochenErgebnis;
+      }
+
       let nr = 0;
       let bildFrei = false;
       let dossierUrl: string | null = null;
@@ -406,7 +434,7 @@ export function erstellePlaywrightTreiber(o: TreiberOptionen): PhTreiber {
       let zeitUm = false;
       const gesamtfrist = setTimeout(() => {
         zeitUm = true;
-        void kontext.close().catch(() => undefined);
+        void schliesse();
       }, o.gesamtWarteMs ?? o.anmeldeWarteMs + o.exportWarteMs + 10 * 60_000);
 
       const schritt = async (name: string, text: string, ok = true, mitBild = true): Promise<void> => {
@@ -581,6 +609,9 @@ export function erstellePlaywrightTreiber(o: TreiberOptionen): PhTreiber {
           frei = false;
           hinweise.push(`Der Knopf „Dossier anlegen“ war verdeckt: ${ersteZeile(fehler)}`);
         }
+        // Letzte Stelle für einen Abbruch. Danach kann im Dash ein Dossier liegen.
+        if (abgebrochen || signal?.aborted) throw new Abbruch("abgebrochen", ABBRUCH_DETAIL);
+        abbrechbar = false;
         await schritt("anlegen_klick", "Klick auf „Dossier anlegen“.", true, false);
         if (frei) await anlegen.click();
         else await anlegen.dispatchEvent("click");
@@ -648,13 +679,18 @@ export function erstellePlaywrightTreiber(o: TreiberOptionen): PhTreiber {
 
         return { ok: true, dossierUrl, hinweise };
       } catch (fehler) {
+        if (abgebrochen) {
+          await schritt("abbruch", ABBRUCH_DETAIL, false, false).catch(() => undefined);
+          return abgebrochenErgebnis;
+        }
         const grund: PhGrund = zeitUm ? "zeit" : fehler instanceof Abbruch ? fehler.grund : "fehler";
         const detail = zeitUm ? "Der Lauf hat seine Höchstdauer überschritten. Der Browser wurde geschlossen." : ersteZeile(fehler);
         await schritt(grund === "trockenlauf" ? "trockenlauf" : "abbruch", detail, false, grund !== "anmeldung" && grund !== "sperre").catch(() => undefined);
         return { ok: false, grund, detail, dossierUrl };
       } finally {
+        signal?.removeEventListener("abort", beiAbbruch);
         clearTimeout(gesamtfrist);
-        await kontext.close().catch(() => undefined);
+        await schliesse();
       }
     },
   };

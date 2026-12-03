@@ -62,10 +62,10 @@ Alles im Browser auf `http://127.0.0.1:8810`.
 | Nr. | Sie klicken | Geklappt, wenn | Gescheitert, wenn … dann |
 |---|---|---|---|
 | 2 | `http://127.0.0.1:8810/?m=demo-makler` öffnen. Mit `?m=` gibt es später die Frage nach dem Makler. | Auf der Startseite steht der Makler, der ImmoBoost empfiehlt. | Kein Makler genannt: Adresse ohne `?m=demo-makler` geöffnet. Neu öffnen. |
-| 3 | Link der Anzeige einfügen, Häkchen „Das ist meine eigene Anzeige“ setzen, „Anzeige kostenlos prüfen“. Der Check dauert bis zu einer Minute. | Ergebnisseite mit Score und zwei bis drei Hebeln. | Meldung „Kleinanzeigen hat den Abruf abgelehnt“ oder „nicht lesen“: nichts umgehen. Text der Anzeige ins Textfeld kopieren, Fotos hochladen (höchstens 20), noch einmal prüfen. · Seite „kein Ergebnis“: Grund steht dort. Meist fehlt der KI-Schlüssel oder weniger als 6 von 8 Bereichen hatten einen Beleg. |
+| 3 | Link der Anzeige einfügen, Häkchen „Das ist meine eigene Anzeige“ setzen, „Anzeige kostenlos prüfen“. Die nächste Seite zeigt den Fortschritt: Link prüfen, Anzeige lesen, Fotos laden, Fotos aufbereiten, 8 Bereiche bewerten, Belege prüfen, Punktzahl rechnen. Der Check dauert rund 40 Sekunden bis gut eine Minute. „Abbrechen“ stoppt ihn und löscht, was dazu abgerufen wurde. | Ergebnisseite mit Score und zwei bis drei Hebeln. | Fehler am Schritt „Anzeige lesen“ („Kleinanzeigen hat den Abruf abgelehnt“ oder „nicht lesen“): nichts umgehen. „Text und Fotos selbst einfügen“ klicken, der Link steht noch im Formular. Text der Anzeige ins Textfeld kopieren, Fotos hochladen (höchstens 20), noch einmal prüfen. · Fehler an einem anderen Schritt: Grund steht dort. Meist fehlt der KI-Schlüssel oder weniger als 6 von 8 Bereichen hatten einen Beleg. |
 | 4 | Unten eine E-Mail-Adresse eintragen (erfunden genügt, es wird nichts verschickt), „Report kostenlos per E-Mail“. | Hinweis „Fast geschafft“. | - |
 | 5 | „Demo-Postfach“ öffnen, die Mail öffnen, Bestätigungslink klicken. | Der Report öffnet sich. | Link abgelaufen (24 Stunden): E-Mail noch einmal anfordern. |
-| 6 | Unten „Angebot ansehen“, dann „Für 15 € kaufen“ (simuliert). Dauert bis zu einer Minute. | Seite „Ihre neue Anzeige“ mit Vorher und Nachher. | Meldung „Beim Schreiben der Anzeige ist ein Fehler aufgetreten“ (zum Beispiel eine erfundene Zahl im Text): „Anzeige jetzt schreiben“ klicken. Bezahlt ist nur einmal. |
+| 6 | Unten „Angebot ansehen“, dann „Für 15 € kaufen“ (simuliert). Die nächste Seite zeigt, wie die Anzeige entsteht (schreiben, gegen das Original prüfen, neu bewerten, Punktzahl rechnen). Dauert rund eine bis zwei Minuten. | Seite „Ihre neue Anzeige“ mit Vorher und Nachher. | Fehler am Schritt „Gegen Ihr Original prüfen“ („Wir haben den neuen Text verworfen“, zum Beispiel wegen einer erfundenen Zahl) oder am Schritt „Anzeige neu schreiben“: „Anzeige noch einmal schreiben“ klicken. Bezahlt ist nur einmal. |
 | 7 | „Musterexposé ansehen“, dort „Hausdossier für 300 € ansehen“. | Angebotsseite. In der Karte mit dem Kaufknopf steht in Rot **„Achtung, echter Lauf“**. | Der rote Hinweis fehlt: Der Server läuft ohne die Schalter. Nicht kaufen, zurück zu Schritt 1. |
 | 8 | Die Karte unten ausfüllen (siehe „Was die Angebotsseite fragt“). | Alle Felder ohne rote Meldung. | Rote Meldung am Feld: Wert berichtigen. Gekauft ist dann noch nichts. |
 | 9 | „Für 300 € kaufen“ (simuliert). **Jetzt startet das Skript** und öffnet ein Browser-Fenster. | Die Seite „Ihr Hausdossier wird erstellt“ lädt sich selbst neu. | Sofort „Ein Mensch übernimmt“: Eine Pflichtangabe fehlt oder die Tagesgrenze ist erreicht. Der Grund steht auf der Seite des Prüfers (Schritt 11). |
@@ -89,7 +89,7 @@ Das Skript öffnet ein eigenes Browser-Fenster mit eigenem Profil (`.pw-profile\
 - **Zeigt es gleich das Formular „Neues Dossier“:** nichts tun, zusehen. Die Anmeldung vom letzten Mal gilt noch.
 - **Nichts anklicken, solange das Skript arbeitet.** Ein Umfrage-Fenster von PriceHubble darf stehen bleiben.
 
-Das Skript füllt das Formular, lädt die Fotos hoch, klickt „Dossier anlegen“, wartet auf den Export und speichert das PDF. Das dauert zwei bis fünf Minuten. Es legt ein Dossier mit dem Titel `ImmoBoost-Demo <Anfang der Vorgangsnummer>` an und fasst kein anderes an.
+Das Skript füllt das Formular, lädt die Fotos hoch, klickt „Dossier anlegen“, wartet auf den Export und speichert das PDF. Das dauert zwei bis fünf Minuten. Die Seite des Verkäufers zeigt dabei jeden Schritt mit Balken. „Abbrechen“ gibt es dort nur, solange das Dossier noch nicht angelegt ist: Danach bliebe im Dash ein halbes Dossier zurück. Es legt ein Dossier mit dem Titel `ImmoBoost-Demo <Anfang der Vorgangsnummer>` an und fasst kein anderes an.
 
 **Geklappt, wenn** die Seite des Verkäufers auf „Ihr Hausdossier liegt zur Prüfung bei uns“ springt.
 
@@ -130,6 +130,7 @@ Auf der Seite des Prüfers steht bei jedem Lauf der Grund, mit Bildschirmfotos d
 | Formular ließ sich nicht ausfüllen, Dossier nicht angelegt | Vor dem Klick auf „Dossier anlegen“ gescheitert. Im Dash liegt nichts. | „Lauf noch einmal starten“ ist erlaubt. |
 | Export gescheitert, oder der Knopf „Lauf starten“ meldet „würde ein zweites Dossier anlegen“ | Das Dossier liegt schon im Dash. Ein zweiter Lauf wäre ein Duplikat, das Skript startet ihn nicht. | Von Hand exportieren und hochladen. Oder nur den Export nachholen (unten). |
 | Browser startet nicht | Chromium fehlt im Projektordner. | `npm run einrichten`, dann neu starten. |
+| Seite lädt endlos, keine Seite antwortet mehr (bis Version 0.6.0) | Ins schwarze Fenster geklickt? Windows schaltet dann in den Markier-Modus, im Fenstertitel steht „Auswählen“. Jede Ausgabe ins Fenster blockiert, der Server steht. | Im schwarzen Fenster Esc drücken. Seit 0.7.0 schreibt der Server nach dem Start nichts mehr ins Fenster und bleibt deshalb nicht mehr stehen. Was er tut, steht im Log: `data/log/immoboost.log`. |
 
 ### Hand-Upload als Prüfer
 

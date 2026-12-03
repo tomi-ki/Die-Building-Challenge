@@ -38,5 +38,5 @@ ImmoBoost ruft den Link einer Anzeige ab, wenn der Verkäufer es will. Feste Lei
 
 - Der Kundenweg aus dem Team-Video stimmt wieder: Link einfügen, Scan startet.
 - Die Demo im Video nutzt weiter die erfundene Beispiel-Anzeige. Eine echte fremde Anzeige wird nicht öffentlich gezeigt. Wer den echten Abruf zeigen will, braucht eine eigene Anzeige oder die Einwilligung des Inhabers.
-- Der Leser hängt am Aufbau der Kleinanzeigen-Seite (`#viewad-title`, `#viewad-price`, `#viewad-description-text`, JSON-LD für Bilder). Ändert Kleinanzeigen den Aufbau, meldet der Abruf „nicht lesbar“ und die Texteingabe greift.
+- Der Leser hängt am Aufbau der Kleinanzeigen-Seite (`#viewad-title`, `#viewad-price`, `#viewad-description-text`, Bilder aus der Galerie `#viewad-product .galleryimage-element`). Ändert Kleinanzeigen den Aufbau, meldet der Abruf „nicht lesbar“ und die Texteingabe greift. Ändert sich nur die Galerie, findet der Leser keine Fotos und sagt das, statt Bilder vom Rest der Seite zu nehmen: Dort stehen Bilder fremder Anzeigen (Fund vom 03.12.2026).
 - Die Tests nutzen eine nachgebaute Seite mit erfundenem Inhalt. Im Repo steht keine echte Anzeige.

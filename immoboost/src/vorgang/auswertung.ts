@@ -29,11 +29,30 @@ export interface AuswertungKontext {
   bildweltVonVorher?: KiBereich | null;
 }
 
+/** Was die Belegprüfung übrig lässt. Daraus rechnet der zweite Schritt Punktzahl und Hebel. */
+export interface Belegt {
+  gueltig: KiBereich[];
+  nichtBewertet: BereichKey[];
+  fragen: KiFrage[];
+  bilder: KiBildInfo[];
+  /** So viele Belege hat die Prüfung angesehen. Eine Zahl für die Anzeige, kein Urteil. */
+  belegeGeprueft: number;
+}
+
+export type BelegErgebnis = { ok: true; b: Belegt } | { ok: false; grund: "ungueltig" | "zu_wenig_belege"; detail: string };
+
 /**
  * Macht aus der KI-Antwort ein Ergebnis oder keins. Kein halber Bericht:
  * Bereiche ohne gültigen Beleg fallen weg, unter 6 bewerteten Bereichen gibt es kein Ergebnis.
+ * Zwei Schritte, die auch der Fortschritt einzeln zeigt: erst Belege prüfen, dann rechnen.
  */
 export function werteAus(bewertung: KiBewertung, k: AuswertungKontext): AuswertungErgebnis {
+  const b = pruefeBelege(bewertung, k);
+  return b.ok ? rechne(b.b, k.gewichte) : b;
+}
+
+/** Schritt 1: Form der Antwort und jeder Beleg gegen Text und Bilder der Anzeige. */
+export function pruefeBelege(bewertung: KiBewertung, k: Omit<AuswertungKontext, "gewichte">): BelegErgebnis {
   const formfehler = pruefeForm(bewertung);
   if (formfehler.length > 0) return { ok: false, grund: "ungueltig", detail: formfehler.join("; ") };
 
@@ -50,17 +69,31 @@ export function werteAus(bewertung: KiBewertung, k: AuswertungKontext): Auswertu
   if (nichtBewertet.length > MAX_VERWORFEN) {
     return { ok: false, grund: "zu_wenig_belege", detail: `Nicht bewertbar: ${nichtBewertet.join(", ")}` };
   }
-  const score = berechneScore(gueltig, k.gewichte);
+  return {
+    ok: true,
+    b: {
+      gueltig,
+      nichtBewertet,
+      fragen: filtereFragen(bewertung.fragen, { text: k.text, bildAnzahl: k.bildAnzahl }),
+      bilder: filtereBildliste(bewertung.bilder, k.bildAnzahl),
+      belegeGeprueft: kandidaten.reduce((n, x) => n + x.belege.length, 0) + bewertung.fragen.length,
+    },
+  };
+}
+
+/** Schritt 2: Punktzahl und Reihenfolge der Hebel. Das rechnet der Code, nie die KI. */
+export function rechne(b: Belegt, gewichte: Gewichte): AuswertungErgebnis {
+  const score = berechneScore(b.gueltig, gewichte);
   if (score === null) return { ok: false, grund: "ungueltig", detail: "Kein Bereich bewertbar." };
   return {
     ok: true,
     a: {
       score,
-      bereiche: gueltig,
-      nichtBewertet,
-      hebel: waehleHebel(gueltig, k.gewichte).map((h) => h.bereich),
-      fragen: filtereFragen(bewertung.fragen, { text: k.text, bildAnzahl: k.bildAnzahl }),
-      bilder: filtereBildliste(bewertung.bilder, k.bildAnzahl),
+      bereiche: b.gueltig,
+      nichtBewertet: b.nichtBewertet,
+      hebel: waehleHebel(b.gueltig, gewichte).map((h) => h.bereich),
+      fragen: b.fragen,
+      bilder: b.bilder,
     },
   };
 }

@@ -310,15 +310,77 @@ button, .knopf { font: inherit; cursor: pointer; border: 1px solid transparent; 
   padding: 20px;
 }
 .prueft .warte .klein { font-family: var(--sans); }
-.warte-kreis, .dreher {
+.warte-kreis {
+  width: 54px;
+  height: 54px;
+  margin-bottom: 14px;
   border: 5px solid var(--bahn);
   border-top-color: var(--akzent);
   border-radius: 50%;
   animation: dreh 0.9s linear infinite;
 }
-.warte-kreis { width: 54px; height: 54px; margin-bottom: 14px; }
-.dreher { display: inline-block; width: 18px; height: 18px; border-width: 3px; vertical-align: -3px; margin-right: 8px; }
 @keyframes dreh { to { transform: rotate(360deg); } }
+
+/* ---- Fortschritt langer Läufe: Schritte mit Kreisen und Haken, Balken, Restzeit (AK25 bis AK30) ---- */
+/* Fertig: Salbei mit Haken. Läuft: Terrakotta mit Ring. Kommt noch: blass. Der Balken rückt nur mit fertigen Schritten vor. */
+.fortschritt { margin-top: 4px; }
+.hinweisbox + .fortschritt { margin-top: 20px; }
+.lauf-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; }
+.lauf-rest { margin: 0; font-family: var(--serif); font-size: 23px; font-weight: 600; line-height: 1.2; }
+.lauf-prozent { margin: 0; flex: none; font-weight: 700; color: var(--tinte-2); font-variant-numeric: tabular-nums; }
+.lauf-balken {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 14px;
+  margin: 10px 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bahn);
+  color: var(--akzent);
+  overflow: hidden;
+}
+.lauf-balken::-webkit-progress-bar { background: var(--bahn); border-radius: 999px; }
+.lauf-balken::-webkit-progress-value { background: var(--akzent); border-radius: 999px; transition: width 500ms var(--weich); }
+.lauf-balken::-moz-progress-bar { background: var(--akzent); border-radius: 999px; }
+.lauf-balken.steht { color: var(--rand-feld); }
+.lauf-balken.steht::-webkit-progress-value { background: var(--rand-feld); }
+.lauf-balken.steht::-moz-progress-bar { background: var(--rand-feld); }
+
+.lauf-liste { list-style: none; margin: 0; padding: 0; }
+.lauf-schritt { position: relative; display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 14px; padding-bottom: 18px; }
+.lauf-schritt::before { content: ""; position: absolute; left: 18px; top: 40px; bottom: 2px; border-left: 2px dashed var(--rand-feld); opacity: 0.5; }
+.lauf-schritt:last-child { padding-bottom: 0; }
+.lauf-schritt:last-child::before { display: none; }
+.lauf-kreis { position: relative; width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--rand-feld); background: var(--creme); }
+.lauf-inhalt { padding-top: 5px; }
+.lauf-name { margin: 0; font-weight: 700; }
+.lauf-zeile { margin: 2px 0 0; font-size: 16px; color: var(--tinte-2); }
+.lauf-zeile:empty, .lauf-fakten:empty { display: none; }
+.lauf-fakten { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.lauf-fakten li { padding: 3px 11px; border-radius: 14px; background: var(--salbei-hell); border: 1px solid #bcd0c0; color: var(--salbei-tinte); font-size: 15px; font-weight: 600; }
+
+.ist-fertig .lauf-kreis { border-color: var(--salbei); background: var(--salbei) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.6 2.6L12 5.6' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 20px no-repeat; }
+.ist-fertig::before { border-left-style: solid; border-left-color: var(--salbei); opacity: 0.7; }
+.ist-laeuft .lauf-kreis { border-color: var(--akzent); background: var(--akzent); box-shadow: inset 0 0 0 7px var(--karte); }
+.ist-laeuft .lauf-kreis::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid var(--akzent); opacity: 0; animation: lauf-ring 1.7s ease-out infinite; }
+.ist-laeuft .lauf-name { font-family: var(--serif); font-size: 20px; font-weight: 600; line-height: 1.25; }
+.ist-laeuft .lauf-zeile { color: var(--tinte); font-variant-numeric: tabular-nums; }
+.ist-offen .lauf-kreis { border-style: dashed; background: transparent; }
+.ist-offen .lauf-name { font-weight: 600; color: var(--tinte-2); }
+.ist-fehler .lauf-kreis { border-color: var(--rot); background: var(--rot-hell) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 5l6 6M11 5l-6 6' fill='none' stroke='%23b0282c' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 20px no-repeat; }
+.ist-fehler .lauf-name { color: var(--rot-tinte); }
+.lauf-fehler { margin-top: 10px; }
+.lauf-fehler .knopf { margin-top: 12px; }
+.lauf-fehler .hilfe { margin-top: 8px; }
+.lauf-hinweis { margin: 0; font-weight: 600; color: var(--rot-tinte); }
+.lauf-abbruch { margin-top: 22px; padding-top: 16px; border-top: 1px dashed var(--rand-feld); }
+.lauf-abbruch[data-art="keiner"] { display: none; }
+.lauf-abbruch .leise { margin-top: 0; }
+.lauf-abbruch .hilfe { margin: 8px 0 0; }
+@keyframes lauf-ring { from { transform: scale(0.8); opacity: 0.75; } to { transform: scale(1.2); opacity: 0; } }
+.formular > .hinweisbox { margin: 0 0 14px; }
 
 /* ---- Fuß ---- */
 .fuss { margin-top: 24px; padding: 0 0 36px; color: var(--tinte-2); font-size: 15px; }
@@ -455,10 +517,6 @@ button, .knopf { font: inherit; cursor: pointer; border: 1px solid transparent; 
 .annahmen li { padding: 12px 16px; background: var(--karte); border: 1px solid var(--linie); border-radius: var(--r-klein); }
 .annahmen p { margin: 6px 0 0; font-size: 16px; color: var(--tinte-2); }
 .marke-annahme { display: inline-block; margin-left: 8px; padding: 1px 10px; border-radius: 999px; background: var(--gelb-hell); border: 1px solid #e6cf94; color: var(--gelb-tinte); font-size: 14px; font-weight: 700; white-space: nowrap; }
-.lauf-schritte { margin: 0; padding-left: 24px; display: grid; gap: 6px; }
-.lauf-schritte li.ok::marker { color: var(--salbei-tinte); font-weight: 700; }
-.lauf-schritte li.offen { color: var(--rot-tinte); font-weight: 600; }
-.lauf-schritte li.laeuft { color: var(--tinte-2); list-style: none; }
 .lauf { margin-top: 14px; }
 .lauf h3 { margin-top: 0; }
 .protokoll { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 0; }
@@ -619,5 +677,8 @@ button, .knopf { font: inherit; cursor: pointer; border: 1px solid transparent; 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
-  .warte-kreis, .dreher { animation: none; }
+  .warte-kreis { animation: none; }
+  /* Der laufende Schritt bleibt erkennbar: Der Ring steht still, statt zu pulsieren. */
+  .ist-laeuft .lauf-kreis::after { animation: none; opacity: 0.45; }
+  .lauf-balken::-webkit-progress-value { transition: none; }
 }

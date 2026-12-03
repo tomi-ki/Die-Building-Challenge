@@ -6,9 +6,10 @@ import { PREIS_ANZEIGE_EUR } from "../vorgang/kontakt.js";
 import { euro, Seite } from "./layout.js";
 import { DemoBanner, MitLuecken, Punkte, ScoreRing, Stufen } from "./teile.js";
 
-const SCHREIBT = { text: "Ihre neue Anzeige wird geschrieben …", dauer: "Das dauert bis zu zwei Minuten." };
+// Der Klick antwortet sofort: Die nächste Seite zeigt die Schritte des Schreibens (ADR 0009).
+const SCHREIBT = { text: "Einen Moment bitte …", dauer: "Gleich sehen Sie, wie Ihre Anzeige entsteht." };
 
-export function Angebot(p: { v: VorgangAnsicht; token: string; bezahlt: boolean; fehler: boolean }) {
+export function Angebot(p: { v: VorgangAnsicht; token: string; bezahlt: boolean; fehler: boolean; abgebrochen?: boolean }) {
   const { v } = p;
   return (
     <Seite titel="ImmoBoost: Ihre ganze Anzeige neu" warte={SCHREIBT}>
@@ -42,6 +43,11 @@ export function Angebot(p: { v: VorgangAnsicht; token: string; bezahlt: boolean;
           {p.bezahlt ? (
             <form method="post" action={`/v/${v.id}/anzeige-erzeugen`} data-wartet>
               <input type="hidden" name="_t" value={p.token} />
+              {p.abgebrochen && (
+                <p class="hinweisbox" role="status">
+                  Sie haben das Schreiben abgebrochen. Der angefangene Text ist verworfen.
+                </p>
+              )}
               <p class="hinweisbox">Zahlung erhalten (simuliert). Ihre Anzeige ist noch nicht fertig.</p>
               <button type="submit" class="haupt">
                 Anzeige jetzt schreiben

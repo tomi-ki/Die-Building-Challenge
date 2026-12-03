@@ -13,6 +13,8 @@ Voraussetzung: Node.js ab Version 22.13 (`node -v` zeigt die Version).
 
 Danach im Browser `http://127.0.0.1:8810` öffnen. Der Server ist nur auf dem eigenen Rechner erreichbar.
 
+**Zweiter Server neben dem ersten** (Probe, Test): je Start einen eigenen Port und einen eigenen Datenordner setzen, zum Beispiel `IMMOBOOST_PORT=8811` und `IMMOBOOST_DATEN=C:\Temp\immoboost-probe`. Ohne `IMMOBOOST_DATEN` liegt alles im Ordner `data/`. Zwei Server auf demselben Datenordner stören sich. Die Startzeile nennt Port und Ordner.
+
 ## Zugänge für Makler und Prüfer einrichten
 
 Freigabe und Makler-Dashboard liegen hinter einer Anmeldung. Die Zugänge stehen nicht im Repo, jeder legt sie selbst an:
@@ -26,16 +28,16 @@ Was in der `.env` steht, gilt: Ein neues Passwort ersetzt das alte, eine leere Z
 ## Demo-Durchlauf
 
 1. Startseite mit dem Link des Maklers öffnen: `http://127.0.0.1:8810/?m=demo-makler`. Dort steht dann der Makler, der ImmoBoost empfiehlt. Ohne `?m=` gibt es keinen Makler und später keine Frage nach der Weitergabe.
-2. Unter dem Link-Feld „Beispiel-Anzeige einsetzen“ klicken, dann „Anzeige kostenlos prüfen“.
+2. Unter dem Link-Feld „Beispiel-Anzeige einsetzen“ klicken, dann „Anzeige kostenlos prüfen“. Die nächste Seite zeigt den Fortschritt: sieben Schritte mit Haken, Balken und Restzeit, dazu den Knopf „Abbrechen“. Mit festen Demo-Antworten dauert das rund 5 Sekunden (`IMMOBOOST_DEMO_PAUSE_MS`), mit echter KI rund 40 Sekunden.
 3. Die Ergebnisseite zeigt Score 48, drei Hebel mit Beleg und den gesperrten Rest.
 4. Unten eine E-Mail-Adresse eintragen (eine erfundene genügt, es wird nichts verschickt) und „Report kostenlos per E-Mail“ klicken.
 5. Im Hinweis auf „Demo-Postfach“ klicken, die Mail öffnen und den Bestätigungslink anklicken.
 6. Der Report öffnet sich: alle 8 Bereiche, Preis im Vergleich, Fragen der Kaufinteressenten. „Report als PDF“ zeigt dasselbe als PDF.
-7. Unten „Angebot ansehen“, dann „Für 15 € kaufen“. Die Zahlung ist simuliert.
+7. Unten „Angebot ansehen“, dann „Für 15 € kaufen“. Die Zahlung ist simuliert. Die nächste Seite zeigt, wie die Anzeige entsteht: schreiben, gegen das Original prüfen, neu bewerten, Punktzahl rechnen.
 8. Die Seite „Ihre neue Anzeige“ zeigt Vorher 48 und Nachher 63, den neuen Titel, die neue Beschreibung mit markierten Lücken, die Bildreihenfolge und die Pflichtangaben aus dem Energieausweis.
 9. Unten „Musterexposé ansehen“.
 10. Unten „Hausdossier für 300 € ansehen“. Die Seite zeigt, was im Dossier steht (Preisempfehlung, Unterlagen-Checkliste, Vermarktungsplan), was aus der Anzeige stammt, was angenommen wird und was leer bleibt. Bei der Beispiel-Anzeige fehlt nichts, die Straße ist freiwillig. Bei einer Anzeige ohne Baujahr, Flächen oder Straße erscheinen dort Felder zum Nachtragen.
-11. „Für 300 € kaufen“ (simuliert). Die nächste Seite zeigt den Stand des Laufs und lädt sich selbst neu. Nach rund 10 Sekunden steht dort „liegt zur Prüfung bei uns“.
+11. „Für 300 € kaufen“ (simuliert). Die nächste Seite zeigt die Schritte des Laufs mit Balken. „Abbrechen“ geht, solange das Dossier noch nicht angelegt ist. Nach rund 5 bis 10 Sekunden steht dort „liegt zur Prüfung bei uns“.
 12. Unten „Ansicht des Prüfers (Demo)“. Die Seite verlangt die Anmeldung als Prüfer (Zugang aus der `.env`).
 13. Die Seite des Prüfers zeigt oben die Karte „Freigabe“: „Vorschau des Hausdossiers öffnen“ zeigt das ganze PDF als Entwurf (12 Seiten bei der Beispiel-Anzeige), darunter stehen die Annahmen. In der Demo ist Teil 2 ein Platzhalter, die Preisempfehlung rechnet deshalb aus dem Marktband. Nach einem Hand-Upload oder einem echten Lauf verlangt die Karte zuerst Marktwert, untere und obere Grenze aus dem PriceHubble-PDF. Weiter unten: Eingabe mit Herkunft je Feld, Protokoll des Laufs mit Screenshots.
 14. „Freigeben und senden“. Der Vorgang steht danach auf „gesendet“.
@@ -109,11 +111,11 @@ Das Skript fasst nur Dossiers an, deren Titel mit `ImmoBoost-Demo` beginnt. Es �
 
 **Mit Schlüssel kostet jeder Klick, auch mit der Beispiel-Anzeige.** Für Proben und das Demo-Video gibt es den Schalter `IMMOBOOST_KI=attrappe`: Er erzwingt die festen Demo-Antworten auch mit Schlüssel, es geht kein KI-Aufruf raus. Am besten nur je Start setzen (`$env:IMMOBOOST_KI = "attrappe"`, dann `npm start`), nicht in der `.env`. Vor dem ersten Klick die Startzeile lesen: `"ki":"attrappe"` oder `"ki":"claude"`. Ein unbekannter Wert bricht den Start ab.
 
-Geschätzte Kosten mit dem Standardmodell: Check mit 20 Bildern 0,20 $, neue Anzeige mit Nachher-Prüfung 0,13 $. Gemessen ist bisher ein Check der Beispiel-Anzeige mit zwei Fotos: 0,12 $ (6.096 Eingabe-, 4.857 Ausgabe-Tokens, 03.12.2026). Tokens und Kosten jedes Aufrufs stehen im Log (`data/log/immoboost.log`) und in der Tabelle `ki_lauf`.
+Geschätzte Kosten mit dem Standardmodell: Check mit 20 Bildern 0,20 $, neue Anzeige mit Nachher-Prüfung 0,13 $. Gemessen sind zwei Checks der Beispiel-Anzeige mit zwei Fotos am 03.12.2026: 0,12 $ (6.096 Eingabe-, 4.857 Ausgabe-Tokens) und, gestreamt, 0,13 $ in 41 Sekunden (6.096 Eingabe-, 5.102 Ausgabe-Tokens). Tokens und Kosten jedes Aufrufs stehen im Log (`data/log/immoboost.log`) und in der Tabelle `ki_lauf`. Das Fenster des Servers zeigt nur die Startmeldungen.
 
 ## Tests
 
-- `npm test` startet alle Tests. Sie laufen ohne KI-Schlüssel und ohne Internet. Zwei Tests erzeugen ein echtes PDF (Report und Hausdossier), zwölf Tests steuern einen echten Browser gegen die nachgebaute Formularseite. Ein weiterer fährt mit echtem Browser den ganzen Weg einer Anzeige ohne Baujahr, Flächen und Straße: Nachtrag des Verkäufers, Lauf gegen die nachgebaute Seite, Freigabe, fertiges Hausdossier. Sie werden übersprungen, wenn der Browser fehlt. Das echte PriceHubble-Dash berührt kein Test.
+- `npm test` startet alle Tests. Sie laufen ohne KI-Schlüssel und ohne Internet. Zwei Tests erzeugen ein echtes PDF (Report und Hausdossier), vierzehn Tests steuern einen echten Browser gegen die nachgebaute Formularseite, fünf prüfen die Fortschrittsanzeige im Browser. Streaming und Abbruch der KI laufen gegen einen lokalen Server, der die Schnittstelle nachspielt. Ein weiterer fährt mit echtem Browser den ganzen Weg einer Anzeige ohne Baujahr, Flächen und Straße: Nachtrag des Verkäufers, Lauf gegen die nachgebaute Seite, Freigabe, fertiges Hausdossier. Sie werden übersprungen, wenn der Browser fehlt. Das echte PriceHubble-Dash berührt kein Test.
 - `npm run typecheck` prüft die Typen.
 
 ## Fallen
@@ -122,21 +124,25 @@ Geschätzte Kosten mit dem Standardmodell: Check mit 20 Bildern 0,20 $, neue Anz
 - **„Zu viele Versuche“ bei der Anmeldung:** Nach 5 Fehlversuchen je Login ist eine Viertelstunde Pause. Richtige Anmeldungen zählen nicht. Ein Neustart des Servers setzt die Zählung zurück.
 - **„Keine Vorschau“ beim Hausdossier:** Das PriceHubble-PDF lässt sich nicht lesen (beschädigt oder mit Passwort geschützt). In der Ansicht des Prüfers ein neues PDF von Hand hochladen.
 - **Hausdossier zeigt alten Stand:** Die Vorschau entsteht bei jedem Aufruf neu. Das freigegebene Dossier wird einmal abgelegt (`data/dossier/<Vorgang>/hausdossier.pdf`) und ändert sich danach nicht mehr.
-- **Port 8810 belegt:** in `.env` einen anderen `IMMOBOOST_PORT` setzen. Die Links in den Mails richten sich nach dem Port.
+- **Seite lädt endlos, der Server antwortet nicht mehr:** Bis Version 0.6.0 blieb der Server stehen, wenn jemand ins schwarze Fenster von `start.cmd` klickte (Markier-Modus von Windows, Fenstertitel „Auswählen“). Abhilfe dort: Esc im Fenster. Seit 0.7.0 schreibt der Server nach dem Start nichts mehr ins Fenster. Laufende Meldungen stehen im Log `data/log/immoboost.log` (oder im Ordner aus `IMMOBOOST_DATEN`). Die Startmeldung nennt den Pfad.
+- **Port 8810 belegt:** in `.env` einen anderen `IMMOBOOST_PORT` setzen. Die Links in den Mails richten sich nach dem Port. Für einen zweiten Server daneben zusätzlich `IMMOBOOST_DATEN` setzen.
+- **Der Check ist in der Demo zu schnell oder zu langsam für das Video:** `IMMOBOOST_DEMO_PAUSE_MS` setzt, wie lange der Schaulauf mit festen Antworten insgesamt dauert (Standard 5000, 0 = aus). Mit echter KI hat der Schalter keine Wirkung.
+- **Die Fortschrittsanzeige bleibt stehen:** Die Seite fragt den Stand zweimal je Sekunde ab. Ist der Server weg, fragt sie alle 3 Sekunden wieder. Nach einem Neustart zeigt sie den Fehler am Schritt und den Weg zurück zur Eingabe.
+- **„Abbrechen“ fehlt beim Hausdossier:** Ab dem Klick auf „Dossier anlegen“ geht kein Abbruch mehr, sonst bliebe bei PriceHubble ein halbes Dossier zurück. Der Satz unter der Liste sagt das.
 - **„Das PDF ist gerade nicht verfügbar“:** Der Browser für die PDF-Erzeugung fehlt. Einmal `npm run einrichten` ausführen. Der Befehl lädt Chromium in den Projektordner `.pw-browsers/` (rund 300 MB Download).
 - **Sichtbarer Browser startet nicht („spawn UNKNOWN“):** Der Browser lag im Benutzerordner und der Server lief aus einer verpackten Windows-App. Die Browser gehören in den Projektordner: `npm run einrichten`.
 - **Änderungen am Code wirken nicht:** `npm start` lädt den Code nur beim Start. Server neu starten oder `npm run dev` nehmen.
 - **Alte Gestaltung im Browser:** Nach Änderungen an `src/public/stil.css` oder `app.js` die Zahl `STAND` in `src/views/layout.tsx` hochzählen.
-- **Welche Version läuft:** Im Seitenfuß steht zum Beispiel `v0.6.0 · 65c30b1 · 03.12.2026` (Version aus `package.json`, Commit aus Git beim Start, Datum aus dem Changelog). Ein Klick öffnet `/version` mit allen Änderungen. Steht dort „lokal“, lief der Server ohne Git.
+- **Welche Version läuft:** Im Seitenfuß steht zum Beispiel `v0.7.0 · 65c30b1 · 03.12.2026` (Version aus `package.json`, Commit aus Git beim Start, Datum aus dem Changelog). Ein Klick öffnet `/version` mit allen Änderungen. Steht dort „lokal“, lief der Server ohne Git.
 - **Schriften fehlen oder sehen anders aus:** Fraunces, Nunito Sans und Caveat liegen in `src/public/fonts/` und kommen vom eigenen Server. In den PDFs sind sie eingebettet (`src/pdf/druck-css.ts`). Kein Aufruf geht an einen fremden Server.
 - **Fotos der Demo neu erzeugen:** `npm run demo:bilder` übernimmt die Fotos als verkleinerte Kopien aus `../HomePage-Mockups/assets/img`.
 - **Report-PDF zeigt alten Stand:** Das PDF wird je Vorgang einmal erzeugt und liegt dann in `data/pdf/`. Ordner löschen oder `npm run demo:reset`.
 - **Demo zurücksetzen:** `npm run demo:reset` löscht Datenbank, Uploads, PDFs, Dossiers und Lauf-Protokolle im Ordner `data/`. Vorher den Server beenden. Die Anmeldung bei PriceHubble in `.pw-profile/` bleibt.
 - **Hausdossier bleibt bei „wird erstellt“ stehen:** Der Browser für den Lauf fehlt (`npm run einrichten`), oder ein anderer Lauf ist noch aktiv. Es läuft immer nur einer. Der Grund steht in der Ansicht des Prüfers.
 - **`PH_ZIEL=echt` wirkt nicht:** Das echte Dash ist nur mit zusätzlich `PH_VERTRAG_GEPRUEFT=ja` das Ziel. Die Startmeldung zeigt `"pricehubble":"nachbau"` oder `"echt"`.
-- **Server während eines Laufs beendet:** Beim nächsten Start steht der Vorgang auf „Mensch übernimmt“. In der Ansicht des Prüfers den Lauf noch einmal starten.
+- **Server während eines Laufs beendet:** Beim nächsten Start steht ein Hausdossier-Vorgang auf „Mensch übernimmt“. In der Ansicht des Prüfers den Lauf noch einmal starten. Ein laufender Check endet in „kein Ergebnis“ mit dem Weg zurück zur Eingabe, ein laufendes Schreiben der Anzeige mit dem Knopf „Anzeige noch einmal schreiben“.
 - **Abruf abgelehnt:** Antwortet Kleinanzeigen mit einer Sperre, bittet die Seite um Text und Fotos. Das ist gewollt, Sperren werden nicht umgangen.
-- **Mehr als 5 Checks pro Stunde:** In `.env` `CHECKS_PRO_STUNDE` höher setzen.
+- **Mehr als 5 Checks pro Stunde:** In `.env` `CHECKS_PRO_STUNDE` höher setzen. Abgebrochene Checks zählen mit.
 - **Windows:** Dateien mit Rückstrichen im Inhalt nicht über die Shell schreiben. Doppelte Rückstriche kommen dort halbiert an.
 
 ## Aufbau

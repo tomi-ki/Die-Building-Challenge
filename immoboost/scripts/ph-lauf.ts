@@ -7,18 +7,19 @@
 //   npm run ph:lauf -- <Vorgang> --dossier <Link>   nur exportieren: Das Dossier liegt schon im Dash
 //
 // Gegen das echte Dash nur mit dem Konto-Inhaber am Rechner: Er meldet sich im Fenster selbst an.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
-import { verarbeiteBild } from "../src/anzeige/bilder.js";
-import { ladeDemoAnzeige } from "../src/anzeige/demo.js";
+import { erstelleAbrufer } from "../src/anzeige/abruf.js";
 import { ladeKonfig, WURZEL } from "../src/config.js";
 import { holeGeheimnis, oeffneDb, saeeDemoDaten } from "../src/db.js";
 import { erstelleAttrappe, erstelleSchreibAttrappe } from "../src/ki/attrappe.js";
 import { erstellePostfachMailer, listeMails } from "../src/mail/mailer.js";
 import { erstellePlaywrightTreiber } from "../src/ph/treiber.js";
-import { leseZustand, starteCheck } from "../src/vorgang/dienst.js";
+import { starteCheck } from "../src/vorgang/check.js";
+import { leseZustand } from "../src/vorgang/dienst.js";
 import { kaufeDossier, ladeLaeufe, starteLauf, type DossierTeile } from "../src/vorgang/dossier.js";
 import { kaufeAnzeige } from "../src/vorgang/kauf.js";
+import { neuesRegister } from "../src/vorgang/lauf.js";
 import { bestaetige, fordereReportAn } from "../src/vorgang/kontakt.js";
 
 const envDatei = path.join(WURZEL, ".env");
@@ -39,13 +40,15 @@ const d: DossierTeile = {
   log: (ereignis, daten = {}) => console.log(`  [${ereignis}]`, JSON.stringify(daten).slice(0, 200)),
   ph: erstellePlaywrightTreiber(konfig.ph),
   phSperre: { aktiv: null },
+  laeufe: neuesRegister(),
 };
 
 async function neuerVorgang(): Promise<string> {
-  const demo = ladeDemoAnzeige(konfig.demoOrdner);
-  const bilder = [];
-  for (const b of demo.bilder) bilder.push(await verarbeiteBild(readFileSync(path.join(konfig.demoOrdner, "bilder", b.datei))));
-  const id = await starteCheck(d, { quelle: "demo", link: demo.link, text: demo.text, bilder, maklerKennung: null });
+  // Die Beispiel-Anzeige liegt im Repo: Der Abrufer wird dafür nie gerufen.
+  const check = starteCheck({ ...d, abrufer: erstelleAbrufer() }, { quelle: "demo", maklerKennung: null });
+  await check.fertig;
+  const id = check.id;
+  if (leseZustand(db, id) !== "geprueft") throw new Error("Der Check der Beispiel-Anzeige ist gescheitert.");
   const angefordert = await fordereReportAn(d, id, "herr.k@beispiel.example");
   if (!angefordert.ok) throw new Error(`Report nicht angefordert: ${angefordert.grund}`);
   const mail = listeMails(db).find((m) => m.art === "bestaetigung" && m.text.includes("/bestaetigen/"));

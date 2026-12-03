@@ -11,7 +11,7 @@ Ergänzt die `CLAUDE.md` im Repo-Wurzelordner. Hier steht nur, was für den Ordn
 
 ## Wo was liegt
 
-- Was gebaut wird: `docs/spec.md` (Abnahmekriterien AK1-AK24). Warum es so gebaut ist: `docs/adr/`.
+- Was gebaut wird: `docs/spec.md` (Abnahmekriterien AK1-AK30). Warum es so gebaut ist: `docs/adr/`.
 - Regeln ohne Datenbank in `src/domain/`, Abläufe in `src/vorgang/`, Seiten in `src/views/`, Aufrufe in `src/app.tsx` und `src/routen/`.
 - Der Zustand eines Vorgangs ändert sich nur über `setzeZustand` in `src/vorgang/dienst.ts`.
 
@@ -22,6 +22,7 @@ Ergänzt die `CLAUDE.md` im Repo-Wurzelordner. Hier steht nur, was für den Ordn
 - Keine echte Zahlung, kein echter Mailversand, keine Zugangsdaten im Repo. Schlüssel nur in `.env`.
 - Die KI liefert Text, der Code prüft: Belege, Zahlen, Score und Reihenfolgen rechnet der Code. Neue KI-Ausgaben brauchen eine Prüfung im Code und einen Test.
 - E-Mail-Adressen nie ins Log schreiben.
+- Nach dem Start schreibt der Server nichts mehr auf die Konsole, kein `console.log` in laufendem Code: Im Markier-Modus des Windows-Fensters blockiert jede Ausgabe und der Server steht. Meldungen gehen über `log` in die Datei (`src/protokoll.ts`).
 - Der Server hört nur auf `127.0.0.1`.
 - PriceHubble (ADR 0002): Der Lauf geht an die nachgebaute Seite, solange nicht beide Schalter `PH_ZIEL=echt` und `PH_VERTRAG_GEPRUEFT=ja` stehen. Diese Schalter setzt nur der Konto-Inhaber. Kein Test und kein Lauf von Claude geht an das echte Dash. Das Skript tippt nie ein Passwort, öffnet nie die Dossier-Liste und fasst nur Dossiers mit dem Titel `ImmoBoost-Demo …` an.
 - Im Hausdossier wird nichts ohne Marke ergänzt: Jede Annahme braucht einen Grund, Pflichtangaben werden nie geraten.
@@ -31,9 +32,14 @@ Ergänzt die `CLAUDE.md` im Repo-Wurzelordner. Hier steht nur, was für den Ordn
 - Maklereinschätzung (ADR 0008, AK22 bis AK24): Preisempfehlung, Unterlagen-Checkliste und Vermarktungsplan rechnet der Code ohne KI-Aufruf. Keine Zahl und kein Stand ohne Grundlage: Fehlt sie, steht im Baustein, was fehlt. Den Marktwert liest nur der Prüfer aus dem PriceHubble-PDF ab, der Code liest das PDF nicht. Rechenannahmen stehen in `konfig/dossier.json`, nie im Code.
 - Auftritt: „Die Einschätzung, die sonst ein Makler macht“ (`MAKLER_ZEILE` in `src/views/hausdossier.tsx`). Nie „ohne Makler“: Der Makler bewirbt den Link.
 - Echte KI nur auf das Wort des Konto-Inhabers. Steht ein Schlüssel in der `.env`, geht auch die Beispiel-Anzeige an die echte API. Jeder eigene Lauf (Live-Durchlauf, Probe, Video) startet deshalb mit `IMMOBOOST_KI=attrappe`, nur je Befehl gesetzt, und beginnt erst, wenn die Startzeile `"ki":"attrappe"` zeigt. Die `.env` nicht ändern, den Schlüssel nie ausgeben.
+- Lange Läufe (ADR 0009, AK25 bis AK30): Check und neue Anzeige laufen im Hintergrund, der Stand steht in der Tabelle `lauf`. Jeder angezeigte Schritt ist ein echter Schritt: Wer einen Schritt in `src/domain/fortschritt.ts` ergänzt, meldet Beginn und Ende an der Stelle, an der die Arbeit geschieht. Der Balken rechnet nie mit der Uhr. Vor dem Ergebnis zeigt die Seite keine Punktzahl, keine Punkte, keinen Hebel und keine Begründung, auch nicht im Abruf des Stands.
+- Abbrechen bricht wirklich ab: Jeder neue Aufruf nach außen (Abruf, KI, Browser) nimmt das Signal des Laufs an. Beim Hausdossier-Lauf wirkt der Abbruch ab dem Schritt `anlegen_klick` nicht mehr.
+- Eigene Probe-Server laufen neben dem Server des Konto-Inhabers nur mit eigenem Port und eigenem Datenordner (`IMMOBOOST_PORT`, `IMMOBOOST_DATEN`). Den Ordner `data/` und `npm run demo:reset` fasst ein Probe-Lauf nicht an.
 - Anleitung für den echten Lauf: `docs/echter-durchlauf.md`. Es gibt kein Startskript, das das echte Ziel einschaltet, und es kommt keines dazu.
 
 ## Fallen
+
+- Bilder einer Anzeige kommen nur aus der Galerie (`#viewad-product .galleryimage-element`), nie von der ganzen Seite: Unter „Andere Anzeigen des Anbieters“ und „Das könnte dich auch interessieren“ stehen Bild-Einträge fremder Anzeigen. Die nachgebaute Seite der Tests (`test/anzeigenseite.ts`) trägt beide Abschnitte, damit jeder Test das mitprüft.
 
 - Nach Änderungen an `stil.css` oder `app.js` die Zahl `STAND` in `src/views/layout.tsx` hochzählen.
 - Look (seit 0.5.0): Die Handschrift (Klasse `hand`) steht nur als kurze Dachzeile über Überschriften und als Notiz an Bildern, nie in Formularen, Zahlen, Tabellen, Knöpfen oder Fehlermeldungen. Seiten für Prüfer, Makler und Postfach bekommen `art="nuechtern"` und echte Tabellen (Klasse `liste`).
@@ -49,6 +55,9 @@ Ergänzt die `CLAUDE.md` im Repo-Wurzelordner. Hier steht nur, was für den Ordn
 - Playwright mit `tsx`: an `evaluate` keine Funktion übergeben, sondern einen Text. `tsx` hängt an Funktionen einen Helfer, den es im Browser nicht gibt.
 - Die Tests in `test/ph-treiber.test.ts` starten einen echten Browser und dauern rund 30 Sekunden.
 - Die Browser von Playwright liegen im Projektordner `.pw-browsers/` (`src/pw-pfad.ts`, muss vor `playwright` geladen sein). Aus der Claude-App heraus ist der Benutzerordner umgeleitet, der sichtbare Chromium startet von dort nicht.
+- Check und neue Anzeige antworten sofort und arbeiten im Hintergrund weiter. `baueApp` in `test/hilfe.ts` wartet deshalb nach jedem Aufruf, bis kein Lauf mehr arbeitet. Wer den Stand unterwegs prüfen will, baut mit `laeufeAbwarten: false` und hält den Lauf mit einem wartenden Prüfer an (`test/lauf.test.ts`).
+- Beim Streamen liest das SDK die strukturierte Ausgabe selbst und wirft bei abgeschnittenem JSON einen Fehler. `src/ki/claude.ts` holt sich die Antwort dann aus `stream.currentMessage`, damit Verbrauch und Kosten nicht verloren gehen.
+- Der Klassenname `lauf` gehört der Ansicht des Prüfers. Die Fortschrittsanzeige heißt `fortschritt`, ihre Teile `lauf-…`.
 - Tests melden sich mit `meldeAn(app, "pruefer")` oder `"makler"` an (`test/hilfe.ts`). Die Test-Zugänge rechnen den Hash mit kleinen Kosten, im Betrieb gilt `STANDARD_KOSTEN`.
 - Das fertige Hausdossier darf das Wort „Entwurf“ nicht enthalten, auch nicht als Klassenname in `druck.css`. Ein Test prüft das.
 - Zitate in Checkliste und Vermarktungsplan sind wörtliche Ausschnitte aus dem gespeicherten Anzeigentext (`src/dossier/unterlagen.ts`, `vermarktung.ts`). Wer dort Wortmuster ändert, prüft im Test, dass das Zitat im Text steht.

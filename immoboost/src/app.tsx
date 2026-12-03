@@ -6,10 +6,9 @@ import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { getCookie, setCookie } from "hono/cookie";
 import { secureHeaders } from "hono/secure-headers";
-import type { AbrufGrund } from "./anzeige/abruf.js";
-import { MAX_BILDER, UngueltigesBild, verarbeiteBild, type VerarbeitetesBild } from "./anzeige/bilder.js";
+import { MAX_BILDER } from "./anzeige/bilder.js";
 import { istDemoLink, istWebLink, ladeDemoAnzeige } from "./anzeige/demo.js";
-import { alsAnzeigentext, pruefeAnzeigenLink } from "./anzeige/kleinanzeigen.js";
+import { pruefeAnzeigenLink } from "./anzeige/kleinanzeigen.js";
 import { findeMakler, type Makler } from "./db.js";
 import type { AppTeile, Umgebung } from "./app-typen.js";
 import { erstelleNachbau } from "./ph/nachbau.js";
@@ -22,7 +21,8 @@ import { Hinweisseite } from "./views/ergebnis.js";
 import { Landing } from "./views/landing.js";
 import { Textseite, VersionSeite } from "./views/version.js";
 import { leseBloecke, versionsStand } from "./version.js";
-import { bildPfad, starteCheck } from "./vorgang/dienst.js";
+import { brichCheckAb, formularWerte, MAX_TEXT, starteCheck } from "./vorgang/check.js";
+import { bildPfad, leseZustand } from "./vorgang/dienst.js";
 
 export type { AppTeile } from "./app-typen.js";
 
@@ -42,17 +42,10 @@ const STATISCH: Record<string, { typ: string; cache: string }> = {
 
 const NACHBAU_PFAD = "/ph-nachbau";
 const MIN_TEXT = 80;
-const MAX_TEXT = 20_000;
 const MAX_ANFRAGE_BYTES = 210 * 1024 * 1024;
 const TAGE_30 = 60 * 60 * 24 * 30;
 
-const ABRUF_MELDUNG: Record<AbrufGrund, string> = {
-  kein_anzeigen_link: "Das ist kein Link zu einer Anzeige auf kleinanzeigen.de.",
-  nicht_gefunden: "Unter diesem Link gibt es keine Anzeige mehr. Vielleicht wurde sie gelöscht.",
-  gesperrt: "Kleinanzeigen hat den Abruf abgelehnt. Wir umgehen solche Sperren nicht.",
-  nicht_lesbar: "Wir konnten die Anzeige unter diesem Link nicht lesen.",
-  netz: "Kleinanzeigen ist gerade nicht erreichbar.",
-};
+const KEIN_ANZEIGEN_LINK = "Das ist kein Link zu einer Anzeige auf kleinanzeigen.de.";
 const SELBST_EINFUEGEN = " Bitte fügen Sie Text und Fotos Ihrer Anzeige selbst ein.";
 
 function alsText(wert: unknown): string {
@@ -133,14 +126,19 @@ export function erstelleApp(t: AppTeile): Hono<Umgebung> {
   const zeigeLanding = (
     c: Context<Umgebung>,
     status: 200 | 422 | 429,
-    extra: { meldung?: string; werte?: { link: string; text: string; eigene: boolean } } = {},
+    extra: { meldung?: string; hinweis?: string; selbstOffen?: boolean; werte?: { link: string; text: string; eigene: boolean } } = {},
   ) =>
     c.html(
       <Landing token={formularToken(t.geheimnis, c.get("sitzung"))} makler={aktuellerMakler(c)} demoLink={demo.link} {...extra} />,
       status,
     );
 
-  app.get("/", (c) => zeigeLanding(c, 200));
+  app.get("/", (c) => {
+    // Zurück aus einem gescheiterten Check (AK28): Link und selbst eingefügter Text stehen wieder im Formular.
+    const aus = c.req.query("aus");
+    const werte = aus && leseZustand(t.db, aus) === "kein_ergebnis" ? formularWerte(t.db, aus) : null;
+    return werte ? zeigeLanding(c, 200, { werte, selbstOffen: true }) : zeigeLanding(c, 200);
+  });
 
   app.post(
     "/pruefen",
@@ -169,20 +167,12 @@ export function erstelleApp(t: AppTeile): Hono<Umgebung> {
       }
       const makler = aktuellerMakler(c);
 
+      // Ab hier antwortet der Aufruf sofort: Der Check läuft im Hintergrund, die nächste Seite zeigt die Schritte (ADR 0009).
+      const maklerKennung = makler?.kennung ?? null;
+
       // Der Link der Beispiel-Anzeige lädt die Demo-Daten aus dem Repo. Abgerufen wird nichts.
       if (link && istDemoLink(link, demo)) {
-        const bilder: VerarbeitetesBild[] = [];
-        for (const b of demo.bilder) {
-          bilder.push(await verarbeiteBild(readFileSync(path.join(t.konfig.demoOrdner, "bilder", b.datei))));
-        }
-        const id = await starteCheck(t, {
-          quelle: "demo",
-          link: demo.link,
-          text: demo.text,
-          bilder,
-          maklerKennung: makler?.kennung ?? null,
-        });
-        return c.redirect(`/v/${id}`, 303);
+        return c.redirect(`/v/${starteCheck(t, { quelle: "demo", maklerKennung }).id}`, 303);
       }
 
       if (link && !istWebLink(link)) {
@@ -192,7 +182,7 @@ export function erstelleApp(t: AppTeile): Hono<Umgebung> {
       // Nur ein Link, kein Text: Einzelabruf der eigenen Anzeige (ADR 0005).
       if (link && text.length < MIN_TEXT) {
         if (!pruefeAnzeigenLink(link)) {
-          return zeigeLanding(c, 422, { werte, meldung: ABRUF_MELDUNG.kein_anzeigen_link + SELBST_EINFUEGEN });
+          return zeigeLanding(c, 422, { werte, meldung: KEIN_ANZEIGEN_LINK + SELBST_EINFUEGEN });
         }
         if (!eigene) {
           return zeigeLanding(c, 422, {
@@ -206,27 +196,7 @@ export function erstelleApp(t: AppTeile): Hono<Umgebung> {
             meldung: "Gerade wurden schon viele Anzeigen abgerufen." + SELBST_EINFUEGEN,
           });
         }
-        const abruf = await t.abrufer.hole(link);
-        t.log("abruf", { ok: abruf.ok, grund: abruf.ok ? null : abruf.grund, bilder: abruf.ok ? abruf.bilder.length : 0 });
-        if (!abruf.ok) {
-          return zeigeLanding(c, 422, { werte, meldung: ABRUF_MELDUNG[abruf.grund] + SELBST_EINFUEGEN });
-        }
-        const geholt: VerarbeitetesBild[] = [];
-        for (const roh of abruf.bilder) {
-          try {
-            geholt.push(await verarbeiteBild(roh));
-          } catch (fehler) {
-            if (!(fehler instanceof UngueltigesBild)) throw fehler; // ein kaputtes Bild überspringen
-          }
-        }
-        const id = await starteCheck(t, {
-          quelle: "link",
-          link: abruf.link,
-          text: alsAnzeigentext(abruf.anzeige).slice(0, MAX_TEXT),
-          bilder: geholt,
-          maklerKennung: makler?.kennung ?? null,
-        });
-        return c.redirect(`/v/${id}`, 303);
+        return c.redirect(`/v/${starteCheck(t, { quelle: "link", link, maklerKennung }).id}`, 303);
       }
 
       if (text.length < MIN_TEXT) {
@@ -238,27 +208,38 @@ export function erstelleApp(t: AppTeile): Hono<Umgebung> {
       if (text.length > MAX_TEXT) {
         return zeigeLanding(c, 422, { werte, meldung: "Der Text ist zu lang. Erlaubt sind 20.000 Zeichen." });
       }
-      const dateien = alsDateien(body.bilder);
-      if (dateien.length > MAX_BILDER) {
+      const hochgeladen = alsDateien(body.bilder);
+      if (hochgeladen.length > MAX_BILDER) {
         return zeigeLanding(c, 422, { werte, meldung: `Bitte laden Sie höchstens ${MAX_BILDER} Bilder hoch.` });
       }
-      const bilder: VerarbeitetesBild[] = [];
-      try {
-        for (const datei of dateien) bilder.push(await verarbeiteBild(Buffer.from(await datei.arrayBuffer())));
-      } catch (fehler) {
-        if (fehler instanceof UngueltigesBild) return zeigeLanding(c, 422, { werte, meldung: fehler.message });
-        throw fehler;
-      }
-      const id = await starteCheck(t, {
-        quelle: "text",
-        link: link || null,
-        text,
-        bilder,
-        maklerKennung: makler?.kennung ?? null,
-      });
-      return c.redirect(`/v/${id}`, 303);
+      // Die Bilder prüft und verkleinert der Schritt "Fotos aufbereiten". Bis dahin liegen sie im Arbeitsspeicher.
+      const dateien: Buffer[] = [];
+      for (const datei of hochgeladen) dateien.push(Buffer.from(await datei.arrayBuffer()));
+      return c.redirect(`/v/${starteCheck(t, { quelle: "text", link: link || null, text, dateien, maklerKennung }).id}`, 303);
     },
   );
+
+  // AK29: Der Nutzer bricht den laufenden Check ab. Abruf und KI-Aufruf enden, der Vorgang wird gelöscht.
+  // Die Antwort ist das Formular mit dem, was er selbst eingegeben hat.
+  app.post("/v/:id/abbrechen", async (c) => {
+    const body = await c.req.parseBody();
+    if (!tokenStimmt(t.geheimnis, c.get("sitzung"), body._t)) {
+      return c.html(
+        <Hinweisseite titel="Formular abgelaufen" text="Bitte laden Sie die Seite neu und versuchen Sie es noch einmal." />,
+        403,
+      );
+    }
+    const id = c.req.param("id");
+    const r = await brichCheckAb(t, id);
+    // Der Check war schneller und hat ein Ergebnis, oder es gibt den Vorgang nicht mehr (zweiter Klick, Seite neu geladen).
+    if (!r.ok) return c.redirect(r.grund === "fertig" ? `/v/${id}` : "/", 303);
+    return zeigeLanding(c, 200, {
+      werte: r.werte,
+      hinweis:
+        "Die Prüfung ist abgebrochen. Was wir dazu abgerufen hatten, ist gelöscht. Ihre Eingaben stehen noch hier." +
+        (r.werte.text ? " Ihre Fotos wählen Sie bitte neu aus." : ""),
+    });
+  });
 
   // Anmeldung für Makler und Prüfer. Hängt vor den Routen, die sie schützt.
   haengeKontoAn(app, t);

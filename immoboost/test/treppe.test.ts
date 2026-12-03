@@ -439,19 +439,28 @@ describe("AK10 neue Anzeige für 15 €", () => {
       },
     };
     const { a, id, cookies, res } = await bisAnzeige({ schreiber, pruefer: festerPruefer(demoAntwort, demoNachher) });
-    expect(res.headers.get("location")).toBe(`/v/${id}/angebot?fehler=1`);
+    // Der Kauf antwortet sofort mit der Seite, die das Schreiben zeigt. Der Fehler steht dort am Schritt (AK28).
+    expect(res.headers.get("location")).toBe(`/v/${id}/anzeige`);
     expect(zustand(a, id)).toBe("anzeige_bezahlt");
     expect(zahl(a, "dokument")).toBe(0);
     expect(a.ereignisse.find((e) => e.ereignis === "anzeige_fehler")?.daten?.detail).toContain("Zahlen, die im Original nicht stehen: 7");
-    const seite = await (await a.app.request(`/v/${id}/angebot?fehler=1`)).text();
+    const seite = await (await a.app.request(`/v/${id}/anzeige`)).text();
+    expect(seite).toMatch(/class="lauf-schritt ist-fertig" data-schritt="schreiben"/);
+    expect(seite).toMatch(/class="lauf-schritt ist-fehler" data-schritt="gegenpruefen"/);
+    expect(seite).toContain("Wir haben den neuen Text verworfen");
     expect(seite).toContain("Bezahlt haben");
-    expect(seite).toContain("Anzeige jetzt schreiben");
+    expect(seite).toContain("Anzeige noch einmal schreiben");
     expect(seite).not.toContain("Für 15 € kaufen");
+    // Die verworfene Zahl selbst steht nirgends auf der Seite.
+    expect(seite).not.toContain("7 Minuten");
+    const angebot = await (await a.app.request(`/v/${id}/angebot`)).text();
+    expect(angebot).toContain("Anzeige jetzt schreiben");
+    expect(angebot).not.toContain("Für 15 € kaufen");
 
     // Ein zweiter Kauf ist nicht möglich, ein zweiter Schreibversuch schon.
     await sende(a, cookies, `/v/${id}/angebot`, `/v/${id}/anzeige-kaufen`);
     expect(zahl(a, "zahlung")).toBe(1);
-    const zweiter = await sende(a, cookies, `/v/${id}/angebot`, `/v/${id}/anzeige-erzeugen`);
+    const zweiter = await sende(a, cookies, `/v/${id}/anzeige`, `/v/${id}/anzeige-erzeugen`);
     expect(zweiter.headers.get("location")).toBe(`/v/${id}/anzeige`);
     expect(zustand(a, id)).toBe("anzeige_fertig");
     expect(zahl(a, "zahlung")).toBe(1);
@@ -532,7 +541,7 @@ describe("Datenbank", () => {
     const datei = path.join(ordner, "alt.sqlite");
     // Stand nach Migration 1: eine Bewertung ohne die neuen Spalten.
     const neu = oeffneDb(datei);
-    neu.exec("DROP TABLE lead; DROP TABLE dossier_pruefung; DROP TABLE pruefer;");
+    neu.exec("DROP TABLE lauf; DROP TABLE lead; DROP TABLE dossier_pruefung; DROP TABLE pruefer;");
     neu.exec("DROP TABLE ph_lauf; DROP TABLE dossier;");
     neu.exec("DROP TABLE kontakt; DROP TABLE einwilligung; DROP TABLE zahlung; DROP TABLE mail; DROP TABLE dokument;");
     neu.exec("ALTER TABLE bewertung DROP COLUMN fragen_json; ALTER TABLE bewertung DROP COLUMN bilder_json;");
@@ -543,7 +552,7 @@ describe("Datenbank", () => {
     neu.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 6 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 7 });
     expect(db.prepare("SELECT score, fragen_json, bilder_json FROM bewertung").get()).toEqual({ score: 48, fragen_json: "[]", bilder_json: "[]" });
     db.close();
   });
@@ -551,14 +560,14 @@ describe("Datenbank", () => {
   it("zieht eine Datenbank aus Phase 2 auf den Stand mit Hausdossier, ohne etwas zu verlieren", async () => {
     const datei = path.join(ordner, "p2.sqlite");
     const alt = oeffneDb(datei);
-    alt.exec("DROP TABLE lead; DROP TABLE dossier_pruefung; DROP TABLE pruefer;");
+    alt.exec("DROP TABLE lauf; DROP TABLE lead; DROP TABLE dossier_pruefung; DROP TABLE pruefer;");
     alt.exec("DROP TABLE ph_lauf; DROP TABLE dossier; DELETE FROM schema_version WHERE version >= 3");
     alt.exec("INSERT INTO vorgang (id, zustand, erstellt_am, geaendert_am) VALUES ('BBBBBBBBBBBBBBBBBBBBBB', 'anzeige_fertig', 'x', 'x')");
     alt.exec("INSERT INTO zahlung (vorgang_id, stufe, betrag_eur, erstellt_am) VALUES ('BBBBBBBBBBBBBBBBBBBBBB', 'anzeige', 15, 'x')");
     alt.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 6 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 7 });
     expect(db.prepare("SELECT zustand FROM vorgang").get()).toEqual({ zustand: "anzeige_fertig" });
     expect(db.prepare("SELECT stufe, betrag_eur FROM zahlung").get()).toEqual({ stufe: "anzeige", betrag_eur: 15 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM dossier").get()).toEqual({ n: 0 });
@@ -570,7 +579,7 @@ describe("Datenbank", () => {
     const datei = path.join(ordner, "p3.sqlite");
     const alt = oeffneDb(datei);
     // Stand nach Migration 3: Hausdossier ohne die Spalten der Freigabe, keine Anmeldung, keine Leads.
-    alt.exec("DROP TABLE lead; DROP TABLE dossier_pruefung; DROP TABLE pruefer;");
+    alt.exec("DROP TABLE lauf; DROP TABLE lead; DROP TABLE dossier_pruefung; DROP TABLE pruefer;");
     alt.exec("ALTER TABLE dossier DROP COLUMN hausdossier_pdf; ALTER TABLE dossier DROP COLUMN gesendet_am;");
     // Die Spalten für den Marktwert kamen erst mit Migration 6.
     for (const spalte of ["marktwert_eur", "marktwert_unten_eur", "marktwert_oben_eur", "marktwert_durch", "marktwert_am"]) {
@@ -585,7 +594,7 @@ describe("Datenbank", () => {
     alt.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 6 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 7 });
     expect(db.prepare("SELECT zustand FROM vorgang").get()).toEqual({ zustand: "dossier_entwurf" });
     expect(db.prepare("SELECT ph_pdf, hausdossier_pdf, freigabe_am, gesendet_am, marktwert_eur, marktwert_am FROM dossier").get()).toEqual({
       ph_pdf: "pricehubble-lauf-9.pdf",
@@ -603,5 +612,47 @@ describe("Datenbank", () => {
     // Der Makler aus der alten Datenbank bleibt, ein Zugang kommt erst aus der Umgebung.
     expect(db.prepare("SELECT login, passwort_hash FROM makler").get()).toEqual({ login: null, passwort_hash: null });
     db.close();
+  });
+
+  it("zieht eine Datenbank der Version 0.6.0 auf den Stand mit Fortschritt: nur eine neue Tabelle, alles andere bleibt", async () => {
+    const datei = path.join(ordner, "v060.sqlite");
+    const alt = oeffneDb(datei);
+    // Stand nach Migration 6: ohne die Tabelle lauf. So sieht eine Datenbank aus, die mit 0.6.0 gearbeitet hat.
+    alt.exec("DROP TABLE lauf; DELETE FROM schema_version WHERE version >= 7");
+    alt.exec("INSERT INTO vorgang (id, zustand, erstellt_am, geaendert_am) VALUES ('DDDDDDDDDDDDDDDDDDDDDD', 'report_fertig', 'x', 'x')");
+    alt.exec("INSERT INTO anzeige (vorgang_id, quelle, link, rohtext) VALUES ('DDDDDDDDDDDDDDDDDDDDDD', 'link', 'https://beispiel.example/a', 'Text der Anzeige')");
+    alt.exec(`INSERT INTO bewertung (vorgang_id, score, bereiche_json, verworfen_json, hebel_json, kurzurteil, gewichte_fassung, pruefer, erstellt_am)
+              VALUES ('DDDDDDDDDDDDDDDDDDDDDD', 61, '[]', '[]', '[]', 'kurz', 'gleich-1', 'claude', 'x')`);
+    alt.exec(`INSERT INTO ki_lauf (vorgang_id, zweck, modell, eingabe_tokens, ausgabe_tokens, cache_lese_tokens, cache_schreib_tokens, kosten_usd, dauer_ms, stop_reason, erstellt_am)
+              VALUES ('DDDDDDDDDDDDDDDDDDDDDD', 'gratis_check', 'claude-opus-5-5', 6096, 4857, 0, 0, 0.12, 48000, 'end_turn', 'x')`);
+    const vorher = {
+      vorgang: alt.prepare("SELECT * FROM vorgang").all(),
+      anzeige: alt.prepare("SELECT * FROM anzeige").all(),
+      bewertung: alt.prepare("SELECT * FROM bewertung").all(),
+      kiLauf: alt.prepare("SELECT * FROM ki_lauf").all(),
+    };
+    alt.close();
+
+    const db = oeffneDb(datei);
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 7 });
+    expect(db.prepare("SELECT * FROM vorgang").all()).toEqual(vorher.vorgang);
+    expect(db.prepare("SELECT * FROM anzeige").all()).toEqual(vorher.anzeige);
+    expect(db.prepare("SELECT * FROM bewertung").all()).toEqual(vorher.bewertung);
+    expect(db.prepare("SELECT * FROM ki_lauf").all()).toEqual(vorher.kiLauf);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM lauf").get()).toEqual({ n: 0 });
+    db.close();
+    // Ein zweiter Start ändert nichts mehr.
+    const nochmal = oeffneDb(datei);
+    expect(nochmal.prepare("SELECT COUNT(*) AS n FROM schema_version").get()).toEqual({ n: 7 });
+    nochmal.close();
+  });
+
+  it("zeigt einen Vorgang aus der Zeit vor dem Fortschritt wie bisher: Ohne Lauf gibt es keine Schrittanzeige", async () => {
+    const { a, id } = await bisReport();
+    a.db.prepare("DELETE FROM lauf").run();
+    const html = await (await a.app.request(`/v/${id}`)).text();
+    expect(html).toContain("Score 48 von 100");
+    expect(html).not.toContain("data-lauf");
+    expect((await a.app.request(`/v/${id}/stand`)).status).toBe(404);
   });
 });

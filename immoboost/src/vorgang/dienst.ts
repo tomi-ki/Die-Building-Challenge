@@ -1,17 +1,14 @@
 import { randomBytes } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import type { VerarbeitetesBild } from "../anzeige/bilder.js";
-import { findeMarktband } from "../anzeige/marktband.js";
 import type { Konfig } from "../config.js";
 import { jetzt } from "../db.js";
 import type { BereichKey } from "../domain/bereiche.js";
 import { istZustand, wechsle, type Zustand } from "../domain/zustand.js";
-import type { AnzeigenPruefer, AnzeigenSchreiber, KiLauf, MarktbandTreffer, PruefErgebnis } from "../ki/pruefer.js";
+import type { AnzeigenPruefer, AnzeigenSchreiber, KiLauf, MarktbandTreffer } from "../ki/pruefer.js";
 import type { Eckdaten, KiBereich, KiBildInfo, KiFrage } from "../ki/schema.js";
 import type { Mailer } from "../mail/mailer.js";
-import { werteAus } from "./auswertung.js";
+import type { LaufRegister } from "./lauf.js";
 
 export type Protokoll = (ereignis: string, daten?: Record<string, unknown>) => void;
 
@@ -24,19 +21,11 @@ export interface Abhaengigkeiten {
   /** Geheimnis des Servers für Formular-Token und Abmelde-Links. */
   geheimnis: string;
   log: Protokoll;
+  /** Läufe im Hintergrund mit ihrem Schalter zum Abbrechen (ADR 0009). */
+  laeufe: LaufRegister;
 }
 
 export type Quelle = "text" | "demo" | "link";
-
-export interface CheckEingabe {
-  quelle: Quelle;
-  link: string | null;
-  text: string;
-  bilder: VerarbeitetesBild[];
-  maklerKennung: string | null;
-}
-
-export type KeinErgebnisGrund = "nicht_eingerichtet" | "abgelehnt" | "ungueltig" | "zu_wenig_belege" | "fehler";
 
 const ID_FORM = /^[A-Za-z0-9_-]{22}$/;
 
@@ -44,7 +33,7 @@ export function istVorgangsId(id: string): boolean {
   return ID_FORM.test(id);
 }
 
-function neueId(): string {
+export function neueId(): string {
   return randomBytes(16).toString("base64url");
 }
 
@@ -102,108 +91,6 @@ export function protokolliereLauf(d: Abhaengigkeiten, vorgangId: string, zweck: 
     kosten_usd: lauf.kostenUsd,
     dauer_ms: lauf.dauerMs,
   });
-}
-
-/**
- * Legt einen Vorgang an, lässt die Anzeige bewerten und speichert das Ergebnis.
- * Endet immer in "geprueft" oder "kein_ergebnis". Ein halber Bericht wird nie gespeichert.
- */
-export async function starteCheck(d: Abhaengigkeiten, e: CheckEingabe): Promise<string> {
-  const { db, konfig } = d;
-  const id = neueId();
-  const zeit = jetzt();
-  const ordner = path.join(konfig.datenOrdner, "uploads", id);
-  if (e.bilder.length > 0) mkdirSync(ordner, { recursive: true });
-
-  db.exec("BEGIN");
-  try {
-    db.prepare(
-      "INSERT INTO vorgang (id, zustand, makler_kennung, erstellt_am, geaendert_am) VALUES (?, 'eingegeben', ?, ?, ?)",
-    ).run(id, e.maklerKennung, zeit, zeit);
-    db.prepare("INSERT INTO anzeige (vorgang_id, quelle, link, rohtext) VALUES (?, ?, ?, ?)").run(
-      id,
-      e.quelle,
-      e.link,
-      e.text,
-    );
-    e.bilder.forEach((b, i) => {
-      const nummer = i + 1;
-      const name = `${String(nummer).padStart(2, "0")}-${randomBytes(6).toString("hex")}`;
-      const datei = `${name}.${b.endung}`;
-      const kiDatei = `${name}.ki.jpg`;
-      writeFileSync(path.join(ordner, datei), b.original);
-      writeFileSync(path.join(ordner, kiDatei), b.ki);
-      db.prepare(
-        "INSERT INTO bild (vorgang_id, nummer, datei, ki_datei, breite, hoehe) VALUES (?, ?, ?, ?, ?, ?)",
-      ).run(id, nummer, datei, kiDatei, b.breite, b.hoehe);
-    });
-    db.exec("COMMIT");
-  } catch (fehler) {
-    db.exec("ROLLBACK");
-    throw fehler;
-  }
-
-  const marktband = findeMarktband(path.join(konfig.demoOrdner, "marktband.json"), e.text);
-  let ergebnis: PruefErgebnis;
-  try {
-    ergebnis = await d.pruefer.pruefe({
-      text: e.text,
-      bilder: e.bilder.map((b, i) => ({ nummer: i + 1, jpeg: b.ki })),
-      marktband,
-      istDemo: e.quelle === "demo",
-      zweck: "gratis_check",
-    });
-  } catch (fehler) {
-    d.log("check_fehler", { vorgang: id, fehler: String(fehler) });
-    ergebnis = { ok: false, grund: "fehler", detail: "Unerwarteter Fehler bei der Prüfung." };
-  }
-
-  if (ergebnis.lauf) protokolliereLauf(d, id, "gratis_check", ergebnis.lauf);
-
-  const ende = (grund: KeinErgebnisGrund, detail: string): string => {
-    setzeZustand(db, id, "kein_ergebnis", { grund, detail });
-    d.log("kein_ergebnis", { vorgang: id, grund, detail });
-    return id;
-  };
-
-  if (!ergebnis.ok) return ende(ergebnis.grund, ergebnis.detail);
-
-  const r = werteAus(ergebnis.bewertung, { text: e.text, bildAnzahl: e.bilder.length, gewichte: konfig.gewichte });
-  if (!r.ok) return ende(r.grund, r.detail);
-  const a = r.a;
-
-  db.exec("BEGIN");
-  try {
-    db.prepare(
-      `INSERT INTO bewertung (vorgang_id, score, bereiche_json, verworfen_json, hebel_json, kurzurteil,
-         marktband_json, gewichte_fassung, pruefer, erstellt_am, fragen_json, bilder_json)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(
-      id,
-      a.score,
-      JSON.stringify(a.bereiche),
-      JSON.stringify(a.nichtBewertet),
-      JSON.stringify(a.hebel),
-      ergebnis.bewertung.kurzurteil,
-      marktband ? JSON.stringify(marktband) : null,
-      konfig.gewichte.fassung,
-      d.pruefer.name,
-      jetzt(),
-      JSON.stringify(a.fragen),
-      JSON.stringify(a.bilder),
-    );
-    db.prepare("UPDATE anzeige SET eckdaten_json = ? WHERE vorgang_id = ?").run(
-      JSON.stringify(ergebnis.bewertung.eckdaten),
-      id,
-    );
-    setzeZustand(db, id, "geprueft");
-    db.exec("COMMIT");
-  } catch (fehler) {
-    db.exec("ROLLBACK");
-    throw fehler;
-  }
-  d.log("geprueft", { vorgang: id, score: a.score, hebel: a.hebel, verworfen: a.nichtBewertet });
-  return id;
 }
 
 export interface BewertungAnsicht {

@@ -1,5 +1,6 @@
 import type { Verbrauch } from "./kosten.js";
 import type { Eckdaten, KiBewertung, KiBildInfo, KiNeueAnzeige } from "./schema.js";
+import type { KiTeilstand } from "./teilstand.js";
 
 export interface MarktbandTreffer {
   ort: string;
@@ -36,16 +37,25 @@ export interface KiLauf {
   stopReason: string | null;
 }
 
-export type PruefGrund = "nicht_eingerichtet" | "abgelehnt" | "ungueltig" | "fehler";
+export type PruefGrund = "nicht_eingerichtet" | "abgelehnt" | "ungueltig" | "fehler" | "abgebrochen";
 
 export type KiFehler = { ok: false; grund: PruefGrund; detail: string; lauf?: KiLauf };
 
 export type PruefErgebnis = { ok: true; bewertung: KiBewertung; lauf: KiLauf } | KiFehler;
 
+/**
+ * Was ein laufender Aufruf von außen bekommt (ADR 0009). Mit dem Signal bricht der Aufruf wirklich ab,
+ * die Verbindung zur KI wird geschlossen. melde bekommt den Teilstand, während die Antwort entsteht.
+ */
+export interface KiOptionen {
+  signal?: AbortSignal;
+  melde?: (stand: KiTeilstand) => void;
+}
+
 /** Eine Stelle, die eine Anzeige bewertet. Umsetzungen: Claude-API und die feste Demo-Antwort. */
 export interface AnzeigenPruefer {
   readonly name: "claude" | "attrappe";
-  pruefe(eingabe: PruefEingabe): Promise<PruefErgebnis>;
+  pruefe(eingabe: PruefEingabe, o?: KiOptionen): Promise<PruefErgebnis>;
 }
 
 export interface SchreibEingabe {
@@ -63,5 +73,5 @@ export type SchreibErgebnis = { ok: true; anzeige: KiNeueAnzeige; lauf: KiLauf }
 /** Eine Stelle, die eine Anzeige neu schreibt. Umsetzungen: Claude-API und der feste Demo-Text. */
 export interface AnzeigenSchreiber {
   readonly name: "claude" | "attrappe";
-  schreibe(eingabe: SchreibEingabe): Promise<SchreibErgebnis>;
+  schreibe(eingabe: SchreibEingabe, o?: KiOptionen): Promise<SchreibErgebnis>;
 }

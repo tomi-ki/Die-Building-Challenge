@@ -1,32 +1,32 @@
-import { appendFileSync, existsSync, mkdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { serve } from "@hono/node-server";
 import { erstelleAbrufer } from "./anzeige/abruf.js";
 import { erstelleApp } from "./app.js";
 import { ladeDemoZugaenge, ladeKonfig, WURZEL } from "./config.js";
 import { holeGeheimnis, oeffneDb, saeeDemoDaten } from "./db.js";
+import { pausenPlan, PLAN } from "./domain/fortschritt.js";
 import { erstelleAttrappe, erstelleSchreibAttrappe } from "./ki/attrappe.js";
 import { erstelleClaudePruefer, erstelleClaudeSchreiber } from "./ki/claude.js";
 import { erstellePostfachMailer } from "./mail/mailer.js";
 import { erstellePlaywrightPdf } from "./pdf/erzeuger.js";
 import { erstellePlaywrightTreiber } from "./ph/treiber.js";
+import { erstelleProtokoll } from "./protokoll.js";
 import { Mengenbegrenzer } from "./sitzung.js";
-import type { Protokoll } from "./vorgang/dienst.js";
+import { raeumeHaengendeChecksAuf } from "./vorgang/check.js";
 import { raeumeHaengendeLaeufeAuf } from "./vorgang/dossier.js";
+import { neuesRegister } from "./vorgang/lauf.js";
 import { loescheUnbestaetigte } from "./vorgang/loeschen.js";
 
 const envDatei = path.join(WURZEL, ".env");
 if (existsSync(envDatei)) process.loadEnvFile(envDatei);
 
 const konfig = ladeKonfig();
-mkdirSync(path.join(konfig.datenOrdner, "log"), { recursive: true });
-const logDatei = path.join(konfig.datenOrdner, "log", "immoboost.log");
-
-const log: Protokoll = (ereignis, daten = {}) => {
-  const zeile = JSON.stringify({ zeit: new Date().toISOString(), ereignis, ...daten });
-  console.log(zeile);
-  appendFileSync(logDatei, zeile + "\n");
-};
+// Laufende Meldungen gehen nur in die Logdatei, ohne zu warten. Auf der Konsole steht nur, was beim Start
+// dort stehen soll. Grund: Im Markier-Modus des Windows-Fensters blockiert jede Ausgabe, und der ganze
+// Server stand (gemessen am 03.12.2026, siehe src/protokoll.ts).
+const protokoll = erstelleProtokoll(path.join(konfig.datenOrdner, "log", "immoboost.log"));
+const log = protokoll.log;
 
 const db = oeffneDb(path.join(konfig.datenOrdner, "immoboost.sqlite"));
 // Zugänge für Makler und Prüfer kommen aus der Umgebung. In der Datenbank steht nur der Hash.
@@ -39,17 +39,26 @@ delete process.env.DEMO_PRUEFER_PASSWORT;
 for (const hinweis of zugaenge.hinweise) log("zugang_hinweis", { hinweis });
 
 const demo = (datei: string): string => path.join(konfig.demoOrdner, datei);
+// Schaulauf der Demo (IMMOBOOST_DEMO_PAUSE_MS): Die festen Antworten kommen Stück für Stück, damit man die
+// Fortschrittsanzeige sieht. Die KI-Schritte bekommen ihren Anteil an der Pause aus demselben Plan wie der Lauf.
+const pauseCheck = pausenPlan(PLAN.checkLink, konfig.demoPauseMs);
+const pauseAnzeige = pausenPlan(PLAN.anzeige, konfig.demoPauseMs);
 const pruefer = konfig.ki === "claude"
   ? erstelleClaudePruefer(konfig.modell)
-  : erstelleAttrappe({ check: demo("attrappe-bewertung.json"), nachher: demo("attrappe-nachher.json") });
+  : erstelleAttrappe(
+      { check: demo("attrappe-bewertung.json"), nachher: demo("attrappe-nachher.json") },
+      { pauseMs: (zweck) => (zweck === "gratis_check" ? pauseCheck.bewerten : pauseAnzeige.nachher) ?? 0 },
+    );
 const schreiber = konfig.ki === "claude"
   ? erstelleClaudeSchreiber(konfig.modell)
-  : erstelleSchreibAttrappe(demo("attrappe-anzeige.json"));
+  : erstelleSchreibAttrappe(demo("attrappe-anzeige.json"), { pauseMs: pauseAnzeige.schreiben ?? 0 });
 const pdf = erstellePlaywrightPdf();
 const ph = erstellePlaywrightTreiber(konfig.ph);
 
 // Läufe, die ein früherer Prozess nicht beendet hat, gehen an einen Menschen.
 raeumeHaengendeLaeufeAuf({ db, log });
+// Checks und Schreibläufe, die noch als "läuft" gelten, enden mit Fehler am Schritt (AK30).
+raeumeHaengendeChecksAuf({ db, log });
 
 const app = erstelleApp({
   db,
@@ -60,6 +69,7 @@ const app = erstelleApp({
   pdf,
   ph,
   phSperre: { aktiv: null },
+  laeufe: neuesRegister(),
   log,
   geheimnis: holeGeheimnis(db),
   begrenzer: new Mengenbegrenzer(konfig.checksProStunde, 60 * 60 * 1000),
@@ -81,7 +91,7 @@ raeumeAuf();
 setInterval(raeumeAuf, 60 * 60 * 1000).unref();
 
 const server = serve({ fetch: app.fetch, hostname: konfig.host, port: konfig.port }, (info) => {
-  log("start", { adresse: `http://${konfig.host}:${info.port}`, ki: pruefer.name, modell: konfig.modell, pricehubble: konfig.ph.ziel });
+  log("start", { adresse: `http://${konfig.host}:${info.port}`, ki: pruefer.name, modell: konfig.modell, pricehubble: konfig.ph.ziel, daten: konfig.datenOrdner });
   if (process.env.PH_ZIEL?.trim() === "echt" && konfig.ph.ziel !== "echt") {
     console.log("Hinweis: PH_ZIEL=echt gilt erst mit PH_VERTRAG_GEPRUEFT=ja. Der Lauf geht an die nachgebaute Seite.");
   }
@@ -102,14 +112,21 @@ const server = serve({ fetch: app.fetch, hostname: konfig.host, port: konfig.por
     console.log("Achtung: Echte KI. Jeder Check und jede neue Anzeige kostet Geld, auch mit der Beispiel-Anzeige. Ohne Kosten: IMMOBOOST_KI=attrappe.");
   }
   console.log(`ImmoBoost läuft: http://${konfig.host}:${info.port}`);
+  // Ab hier schreibt der Server nichts mehr in dieses Fenster. Was er tut, steht im Log.
+  console.log(`Laufende Meldungen stehen im Log: ${protokoll.datei}`);
+  console.log("Beenden: Strg+C in diesem Fenster drücken oder das Fenster schließen.");
 });
 
 // Beim Beenden den Browser der PDF-Erzeugung schließen, sonst bleibt er als Prozess zurück.
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
-    void pdf.schliesse().finally(() => {
-      server.close();
-      process.exit(0);
-    });
+    void pdf
+      .schliesse()
+      .catch(() => undefined)
+      .then(() => protokoll.schliesse())
+      .finally(() => {
+        server.close();
+        process.exit(0);
+      });
   });
 }

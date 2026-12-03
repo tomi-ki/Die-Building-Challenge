@@ -169,20 +169,32 @@ describe("AK3 Eingabe", () => {
     expect(abrufer.aufrufe).toHaveLength(0);
   });
 
-  it("zeigt bei einer Sperre die Texteingabe statt eines Ergebnisses", async () => {
+  it("zeigt bei einer Sperre den Fehler am Schritt und führt zur Texteingabe, in der der Link noch steht (AK28)", async () => {
+    const link = "https://www.kleinanzeigen.de/s-anzeige/haus/1234567890-208-1";
     const abrufer = falscherAbrufer({ ok: false, grund: "gesperrt" });
     const { app, db } = baue(undefined, 50, abrufer);
     const { cookies, token } = await besuche(app);
     const res = await app.request("/pruefen", {
       method: "POST",
       headers: { cookie: cookies },
-      body: formular({ _t: token, link: "https://www.kleinanzeigen.de/s-anzeige/haus/1234567890-208-1", text: "", eigene: "ja" }),
+      body: formular({ _t: token, link, text: "", eigene: "ja" }),
     });
-    const html = await res.text();
-    expect(res.status).toBe(422);
+    // Der Aufruf antwortet sofort. Der Abruf läuft im Hintergrund und scheitert am Schritt "Anzeige lesen".
+    expect(res.status).toBe(303);
+    const ziel = res.headers.get("location")!;
+    const html = await (await app.request(ziel)).text();
     expect(html).toContain("Wir umgehen solche Sperren nicht");
-    expect(html).toContain("selbst ein");
-    expect((db.prepare("SELECT COUNT(*) AS n FROM vorgang").get() as { n: number }).n).toBe(0);
+    expect(html).toContain("Text und Fotos selbst einfügen");
+    expect(html).toMatch(/class="lauf-schritt ist-fertig" data-schritt="link"/);
+    expect(html).toMatch(/class="lauf-schritt ist-fehler" data-schritt="lesen"/);
+    expect(html).not.toContain("von 100");
+    expect(db.prepare("SELECT zustand, fehler FROM vorgang").get()).toEqual({ zustand: "kein_ergebnis", fehler: "abruf_gesperrt" });
+    expect((db.prepare("SELECT COUNT(*) AS n FROM bewertung").get() as { n: number }).n).toBe(0);
+    // Der Weg zurück: Der Link steht noch im Formular, die Texteingabe ist aufgeklappt.
+    const zurueck = /href="(\/\?aus=[A-Za-z0-9_-]{22})#pruefen"/.exec(html)![1]!;
+    const formularSeite = await (await app.request(zurueck)).text();
+    expect(formularSeite).toContain(`value="${link}"`);
+    expect(formularSeite).toMatch(/<details class="selbst" open/);
   });
 
   it("begrenzt die Abrufe über alle Nutzer", async () => {
@@ -237,9 +249,15 @@ describe("AK3 Eingabe", () => {
         { name: "foto.jpg", daten: Buffer.from("<script>alert(1)</script>"), typ: "image/jpeg" },
       ]),
     });
-    expect(res.status).toBe(422);
-    expect(await res.text()).toContain("kein lesbares Bild");
-    expect((db.prepare("SELECT COUNT(*) AS n FROM vorgang").get() as { n: number }).n).toBe(0);
+    // Die Bilder prüft der Schritt "Fotos aufbereiten". Dort steht der Fehler, ein Ergebnis gibt es nicht.
+    expect(res.status).toBe(303);
+    const html = await (await app.request(res.headers.get("location")!)).text();
+    expect(html).toContain("kein lesbares Bild");
+    expect(html).toMatch(/class="lauf-schritt ist-fehler" data-schritt="fotos_aufbereiten"/);
+    expect(html).toContain("Zurück zur Eingabe");
+    expect(db.prepare("SELECT zustand, fehler FROM vorgang").get()).toEqual({ zustand: "kein_ergebnis", fehler: "bild_ungueltig" });
+    expect((db.prepare("SELECT COUNT(*) AS n FROM bewertung").get() as { n: number }).n).toBe(0);
+    expect((db.prepare("SELECT COUNT(*) AS n FROM bild").get() as { n: number }).n).toBe(0);
   });
 
   it("lehnt ein Formular ohne gültiges Token ab", async () => {

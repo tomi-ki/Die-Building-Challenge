@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { alsAnzeigentext, istBildLink, leseAnzeigenSeite, pruefeAnzeigenLink } from "../src/anzeige/kleinanzeigen.js";
-import { nachgebauteSeite } from "./anzeigenseite.js";
+import { FREMDE_BILDER, nachgebauteSeite } from "./anzeigenseite.js";
 
 const BILD = "https://img.kleinanzeigen.de/api/v1/prod-ads/images/ab/abcd1234?rule=$_59.JPG";
 
@@ -60,6 +60,43 @@ describe("leseAnzeigenSeite", () => {
 
   it("nimmt Bild-Adressen nur vom Bild-Host und jede nur einmal", () => {
     expect(a.bildUrls).toEqual([BILD]);
+  });
+
+  describe("Bilder nur aus der Galerie der Anzeige (Fund vom 03.12.2026: 12 von 17 Bildern waren fremd)", () => {
+    const bild = (name: string, regel = "$_59.JPG"): string => `https://img.kleinanzeigen.de/api/v1/prod-ads/images/aa/${name}?rule=${regel}`;
+    const fremde = [...FREMDE_BILDER.anbieter, ...FREMDE_BILDER.aehnlich];
+
+    it("die nachgebaute Seite trägt Bild-Einträge fremder Anzeigen in beiden Abschnitten", () => {
+      const seite = nachgebauteSeite([bild("eins")]);
+      expect(seite).toContain('id="vap-pstrads"');
+      expect(seite).toContain('id="vap-smlrads"');
+      expect(fremde).toHaveLength(5);
+      for (const u of fremde) expect(seite).toContain(`"@type":"ImageObject","contentUrl":${JSON.stringify(u)}`);
+    });
+
+    it("gibt genau die Bilder der Galerie zurück, in der Reihenfolge der Galerie", () => {
+      const galerie = [bild("eins"), bild("zwei"), bild("drei"), bild("vier"), bild("fuenf")];
+      const gelesen = leseAnzeigenSeite(nachgebauteSeite(galerie))!;
+      expect(gelesen.bildUrls).toEqual(galerie);
+      for (const u of fremde) expect(gelesen.bildUrls).not.toContain(u);
+    });
+
+    it("nimmt ein Galerie-Bild ohne Bild-Eintrag vom img, aus src oder data-imgsrc, an seinem Platz", () => {
+      const gelesen = leseAnzeigenSeite(
+        nachgebauteSeite([bild("eins"), { nurImg: bild("zwei", "$_59.AUTO") }, bild("drei"), { nurImg: bild("vier", "$_59.AUTO"), spaet: true }]),
+      )!;
+      expect(gelesen.bildUrls).toEqual([bild("eins"), bild("zwei", "$_59.AUTO"), bild("drei"), bild("vier", "$_59.AUTO")]);
+    });
+
+    it("zählt dasselbe Bild nur einmal, auch wenn es in anderer Größe wiederkehrt", () => {
+      const gelesen = leseAnzeigenSeite(nachgebauteSeite([bild("eins"), bild("zwei"), { nurImg: bild("eins", "$_59.AUTO") }]))!;
+      expect(gelesen.bildUrls).toEqual([bild("eins"), bild("zwei")]);
+    });
+
+    it("findet in einer Galerie ohne Bild keines und fällt nicht auf den Rest der Seite zurück", () => {
+      expect(leseAnzeigenSeite(nachgebauteSeite())!.bildUrls).toEqual([]);
+      expect(leseAnzeigenSeite(nachgebauteSeite([{ nurImg: "https://evil.example/x.jpg" }]))!.bildUrls).toEqual([]);
+    });
   });
 
   it("gibt null für eine Seite, die keine Anzeige ist", () => {
