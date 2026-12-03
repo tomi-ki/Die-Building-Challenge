@@ -7,11 +7,12 @@ Ergänzt die `CLAUDE.md` im Repo-Wurzelordner. Hier steht nur, was für den Ordn
 - `npm test` alle Tests · `npm run typecheck` Typen · beide müssen vor jeder Übergabe grün sein
 - `npm start` Server auf `http://127.0.0.1:8810` · `npm run dev` mit Neustart bei Änderungen
 - `npm run einrichten` Browser für PDF und PriceHubble-Lauf · `npm run demo:reset` Daten löschen (Server vorher beenden)
+- `npm run bild -- …` Befehle der Bildwerkstatt für die Claude-Session (`docs/bildwerkstatt.md`): `liste`, `auftrag`, `deckel`, `buchen`, `einlesen`, `verwerfen`, `storno`
 - `npm run ph:vermessen` liest die Bauart des PriceHubble-Formulars. Gegen das echte Dash nur der Konto-Inhaber, nie Claude allein.
 
 ## Wo was liegt
 
-- Was gebaut wird: `docs/spec.md` (Abnahmekriterien AK1-AK30). Warum es so gebaut ist: `docs/adr/`.
+- Was gebaut wird: `docs/spec.md` (Abnahmekriterien AK1-AK39). Warum es so gebaut ist: `docs/adr/`.
 - Regeln ohne Datenbank in `src/domain/`, Abläufe in `src/vorgang/`, Seiten in `src/views/`, Aufrufe in `src/app.tsx` und `src/routen/`.
 - Der Zustand eines Vorgangs ändert sich nur über `setzeZustand` in `src/vorgang/dienst.ts`.
 
@@ -34,6 +35,11 @@ Ergänzt die `CLAUDE.md` im Repo-Wurzelordner. Hier steht nur, was für den Ordn
 - Echte KI nur auf das Wort des Konto-Inhabers. Steht ein Schlüssel in der `.env`, geht auch die Beispiel-Anzeige an die echte API. Jeder eigene Lauf (Live-Durchlauf, Probe, Video) startet deshalb mit `IMMOBOOST_KI=attrappe`, nur je Befehl gesetzt, und beginnt erst, wenn die Startzeile `"ki":"attrappe"` zeigt. Die `.env` nicht ändern, den Schlüssel nie ausgeben.
 - Lange Läufe (ADR 0009, AK25 bis AK30): Check und neue Anzeige laufen im Hintergrund, der Stand steht in der Tabelle `lauf`. Jeder angezeigte Schritt ist ein echter Schritt: Wer einen Schritt in `src/domain/fortschritt.ts` ergänzt, meldet Beginn und Ende an der Stelle, an der die Arbeit geschieht. Der Balken rechnet nie mit der Uhr. Vor dem Ergebnis zeigt die Seite keine Punktzahl, keine Punkte, keinen Hebel und keine Begründung, auch nicht im Abruf des Stands.
 - Abbrechen bricht wirklich ab: Jeder neue Aufruf nach außen (Abruf, KI, Browser) nimmt das Signal des Laufs an. Beim Hausdossier-Lauf wirkt der Abbruch ab dem Schritt `anlegen_klick` nicht mehr.
+- Bildwerkstatt (ADR 0010, AK31 bis AK39): Die App erzeugt kein Bild und ruft keinen Bildanbieter auf. KI-Bilder kommen nur über `npm run bild -- einlesen` gegen eine Buchung, über den Hand-Upload des Prüfers oder aus dem Demo-Satz. Erst buchen, dann erzeugen. Der Deckel (Tag und je Dossier) wird nie im Code umgangen.
+- Was zum PriceHubble-Upload geht, entscheidet allein `baueGalerie` in `src/domain/galerie.ts`: Fotos der Anzeige und angenommene aufgewertete Fassungen dieser Fotos. Eine Vorlage (Beispielbild) geht nie hoch und steht nur im Foto-Leitfaden. Wer einen neuen Weg zu den Fotos des Laufs baut, baut ihn über diese Funktion.
+- Jedes KI-Bild trägt im Dossier seinen Vermerk aus `VERMERK`: „KI-aufgewertet“ oder „Beispielbild, kein Foto Ihres Hauses“. Bei Upload-Dateien steht er im Bild (`src/pdf/vermerk.ts`).
+- Nach dem Kauf wartet der Vorgang auf `dossier_bezahlt` auf die Bildwerkstatt. Ein Lauf startet nur von `bilder_fertig` oder `mensch_uebernimmt`. Nach dem Abschluss ändert die Bildwerkstatt nichts mehr.
+- Aufbau des Hausdossiers (AK31): Deckblatt, PriceHubble ohne dessen Seite 1, Befund, Foto-Leitfaden. Am PriceHubble-PDF wird sonst nichts entfernt und nichts geschwärzt. Das Deckblatt ist genau eine Seite: Wer dort Inhalt ergänzt, rendert es und sieht nach, dass nichts abgeschnitten ist.
 - Eigene Probe-Server laufen neben dem Server des Konto-Inhabers nur mit eigenem Port und eigenem Datenordner (`IMMOBOOST_PORT`, `IMMOBOOST_DATEN`). Den Ordner `data/` und `npm run demo:reset` fasst ein Probe-Lauf nicht an.
 - Anleitung für den echten Lauf: `docs/echter-durchlauf.md`. Es gibt kein Startskript, das das echte Ziel einschaltet, und es kommt keines dazu.
 
@@ -41,6 +47,10 @@ Ergänzt die `CLAUDE.md` im Repo-Wurzelordner. Hier steht nur, was für den Ordn
 
 - Bilder einer Anzeige kommen nur aus der Galerie (`#viewad-product .galleryimage-element`), nie von der ganzen Seite: Unter „Andere Anzeigen des Anbieters“ und „Das könnte dich auch interessieren“ stehen Bild-Einträge fremder Anzeigen. Die nachgebaute Seite der Tests (`test/anzeigenseite.ts`) trägt beide Abschnitte, damit jeder Test das mitprüft.
 
+- Das Hausdossier besteht aus drei Druckdokumenten (Deckblatt, Befund, Leitfaden). In Tests liefert `falschesPdf` sie einzeln (`deckblatt()`, `befund()`, `leitfaden()`) oder zusammen (`dossier()`). Das Deckblatt entsteht zuletzt, weil es die Seitenzahlen der anderen braucht.
+- Kommt ein Motiv neu auf die Foto-Liste (`MOTIVE` in `src/dossier/vermarktung.ts`), braucht es eine Anleitung in `src/dossier/foto-leitfaden.ts`. Ein Test prüft das.
+- Die Fußzeile der eigenen Seiten im Hausdossier setzt `pdf-lib` beim Zusammenführen (Standardschrift Helvetica, nur WinAnsi-Zeichen). Der Browser druckt dort keine.
+- Skripte, die JavaScript-Text mit `\n` oder `\w` in eine Datei schreiben, verlieren leicht einen Rückstrich. Solche Dateien mit dem Schreibwerkzeug anlegen.
 - Nach Änderungen an `stil.css` oder `app.js` die Zahl `STAND` in `src/views/layout.tsx` hochzählen.
 - Look (seit 0.5.0): Die Handschrift (Klasse `hand`) steht nur als kurze Dachzeile über Überschriften und als Notiz an Bildern, nie in Formularen, Zahlen, Tabellen, Knöpfen oder Fehlermeldungen. Seiten für Prüfer, Makler und Postfach bekommen `art="nuechtern"` und echte Tabellen (Klasse `liste`).
 - Neue Dateien unter `src/public/` liefert der Server nur aus, wenn sie in der Liste `STATISCH` in `src/app.tsx` stehen. Schriften und Bilder kommen nie von einem fremden Server.

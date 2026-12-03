@@ -149,11 +149,23 @@ const PH_FERTIG: Record<string, string> = {
 export interface DossierStand extends LaufStand {
   /** true, solange bei PriceHubble noch nichts angelegt ist (AK29). */
   abbrechbar: boolean;
+  /**
+   * true = Noch läuft kein Lauf: Der Vorgang wartet auf die Bildwerkstatt oder auf seinen Start (AK32).
+   * Dann zeigt die Seite die Schritte ohne Balken, ohne Prozent und ohne Restzeit.
+   */
+  wartet: boolean;
 }
 
-function dossierSchritte(lauf: LaufAnsicht, mitFotos: boolean): Schritt[] {
+/** Der Schritt der Bildwerkstatt steht vorn, wenn der Vorgang durch sie gegangen ist oder gerade auf sie wartet. */
+const BILDER = "bilder";
+
+function dossierSchritte(lauf: LaufAnsicht, mitFotos: boolean, mitBildern: boolean): Schritt[] {
   const nurExport = lauf.schritte.some((s) => s.name === "dossier_offen");
-  const schritte = neueSchritte(nurExport ? ["anlegen", "export"] : mitFotos ? PLAN.dossier : PLAN.dossierOhneFotos);
+  const plan: readonly string[] = nurExport ? ["anlegen", "export"] : mitFotos ? PLAN.dossier : PLAN.dossierOhneFotos;
+  const schritte = neueSchritte(mitBildern && !nurExport ? [BILDER, ...plan] : plan);
+  // Die Bildwerkstatt ist abgeschlossen, sonst gäbe es keinen Lauf.
+  const bilder = schritte.find((x) => x.key === BILDER);
+  if (bilder) Object.assign(bilder, { status: "fertig", bis: lauf.gestartetAm });
   let zuletzt = lauf.gestartetAm;
   const getan = new Map<string, PhSchritt>();
   for (const s of lauf.schritte) {
@@ -188,8 +200,16 @@ function dossierErwartung(db: DatabaseSync, lauf: LaufAnsicht, schritte: Schritt
 export function dossierStand(d: Pick<DossierTeile, "db">, id: string): DossierStand | null {
   const v = ladeVorgang(d.db, id);
   const lauf = v ? (ladeLaeufe(d, id)[0] ?? null) : null;
-  if (!v || !lauf) return null;
-  const schritte = dossierSchritte(lauf, v.bildAnzahl > 0);
+  if (!v) return null;
+  const bilderStand = (d.db.prepare("SELECT bilder_stand FROM dossier WHERE vorgang_id = ?").get(id) as { bilder_stand: string } | undefined)?.bilder_stand;
+  if (!lauf) {
+    // Noch kein Lauf: Der Vorgang wartet auf die Bildwerkstatt oder, mit fertigen Bildern, auf seinen Start.
+    if (v.zustand !== "dossier_bezahlt" && v.zustand !== "bilder_fertig") return null;
+    const schritte = neueSchritte([BILDER, ...(v.bildAnzahl > 0 ? PLAN.dossier : PLAN.dossierOhneFotos)]);
+    Object.assign(schritte[0]!, v.zustand === "dossier_bezahlt" ? { status: "laeuft" } : { status: "fertig" });
+    return { ...baue(schritte, "laeuft", {}, false), prozent: 0, rest: null, abbrechbar: false, wartet: true };
+  }
+  const schritte = dossierSchritte(lauf, v.bildAnzahl > 0, bilderStand === "freigegeben" || bilderStand === "ohne_ki");
   const status: LaufStatus = lauf.status === "laeuft" ? "laeuft" : lauf.status === "fertig" ? "fertig" : lauf.grund === "abgebrochen" ? "abgebrochen" : "fehler";
   // Wartet der Lauf auf die Anmeldung des Konto-Inhabers, sagt die Zeile das.
   const wartetAufAnmeldung = lauf.schritte.at(-1)?.name === "anmeldung";
@@ -197,5 +217,5 @@ export function dossierStand(d: Pick<DossierTeile, "db">, id: string): DossierSt
     ...(wartetAufAnmeldung ? { formular_offen: "Wir warten auf die Anmeldung bei PriceHubble." } : {}),
     ...(lauf.schritte.some((s) => s.name === SCHRITT_ANLEGEN) ? { anlegen: "Das Dossier wird angelegt." } : {}),
   };
-  return { ...baue(schritte, status, dossierErwartung(d.db, lauf, schritte), false, zeilen), abbrechbar: istAbbrechbar(lauf) };
+  return { ...baue(schritte, status, dossierErwartung(d.db, lauf, schritte), false, zeilen), abbrechbar: istAbbrechbar(lauf), wartet: false };
 }

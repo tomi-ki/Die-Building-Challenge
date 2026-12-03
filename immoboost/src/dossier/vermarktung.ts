@@ -27,6 +27,8 @@ export const FOTO_STAND_TEXT: Record<FotoStand, string> = {
 };
 
 export interface FotoMotiv {
+  /** Feste Kennung des Motivs. Unter ihr stehen Anleitung und Beispielbild im Foto-Leitfaden (AK38). */
+  kennung: string;
   name: string;
   /** Worauf es bei diesem Motiv ankommt. */
   tipp: string;
@@ -191,6 +193,7 @@ function leiteZielgruppenHer(q: PlanQuelle): Zielgruppe[] {
 }
 
 interface MotivVorlage {
+  kennung: string;
   name: string;
   tipp: string;
   /** Erkennt das Motiv in der Bildliste des Checks. */
@@ -203,24 +206,25 @@ interface MotivVorlage {
 const nennt = (wort: string): RegExp => new RegExp(`${KEIN}(?<!\\p{L})(?:${wort})(?!\\p{L})`, "iu");
 
 // Die Reihenfolge ist die empfohlene Reihenfolge in der Anzeige.
-const MOTIVE: MotivVorlage[] = [
-  { name: "Außenansicht", tipp: "Bei Sonne, ohne Auto und Mülltonne. Das wird das Titelbild.", imBild: /außen|aussen|fassade|hausansicht|straßenansicht|strassenansicht|vorderansicht|frontansicht|eingang/iu },
-  { name: "Wohnzimmer", tipp: "Aufgeräumt, bei Tageslicht, aus der Ecke fotografiert.", imBild: /wohnzimmer|wohnbereich|wohnraum|wohn-/iu },
-  { name: "Küche", tipp: "Arbeitsflächen frei, Licht an.", imBild: /küche|kueche/iu },
-  { name: "Bad", tipp: "Deckel zu, Handtücher weg, Spiegel ohne Fotograf.", imBild: /(?<!\p{L})bad(?!\p{L})|badezimmer|dusche|(?<!\p{L})wc(?!\p{L})/iu },
-  { name: "Schlafzimmer", tipp: "Bett gemacht, persönliche Dinge weg.", imBild: /schlafzimmer|kinderzimmer/iu },
-  { name: "Garten", tipp: "Gemäht, vom Haus aus und zum Haus hin.", imBild: /garten/iu, wennImText: nennt("Garten") },
-  { name: "Terrasse oder Balkon", tipp: "Mit Möbeln, damit man die Größe sieht.", imBild: /terrasse|balkon|loggia/iu, wennImText: nennt("Terrasse|Balkon|Loggia") },
-  { name: "Garage oder Stellplatz", tipp: "Ein Bild reicht, Tor offen oder Platz frei.", imBild: /garage|stellplatz|carport/iu, wennImText: nennt("Garage|Doppelgarage|Stellplatz|Stellplätze|Carport|Tiefgarage") },
-  { name: "Treppenhaus und Hauseingang", tipp: "Zeigt, wie gepflegt das Haus ist.", imBild: /treppenhaus|hauseingang|hausflur/iu, nur: "Wohnung" },
-  { name: "Grundriss", tipp: "Als letztes Bild, gut lesbar, mit Maßen.", imBild: /grundriss/iu },
+export const MOTIVE: MotivVorlage[] = [
+  { kennung: "aussenansicht", name: "Außenansicht", tipp: "Bei Sonne, ohne Auto und Mülltonne. Das wird das Titelbild.", imBild: /außen|aussen|fassade|hausansicht|straßenansicht|strassenansicht|vorderansicht|frontansicht|eingang/iu },
+  { kennung: "wohnzimmer", name: "Wohnzimmer", tipp: "Aufgeräumt, bei Tageslicht, aus der Ecke fotografiert.", imBild: /wohnzimmer|wohnbereich|wohnraum|wohn-/iu },
+  { kennung: "kueche", name: "Küche", tipp: "Arbeitsflächen frei, Licht an.", imBild: /küche|kueche/iu },
+  { kennung: "bad", name: "Bad", tipp: "Deckel zu, Handtücher weg, Spiegel ohne Fotograf.", imBild: /(?<!\p{L})bad(?!\p{L})|badezimmer|dusche|(?<!\p{L})wc(?!\p{L})/iu },
+  { kennung: "schlafzimmer", name: "Schlafzimmer", tipp: "Bett gemacht, persönliche Dinge weg.", imBild: /schlafzimmer|kinderzimmer/iu },
+  { kennung: "garten", name: "Garten", tipp: "Gemäht, vom Haus aus und zum Haus hin.", imBild: /garten/iu, wennImText: nennt("Garten") },
+  { kennung: "terrasse", name: "Terrasse oder Balkon", tipp: "Mit Möbeln, damit man die Größe sieht.", imBild: /terrasse|balkon|loggia/iu, wennImText: nennt("Terrasse|Balkon|Loggia") },
+  { kennung: "garage", name: "Garage oder Stellplatz", tipp: "Ein Bild reicht, Tor offen oder Platz frei.", imBild: /garage|stellplatz|carport/iu, wennImText: nennt("Garage|Doppelgarage|Stellplatz|Stellplätze|Carport|Tiefgarage") },
+  { kennung: "treppenhaus", name: "Treppenhaus und Hauseingang", tipp: "Zeigt, wie gepflegt das Haus ist.", imBild: /treppenhaus|hauseingang|hausflur/iu, nur: "Wohnung" },
+  { kennung: "grundriss", name: "Grundriss", tipp: "Als letztes Bild, gut lesbar, mit Maßen.", imBild: /grundriss/iu },
 ];
 
-function baueFotoListe(q: PlanQuelle): FotoMotiv[] {
+/** Die Foto-Liste allein: Sie braucht nur Objektart, Anzeigentext und die Bildliste des Checks. Auch der Bildauftrag nutzt sie (ADR 0010). */
+export function baueFotoListe(q: Pick<PlanQuelle, "typ" | "text" | "bilder">): FotoMotiv[] {
   return MOTIVE.filter((m) => (!m.nur || m.nur === q.typ) && (!m.wennImText || m.wennImText.test(q.text))).map((m) => {
     const bilder = q.bilder.filter((b) => m.imBild.test(b.motiv)).map((b) => ({ nummer: b.nummer, qualitaet: b.qualitaet, hinweis: b.hinweis }));
     const stand: FotoStand = bilder.length === 0 ? "fehlt" : bilder.every((b) => b.qualitaet === "schwach") ? "schwach" : "vorhanden";
-    return { name: m.name, tipp: m.tipp, stand, bilder };
+    return { kennung: m.kennung, name: m.name, tipp: m.tipp, stand, bilder };
   });
 }
 

@@ -2,12 +2,14 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import path from "node:path";
 import { jetzt } from "../db.js";
 import { baueBefund } from "../dossier/befund.js";
-import { HAUSDOSSIER_FUSS, hausdossierHtml } from "../dossier/druck.js";
+import { befundHtml, deckblattHtml, HAUSDOSSIER_FUSS, leitfadenHtml } from "../dossier/druck.js";
+import { baueLeitfaden } from "../dossier/foto-leitfaden.js";
 import { istMindestens } from "../domain/zustand.js";
 import { dossierMail } from "../mail/vorlagen.js";
 import { PdfNichtBereit, type PdfErzeuger } from "../pdf/erzeuger.js";
-import { fuehreZusammen, PdfUnlesbar, zaehleSeiten } from "../pdf/zusammen.js";
+import { fuehreHausdossierZusammen, MIN_ANHANG_SEITEN, PdfUnlesbar, seitenPlan, zaehleSeiten } from "../pdf/zusammen.js";
 import type { Vermerk } from "../views/hausdossier.js";
+import { ladeDossierBilder } from "./bildwerkstatt.js";
 import { ladeAnzeigentext, ladeVorgang, leseZustand, setzeZustand, type Abhaengigkeiten } from "./dienst.js";
 import { anhangHerkunft, brauchtMarktwert, ladeDossier, phPdfPfad } from "./dossier.js";
 import { ladeNeueAnzeige } from "./kauf.js";
@@ -34,8 +36,9 @@ export type BauErgebnis = { ok: true; pdf: Buffer; stand: string } | { ok: false
 const dossierOrdner = (datenOrdner: string, id: string): string => path.join(datenOrdner, "dossier", id);
 
 /**
- * Baut das Hausdossier als ein PDF: Befund (Teil 1) plus PriceHubble-PDF (Teil 2).
- * Speichert nichts. Die Vorschau des Prüfers und die Freigabe nutzen dieselbe Funktion,
+ * Baut das Hausdossier als ein PDF (AK31): eigenes Deckblatt, PriceHubble-Report ohne dessen Seite 1
+ * (Teil 1), Befund (Teil 2), Foto-Leitfaden (Teil 3). Befund und Leitfaden entstehen zuerst, damit das
+ * Inhaltsverzeichnis auf dem Deckblatt ihre Seitenzahlen kennt. Speichert nichts. Die Vorschau des Prüfers und die Freigabe nutzen dieselbe Funktion,
  * nur der Vermerk auf dem Deckblatt unterscheidet sich.
  */
 export async function baueHausdossier(d: FreigabeTeile, id: string, vermerk: Vermerk): Promise<BauErgebnis> {
@@ -46,7 +49,9 @@ export async function baueHausdossier(d: FreigabeTeile, id: string, vermerk: Ver
   if (!phPfad) return { ok: false, grund: "kein_pdf" };
   const anhang = readFileSync(phPfad);
   try {
-    const seiten = await zaehleSeiten(anhang);
+    const anhangSeiten = await zaehleSeiten(anhang);
+    // Seite 1 weicht dem Deckblatt. Ein Report ohne zweite Seite ist kein Report.
+    if (anhangSeiten < MIN_ANHANG_SEITEN) return { ok: false, grund: "ph_unlesbar" };
     const herkunft = anhangHerkunft(d, id, dossier.phPdfQuelle);
     const befund = baueBefund({
       eckdaten: v.eckdaten,
@@ -60,16 +65,37 @@ export async function baueHausdossier(d: FreigabeTeile, id: string, vermerk: Ver
       echtesPdf: herkunft !== "nachbau",
       preisAnnahmen: d.konfig.preisempfehlung,
     });
-    const html = await hausdossierHtml({
-      titel: v.eckdaten?.titel ?? null,
-      ort: v.eckdaten ? [v.eckdaten.plz, v.eckdaten.ort].filter(Boolean).join(" ") || null : null,
-      b: befund,
-      vermerk,
-      anhang: { herkunft, seiten },
-      attrappe: v.bewertung.pruefer === "attrappe",
+    const bilder = await ladeDossierBilder(d, id);
+    const leitfaden = baueLeitfaden(befund.vermarktung.fotos, bilder);
+    // Die Fußzeile mit durchgehenden Seitenzahlen setzt das Zusammenführen. Der Browser druckt hier keine.
+    const ohneFuss = { fuss: false } as const;
+    const leitfadenPdf = await d.pdf.ausHtml(await leitfadenHtml(leitfaden), "", ohneFuss);
+    // Der Befund nennt die Seiten von Teil 1. Die stehen fest, sobald das PriceHubble-PDF gezählt ist.
+    const befundPdf = await d.pdf.ausHtml(await befundHtml({ b: befund, anhang: { herkunft, seiten: { von: 2, bis: anhangSeiten } } }), "", ohneFuss);
+    const plan = seitenPlan({ anhang: anhangSeiten, befund: await zaehleSeiten(befundPdf), leitfaden: await zaehleSeiten(leitfadenPdf) });
+    const deckblattPdf = await d.pdf.ausHtml(
+      await deckblattHtml({
+        titel: v.eckdaten?.titel ?? null,
+        ort: v.eckdaten ? [v.eckdaten.plz, v.eckdaten.ort].filter(Boolean).join(" ") || null : null,
+        vermerk,
+        standAm: vermerk.art === "freigegeben" ? vermerk.am : jetzt(),
+        anhangHerkunft: herkunft,
+        plan,
+        titelbild: bilder.titelbild,
+        mitKiBildern: leitfaden.mitKi,
+        attrappe: v.bewertung.pruefer === "attrappe",
+      }),
+      "",
+      { fuss: false, rand: "ohne" },
+    );
+    const pdf = await fuehreHausdossierZusammen({
+      deckblatt: deckblattPdf,
+      anhang,
+      befund: befundPdf,
+      leitfaden: leitfadenPdf,
+      titel: `ImmoBoost-Hausdossier: ${v.eckdaten?.titel ?? dossier.titel}`,
+      fuss: HAUSDOSSIER_FUSS,
     });
-    const teil1 = await d.pdf.ausHtml(html, HAUSDOSSIER_FUSS);
-    const pdf = await fuehreZusammen(teil1, anhang, { titel: `ImmoBoost-Hausdossier: ${v.eckdaten?.titel ?? dossier.titel}` });
     return { ok: true, pdf, stand: dossier.geaendertAm };
   } catch (fehler) {
     if (fehler instanceof PdfUnlesbar && fehler.teil !== "befund") return { ok: false, grund: "ph_unlesbar" };

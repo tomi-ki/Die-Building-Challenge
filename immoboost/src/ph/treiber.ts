@@ -75,6 +75,8 @@ export interface TreiberOptionen {
   trocken: boolean;
   anmeldeWarteMs: number;
   exportWarteMs: number;
+  /** false = alle Fotos in einem Stück übergeben, wie bis 0.7.0. Standard: einzeln, das Titelbild zuerst (AK37). */
+  fotosEinzeln?: boolean;
   /** Höchstdauer eines einzelnen Handgriffs. */
   schrittWarteMs?: number;
   /** Höchstdauer des ganzen Laufs. Danach schließt das Skript den Browser, damit kein Lauf ewig hängt. */
@@ -575,17 +577,47 @@ export function erstellePlaywrightTreiber(o: TreiberOptionen): PhTreiber {
 
         // 5. Fotos aus dem lokalen Arbeitsordner
         if (a.fotos.length > 0) {
+          const eingabe = seite.locator(PH.fotos).first();
           const vorher = await seite.locator("img").count();
-          await seite.locator(PH.fotos).first().setInputFiles(a.fotos);
-          const frist = Date.now() + Math.max(10_000, a.fotos.length * 4000);
-          let da = 0;
-          while (Date.now() < frist) {
-            da = (await seite.locator("img").count()) - vorher;
-            if (da >= a.fotos.length) break;
-            await seite.waitForTimeout(300);
+          /** Wartet, bis so viele Vorschauen mehr da sind als vor dem Upload, und liefert, wie viele es wurden. */
+          const warteAufVorschau = async (soll: number, ms: number): Promise<number> => {
+            const frist = Date.now() + ms;
+            let da = 0;
+            for (;;) {
+              da = Math.max(0, (await seite.locator("img").count()) - vorher);
+              if (da >= soll || Date.now() > frist) return da;
+              await seite.waitForTimeout(250);
+            }
+          };
+          // AK37: Die Fotos gehen einzeln und nacheinander ins Formular, das Titelbild zuerst. Erst wenn die
+          // Vorschau eines Fotos da ist, folgt das nächste. Im ersten echten Dossier (03.12.2026) stand Bild 3
+          // vorn: Bei einer Übergabe in einem Stück entscheidet offenbar die Reihenfolge der Ankunft.
+          let einzeln = o.fotosEinzeln !== false && a.fotos.length > 1;
+          if (einzeln) {
+            for (const [i, foto] of a.fotos.entries()) {
+              await eingabe.setInputFiles(foto);
+              const da = await warteAufVorschau(i + 1, 12_000);
+              if (da >= i + 1) continue;
+              if (i <= 1) {
+                // Nach dem ersten Foto keine Vorschau, oder nach dem zweiten noch immer nur eine: Dann hängt das
+                // Formular nicht an (es ersetzt) oder zeigt keine Vorschau. Die Reihenfolge lässt sich so nicht sichern.
+                hinweise.push(
+                  i === 0
+                    ? "Die Vorschau des ersten Fotos ist nicht erschienen. Die Fotos gingen deshalb in einem Stück ins Formular. Bitte Titelbild und doppelte Fotos im Dossier prüfen."
+                    : "Das Formular ersetzt die Fotos bei jeder Übergabe, statt anzuhängen. Die Fotos gingen deshalb in einem Stück ins Formular. Bitte das Titelbild im Dossier prüfen.",
+                );
+                einzeln = false;
+                break;
+              }
+              hinweise.push(`Die Vorschau von Foto ${i + 1} ist nicht rechtzeitig erschienen.`);
+            }
           }
-          if (da < a.fotos.length) hinweise.push(`Nur ${Math.max(da, 0)} von ${a.fotos.length} Fotos als Vorschau erkannt.`);
-          await schritt("fotos", `${a.fotos.length} Fotos sind hochgeladen.`);
+          if (!einzeln) {
+            await eingabe.setInputFiles(a.fotos);
+            const da = await warteAufVorschau(a.fotos.length, Math.max(10_000, a.fotos.length * 4000));
+            if (da < a.fotos.length) hinweise.push(`Nur ${da} von ${a.fotos.length} Fotos als Vorschau erkannt.`);
+          }
+          await schritt("fotos", `${a.fotos.length} ${a.fotos.length === 1 ? "Foto ist" : "Fotos sind"} hochgeladen, ${einzeln ? "einzeln und in der Reihenfolge der Galerie" : "in einem Stück"}.`);
         }
 
         if (o.trocken) {

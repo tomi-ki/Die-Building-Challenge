@@ -26,7 +26,8 @@ const HERKUNFT_TEXT: Record<Herkunft, string> = {
 };
 
 const ZUSTAND_TEXT: Partial<Record<Zustand, string>> = {
-  dossier_bezahlt: "bezahlt, Lauf steht aus",
+  dossier_bezahlt: "wartet auf die Bildwerkstatt",
+  bilder_fertig: "Bilder fertig, Lauf steht aus",
   ph_laeuft: "Lauf läuft",
   mensch_uebernimmt: "Mensch übernimmt",
   dossier_entwurf: "Entwurf, wartet auf Freigabe",
@@ -35,6 +36,8 @@ const ZUSTAND_TEXT: Partial<Record<Zustand, string>> = {
 };
 
 const STAND_KLASSE: Partial<Record<Zustand, string>> = {
+  dossier_bezahlt: "status-offen",
+  bilder_fertig: "status-offen",
   ph_laeuft: "status-offen",
   mensch_uebernimmt: "status-schlecht",
   dossier_entwurf: "status-offen",
@@ -321,9 +324,11 @@ export function DossierStatus(p: {
   laufMeldung?: string;
 }) {
   const { v, dossier, stand } = p;
-  const arbeitet = v.zustand === "dossier_bezahlt" || v.zustand === "ph_laeuft";
+  const arbeitet = v.zustand === "dossier_bezahlt" || v.zustand === "bilder_fertig" || v.zustand === "ph_laeuft";
+  // AK32: Solange ein Mensch an den Fotos arbeitet, läuft kein Lauf. Die Seite verspricht dann keine Zeit.
+  const bildwerkstatt = v.zustand === "dossier_bezahlt";
   // Läuft der Lauf, holt das Skript den Stand selbst. Ohne Skript und beim Warten auf den Start lädt die Seite sich neu.
-  const mitSkript = arbeitet && stand?.status === "laeuft";
+  const mitSkript = arbeitet && stand?.status === "laeuft" && !stand.wartet;
   const selbstAbgebrochen = v.zustand === "mensch_uebernimmt" && v.fehler === VERKAEUFER_ABBRUCH;
   const inPruefung = v.zustand === "dossier_entwurf";
   // Erst die Freigabe durch einen Menschen macht das Dossier für den Verkäufer sichtbar.
@@ -333,7 +338,7 @@ export function DossierStatus(p: {
   return (
     <Seite
       titel="ImmoBoost: Ihr Hausdossier"
-      neuLadenSek={arbeitet && !mitSkript ? 3 : undefined}
+      neuLadenSek={arbeitet && !mitSkript ? (bildwerkstatt ? 10 : 3) : undefined}
       neuLadenOhneSkript={mitSkript ? 3 : undefined}
       warte={mitSkript ? { text: "Wird abgebrochen …", dauer: "Das dauert nur einen Moment." } : undefined}
     >
@@ -341,7 +346,7 @@ export function DossierStatus(p: {
         <Stufen id={v.id} zustand={v.zustand} hier="dossier" />
         <section class="held">
           <span class="hand">Ihr Hausdossier</span>
-          {arbeitet && <h1>Ihr Hausdossier wird erstellt</h1>}
+          {arbeitet && <h1>{bildwerkstatt ? "Wir bereiten Ihre Fotos auf" : "Ihr Hausdossier wird erstellt"}</h1>}
           {uebernimmt && <h1>Ein Mensch aus unserem Team übernimmt</h1>}
           {selbstAbgebrochen && <h1>Sie haben die Erstellung abgebrochen</h1>}
           {zurueck && <h1>Wir überarbeiten Ihr Hausdossier</h1>}
@@ -349,7 +354,9 @@ export function DossierStatus(p: {
           {fertig && <h1>Ihr Hausdossier ist fertig</h1>}
           <p class="vorspann">
             {arbeitet &&
-              "Wir tragen die Angaben aus Ihrer Anzeige zusammen und lassen den Marktwert schätzen. Sie sehen hier jeden Schritt. Die Seite können Sie offen lassen oder später wieder aufrufen."}
+              (bildwerkstatt
+                ? "Bevor wir den Marktwert schätzen lassen, sieht ein Mensch aus unserem Team Ihre Fotos durch und bereitet sie auf. Das ist Handarbeit, deshalb nennen wir dafür keine Zeit. Danach sehen Sie hier jeden weiteren Schritt."
+                : "Wir tragen die Angaben aus Ihrer Anzeige zusammen und lassen den Marktwert schätzen. Sie sehen hier jeden Schritt. Die Seite können Sie offen lassen oder später wieder aufrufen.")}
             {uebernimmt &&
               "Die automatische Erstellung ist an einer Stelle nicht weitergekommen. Sie müssen nichts tun: Wir erstellen Ihr Dossier von Hand."}
             {selbstAbgebrochen &&
@@ -419,6 +426,7 @@ const PRUEFER_HINWEIS = "Ansicht des Prüfers. Kein Hausdossier geht ohne Freiga
 
 export function PrueferListe(p: { zeilen: DossierZeile[]; nachbau: boolean; konto: Konto; token: string }) {
   const offen = p.zeilen.filter((z) => z.zustand === "dossier_entwurf").length;
+  const bilder = p.zeilen.filter((z) => z.zustand === "dossier_bezahlt").length;
   return (
     <Seite titel="ImmoBoost: Hausdossiers prüfen" art="nuechtern">
       <main class="blatt">
@@ -428,6 +436,7 @@ export function PrueferListe(p: { zeilen: DossierZeile[]; nachbau: boolean; kont
           <h1>Hausdossiers</h1>
           <p class="vorspann">
             {offen === 0 ? "Kein Entwurf wartet auf Freigabe." : `${offen} ${offen === 1 ? "Entwurf wartet" : "Entwürfe warten"} auf Freigabe.`}
+            {bilder > 0 ? ` ${bilder} ${bilder === 1 ? "Dossier wartet" : "Dossiers warten"} auf die Bildwerkstatt.` : ""}
           </p>
           <p class="banner banner-leise" role="note">
             {PRUEFER_HINWEIS}
@@ -583,7 +592,7 @@ function Freigabe(p: { v: VorgangAnsicht; dossier: DossierAnsicht; pruefungen: P
             </form>
           ) : (
             <p class="hinweisbox">
-              Teil 2 ist ein Platzhalter der nachgebauten Seite, ohne Marktwert. Die Preisempfehlung rechnet deshalb aus dem
+              Teil 1 ist ein Platzhalter der nachgebauten Seite, ohne Marktwert. Die Preisempfehlung rechnet deshalb aus dem
               Marktband und sagt das im Dossier.
             </p>
           )}
@@ -668,7 +677,8 @@ export function PrueferVorgang(p: {
   meldung?: string;
 }) {
   const { v, dossier } = p;
-  const darfStarten = v.zustand === "mensch_uebernimmt" || v.zustand === "dossier_bezahlt";
+  const darfStarten = v.zustand === "mensch_uebernimmt" || v.zustand === "bilder_fertig";
+  const bildwerkstattOffen = v.zustand === "dossier_bezahlt";
   const darfHochladen = v.zustand === "mensch_uebernimmt" || v.zustand === "dossier_entwurf";
   return (
     <Seite titel={`ImmoBoost Prüfer: ${dossier.titel}`} neuLadenSek={v.zustand === "ph_laeuft" ? 3 : undefined} art="nuechtern">
@@ -694,6 +704,24 @@ export function PrueferVorgang(p: {
               {p.meldung}
             </p>
           )}
+        </section>
+
+        <section class={`karte${bildwerkstattOffen ? " angebot" : ""}`}>
+          <h2 class="ohne-abstand">Bildwerkstatt</h2>
+          <p>
+            {bildwerkstattOffen
+              ? "Dieser Vorgang wartet auf die Bildwerkstatt. Erst ihr Abschluss startet den PriceHubble-Lauf."
+              : dossier.bilderStand === "freigegeben"
+                ? `Abgeschlossen mit KI-Bildern${dossier.bilderDurch ? ` durch ${dossier.bilderDurch}` : ""}.`
+                : dossier.bilderStand === "ohne_ki"
+                  ? `Abgeschlossen ohne KI-Bilder${dossier.bilderDurch ? ` durch ${dossier.bilderDurch}` : ""}.`
+                  : "Dieser Vorgang ist älter als die Bildwerkstatt."}
+          </p>
+          <p>
+            <a class={bildwerkstattOffen ? "knopf" : "knopf leise"} href={`/pruefer/${v.id}/bilder`}>
+              {bildwerkstattOffen ? "Zur Bildwerkstatt" : "Bildwerkstatt ansehen"}
+            </a>
+          </p>
         </section>
 
         <Freigabe v={v} dossier={dossier} pruefungen={p.pruefungen} token={p.token} brauchtMarktwert={p.brauchtMarktwert} />

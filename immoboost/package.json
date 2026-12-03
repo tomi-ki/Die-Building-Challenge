@@ -1,6 +1,6 @@
 {
   "name": "immoboost",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "ImmoBoost: Anzeigen-Check für Privatverkäufer, lokale Demo (Building Challenge #5, Gruppe 3)",
   "type": "module",
@@ -16,7 +16,8 @@
     "demo:bilder": "tsx scripts/demo-bilder.ts",
     "demo:reset": "tsx scripts/demo-reset.ts",
     "ph:vermessen": "tsx scripts/ph-vermessen.ts",
-    "ph:lauf": "tsx scripts/ph-lauf.ts"
+    "ph:lauf": "tsx scripts/ph-lauf.ts",
+    "bild": "tsx scripts/bild.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

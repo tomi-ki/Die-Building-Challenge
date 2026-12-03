@@ -21,6 +21,21 @@ export interface PhKonfig {
   laeufeProTag: number;
   anmeldeWarteMs: number;
   exportWarteMs: number;
+  /**
+   * true = Fotos einzeln und nacheinander übergeben, damit das Titelbild sicher zuerst ankommt (AK37).
+   * false = alle in einem Stück, wie bis 0.7.0. Schalter: PH_FOTOS=zusammen.
+   */
+  fotosEinzeln: boolean;
+}
+
+/** Deckel und Preise der Bildwerkstatt (AK34, ADR 0010). */
+export interface BilderKonfig {
+  /** Höchstens so viele Higgsfield-Credits am Tag (BILDER_CREDITS_PRO_TAG). */
+  creditsProTag: number;
+  /** Höchstens so viele KI-Bilder je Dossier. Jede Erzeugung zählt, auch eine verworfene. */
+  maxJeDossier: number;
+  /** Modelle mit Name und Credits je Erzeugung (konfig/bilder.json). */
+  modelle: Record<string, { name: string; credits: number }>;
 }
 
 export interface Konfig {
@@ -48,6 +63,7 @@ export interface Konfig {
   kapitalbindungProzentPa: number;
   /** Verhandlungspuffer und Rundung der Preisempfehlung im Hausdossier (konfig/dossier.json). */
   preisempfehlung: PreisAnnahmen;
+  bilder: BilderKonfig;
   ph: PhKonfig;
 }
 
@@ -100,6 +116,25 @@ export function waehleKi(env: NodeJS.ProcessEnv): "claude" | "attrappe" {
   return env.ANTHROPIC_API_KEY?.trim() ? "claude" : "attrappe";
 }
 
+/** Deckel und Preise der Bildwerkstatt. Der Tagesdeckel kommt aus der Umgebung, der Rest aus konfig/bilder.json. */
+export function ladeBilderKonfig(env: NodeJS.ProcessEnv = process.env, datei = path.join(WURZEL, "konfig", "bilder.json")): BilderKonfig {
+  const roh = JSON.parse(readFileSync(datei, "utf8")) as { max_je_dossier?: unknown; modelle?: Record<string, { name?: unknown; credits?: unknown }> };
+  const max = roh.max_je_dossier;
+  if (typeof max !== "number" || !Number.isInteger(max) || max < 1 || max > 50) {
+    throw new Error("konfig/bilder.json: max_je_dossier muss eine ganze Zahl von 1 bis 50 sein.");
+  }
+  const modelle: BilderKonfig["modelle"] = {};
+  for (const [kennung, m] of Object.entries(roh.modelle ?? {})) {
+    if (!/^[a-z0-9_]{2,40}$/.test(kennung) || typeof m.name !== "string" || typeof m.credits !== "number" || !(m.credits > 0) || m.credits > 50) {
+      throw new Error(`konfig/bilder.json: Das Modell ${kennung} braucht einen Namen und Credits über 0.`);
+    }
+    modelle[kennung] = { name: m.name, credits: m.credits };
+  }
+  if (Object.keys(modelle).length === 0) throw new Error("konfig/bilder.json: Es ist kein Modell eingetragen.");
+  // Ein Tippfehler darf den Deckel nicht aufheben: Unlesbares fällt auf den Standard, mehr als 1000 gibt es nicht.
+  return { creditsProTag: Math.min(zahl(env.BILDER_CREDITS_PRO_TAG, 100), 1000), maxJeDossier: max, modelle };
+}
+
 const ja = (roh: string | undefined): boolean => roh?.trim().toLowerCase() === "ja";
 
 /**
@@ -130,6 +165,7 @@ export function ladePhKonfig(env: NodeJS.ProcessEnv, port: number, datenOrdner: 
     laeufeProTag: Math.min(Math.max(1, Math.round(zahl(env.PH_LAEUFE_PRO_TAG, 5))), 20),
     anmeldeWarteMs: 5 * 60 * 1000,
     exportWarteMs: 2 * 60 * 1000,
+    fotosEinzeln: env.PH_FOTOS?.trim().toLowerCase() !== "zusammen",
   };
 }
 
@@ -179,6 +215,7 @@ export function ladeKonfig(env: NodeJS.ProcessEnv = process.env): Konfig {
     gewichte: ladeGewichte(),
     kapitalbindungProzentPa: ladeKapitalbindung(),
     preisempfehlung: ladePreisAnnahmen(),
+    bilder: ladeBilderKonfig(env),
     ph: ladePhKonfig(env, port, datenOrdner),
   };
 }

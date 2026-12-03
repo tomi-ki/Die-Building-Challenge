@@ -103,23 +103,47 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Fotos: Die Vorschaubilder kommen nacheinander, nicht sofort.
+  // Fotos: Jede Übergabe hängt an die vorigen an. Die Vorschaubilder kommen nacheinander, nicht sofort.
+  // Mehrere Dateien in einer Übergabe "laden gleichzeitig hoch" und kommen in umgekehrter Reihenfolge an:
+  // die vermutete Ursache des falschen Titelbilds am echten Dash (ADR 0010). Die Reihenfolge der Ankunft
+  // ist die Reihenfolge der Galerie, das oberste Bild ist das Titelbild.
   const fotos = document.querySelector("[data-fotos]");
   const vorschau = document.querySelector("[data-vorschau]");
   if (fotos && vorschau) {
+    let angekommen = new DataTransfer();
+    let unterwegs = 0;
     fotos.addEventListener("change", () => {
-      vorschau.replaceChildren();
-      Array.from(fotos.files).forEach((datei, i) => {
+      const neu = Array.from(fotos.files);
+      if (neu.length === 0) return;
+      // Für Tests: ein Formular, das bei jeder Übergabe ersetzt, statt anzuhängen.
+      if (fotos.dataset.ersetzen === "ja") {
+        angekommen = new DataTransfer();
+        vorschau.replaceChildren();
+      }
+      const ziel = angekommen;
+      const ankunft = neu.length > 1 ? neu.slice().reverse() : neu;
+      unterwegs += ankunft.length;
+      ankunft.forEach((datei, i) => {
         setTimeout(() => {
+          unterwegs -= 1;
+          if (ziel !== angekommen) return;
+          ziel.items.add(datei);
           const bild = document.createElement("img");
           bild.src = fotos.dataset.bild;
-          bild.alt = "Foto " + (i + 1);
+          bild.alt = "Foto " + ziel.files.length;
+          bild.title = datei.name;
           bild.width = 96;
           bild.height = 72;
           vorschau.append(bild);
         }, 150 * (i + 1));
       });
     });
+    // Abgeschickt wird, was angekommen ist, in der Reihenfolge der Ankunft.
+    if (formular) {
+      formular.addEventListener("submit", () => {
+        fotos.files = angekommen.files;
+      });
+    }
   }
 
   // Seite des Dossiers: Teilen öffnet Fenster 1, Weiter Fenster 2, das zweite Weiter wechselt zur Vorschau.

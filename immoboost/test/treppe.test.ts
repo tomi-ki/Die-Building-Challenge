@@ -529,6 +529,13 @@ describe("AK11 Musterexposé mit Preisschalter", () => {
   });
 });
 
+/** Nimmt einer frischen Datenbank alles, was Migration 8 (Bildwerkstatt, ADR 0010) gebracht hat. */
+function ohneBildwerkstatt(db: ReturnType<typeof oeffneDb>): void {
+  db.exec("DROP TABLE ki_bild; DROP TABLE bild_buchung;");
+  for (const spalte of ["bilder_stand", "galerie_json", "bilder_durch", "bilder_am"]) db.exec(`ALTER TABLE dossier DROP COLUMN ${spalte}`);
+  db.exec("DELETE FROM schema_version WHERE version >= 8");
+}
+
 describe("Datenbank", () => {
   it("lässt keine echte Zahlung zu: simuliert ist immer 1", async () => {
     const { a, id } = await bisReport();
@@ -541,6 +548,7 @@ describe("Datenbank", () => {
     const datei = path.join(ordner, "alt.sqlite");
     // Stand nach Migration 1: eine Bewertung ohne die neuen Spalten.
     const neu = oeffneDb(datei);
+    ohneBildwerkstatt(neu);
     neu.exec("DROP TABLE lauf; DROP TABLE lead; DROP TABLE dossier_pruefung; DROP TABLE pruefer;");
     neu.exec("DROP TABLE ph_lauf; DROP TABLE dossier;");
     neu.exec("DROP TABLE kontakt; DROP TABLE einwilligung; DROP TABLE zahlung; DROP TABLE mail; DROP TABLE dokument;");
@@ -552,7 +560,7 @@ describe("Datenbank", () => {
     neu.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 7 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 8 });
     expect(db.prepare("SELECT score, fragen_json, bilder_json FROM bewertung").get()).toEqual({ score: 48, fragen_json: "[]", bilder_json: "[]" });
     db.close();
   });
@@ -560,6 +568,7 @@ describe("Datenbank", () => {
   it("zieht eine Datenbank aus Phase 2 auf den Stand mit Hausdossier, ohne etwas zu verlieren", async () => {
     const datei = path.join(ordner, "p2.sqlite");
     const alt = oeffneDb(datei);
+    ohneBildwerkstatt(alt);
     alt.exec("DROP TABLE lauf; DROP TABLE lead; DROP TABLE dossier_pruefung; DROP TABLE pruefer;");
     alt.exec("DROP TABLE ph_lauf; DROP TABLE dossier; DELETE FROM schema_version WHERE version >= 3");
     alt.exec("INSERT INTO vorgang (id, zustand, erstellt_am, geaendert_am) VALUES ('BBBBBBBBBBBBBBBBBBBBBB', 'anzeige_fertig', 'x', 'x')");
@@ -567,7 +576,7 @@ describe("Datenbank", () => {
     alt.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 7 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 8 });
     expect(db.prepare("SELECT zustand FROM vorgang").get()).toEqual({ zustand: "anzeige_fertig" });
     expect(db.prepare("SELECT stufe, betrag_eur FROM zahlung").get()).toEqual({ stufe: "anzeige", betrag_eur: 15 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM dossier").get()).toEqual({ n: 0 });
@@ -578,6 +587,7 @@ describe("Datenbank", () => {
   it("zieht eine Datenbank aus Phase 3 auf den Stand mit Freigabe und Leads: Der Entwurf bleibt, wie er ist", async () => {
     const datei = path.join(ordner, "p3.sqlite");
     const alt = oeffneDb(datei);
+    ohneBildwerkstatt(alt);
     // Stand nach Migration 3: Hausdossier ohne die Spalten der Freigabe, keine Anmeldung, keine Leads.
     alt.exec("DROP TABLE lauf; DROP TABLE lead; DROP TABLE dossier_pruefung; DROP TABLE pruefer;");
     alt.exec("ALTER TABLE dossier DROP COLUMN hausdossier_pdf; ALTER TABLE dossier DROP COLUMN gesendet_am;");
@@ -594,7 +604,7 @@ describe("Datenbank", () => {
     alt.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 7 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 8 });
     expect(db.prepare("SELECT zustand FROM vorgang").get()).toEqual({ zustand: "dossier_entwurf" });
     expect(db.prepare("SELECT ph_pdf, hausdossier_pdf, freigabe_am, gesendet_am, marktwert_eur, marktwert_am FROM dossier").get()).toEqual({
       ph_pdf: "pricehubble-lauf-9.pdf",
@@ -617,6 +627,7 @@ describe("Datenbank", () => {
   it("zieht eine Datenbank der Version 0.6.0 auf den Stand mit Fortschritt: nur eine neue Tabelle, alles andere bleibt", async () => {
     const datei = path.join(ordner, "v060.sqlite");
     const alt = oeffneDb(datei);
+    ohneBildwerkstatt(alt);
     // Stand nach Migration 6: ohne die Tabelle lauf. So sieht eine Datenbank aus, die mit 0.6.0 gearbeitet hat.
     alt.exec("DROP TABLE lauf; DELETE FROM schema_version WHERE version >= 7");
     alt.exec("INSERT INTO vorgang (id, zustand, erstellt_am, geaendert_am) VALUES ('DDDDDDDDDDDDDDDDDDDDDD', 'report_fertig', 'x', 'x')");
@@ -634,7 +645,7 @@ describe("Datenbank", () => {
     alt.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 7 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 8 });
     expect(db.prepare("SELECT * FROM vorgang").all()).toEqual(vorher.vorgang);
     expect(db.prepare("SELECT * FROM anzeige").all()).toEqual(vorher.anzeige);
     expect(db.prepare("SELECT * FROM bewertung").all()).toEqual(vorher.bewertung);
@@ -643,7 +654,7 @@ describe("Datenbank", () => {
     db.close();
     // Ein zweiter Start ändert nichts mehr.
     const nochmal = oeffneDb(datei);
-    expect(nochmal.prepare("SELECT COUNT(*) AS n FROM schema_version").get()).toEqual({ n: 7 });
+    expect(nochmal.prepare("SELECT COUNT(*) AS n FROM schema_version").get()).toEqual({ n: 8 });
     nochmal.close();
   });
 

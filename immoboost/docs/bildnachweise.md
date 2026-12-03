@@ -1,6 +1,6 @@
 # Bildnachweise und Schriften
 
-Stand 03.12.2026. Diese Datei zeigt die Demo auch als Seite unter `/bildnachweise`.
+Stand 03.12.2026 (0.8.0: KI-erzeugte Bilder der Bildwerkstatt ergänzt). Diese Datei zeigt die Demo auch als Seite unter `/bildnachweise`.
 
 ## Fotos von Pixabay
 
@@ -17,6 +17,17 @@ Diese Bilder sind keine echten Fotos. Sie wurden aus Pixabay 794364 mit Google G
 
 - **Klinkerhaus bei grauem Himmel, Mülltonne im Vordergrund**: Bild 1 der Beispiel-Anzeige (`demo/bilder/01-aussen.jpg`) und „vorher“ auf der Startseite (`src/public/img/haus-vorher.jpg`)
 - **Fast dieselbe Aufnahme noch einmal**: Bild 2 der Beispiel-Anzeige (`demo/bilder/02-aussen-zweite.jpg`). Die Vorlage `haus-amateur-variante1.jpg` steht nicht eigens in den Nachweisen der Homepage-Entwürfe. Nach Dateiname und Inhalt ist sie eine zweite Fassung desselben erzeugten Bildes.
+
+## KI-erzeugte Bilder der Bildwerkstatt
+
+Diese acht Bilder sind **KI-erzeugt**. Sie entstanden am 03.12.2026 über Higgsfield nach `docs/bildwerkstatt.md`, alle mit dem Modell Seedream 5.5 (`seedream_5_5`, Bytedance) in 2K, und liegen verkleinert auf 1.600 px in `demo/bildwerkstatt/`. Die Demo lädt sie in der Bildwerkstatt der Beispiel-Anzeige (`demo/bildwerkstatt/bilder.json`).
+
+- **Foto 1 der Beispiel-Anzeige, aufgewertet** (`foto-1-aufgewertet.jpg`): KI-erzeugt aus `demo/bilder/01-aussen.jpg`, das selbst ein erzeugtes Beispielbild ist. Geändert: Himmel, Licht, Mülltonne entfernt. Die Fassade wirkt wärmer als in der Vorlage. Im Dossier mit dem Vermerk „KI-aufgewertet“.
+- **Sieben Beispielbilder für den Foto-Leitfaden**, frei erzeugt, ohne Vorlage: Wohnzimmer, Küche, Bad, Schlafzimmer, Garten, Terrasse, Garage (`vorlage-<motiv>.jpg`). Im Dossier mit dem Vermerk „Beispielbild, kein Foto Ihres Hauses“. Sie gehen nie in die Galerie.
+
+**Vergleich der Modelle am 03.12.2026, an Foto 1:** Seedream 5.5 hielt Dach, Fenster, Wintergarten, Hecke und Pfähle wie in der Vorlage. Nano Banana Pro (`nano_banana_pro`, Google) machte die Hecke höher und dichter, ergänzte einen Pfahl und färbte die Dachfläche fleckig: verworfen, nicht eingelesen. Ein Vergleich an einem Foto ist kein Urteil über die Modelle. Verworfen wurden außerdem zwei erste Fassungen der Beispielbilder (Schlafzimmer mit angeschnittenem Bett, Garten mit Hund).
+
+**Kosten der Runde:** 17 Credits für 11 Erzeugungen (1 × Nano Banana Pro zu 2 Credits, 10 × Seedream 5.5 zu 1,5 Credits). 8 Ergebnisse liegen im Repo, 3 sind verworfen.
 
 Die Beispiel-Anzeige und das Musterexposé sind erfunden. Kein Bild zeigt ein Haus, das zum Verkauf steht.
 

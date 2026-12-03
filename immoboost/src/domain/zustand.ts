@@ -9,6 +9,7 @@ export const ZUSTAENDE = [
   "anzeige_bezahlt",
   "anzeige_fertig",
   "dossier_bezahlt",
+  "bilder_fertig",
   "ph_laeuft",
   "mensch_uebernimmt",
   "dossier_entwurf",
@@ -27,7 +28,9 @@ const ERLAUBT: Record<Zustand, readonly Zustand[]> = {
   report_fertig: ["anzeige_bezahlt"],
   anzeige_bezahlt: ["anzeige_fertig"],
   anzeige_fertig: ["dossier_bezahlt"],
-  dossier_bezahlt: ["ph_laeuft"],
+  // Nach dem Kauf wartet der Vorgang auf die Bildwerkstatt (ADR 0010). Erst ihr Abschluss gibt den Lauf frei.
+  dossier_bezahlt: ["bilder_fertig"],
+  bilder_fertig: ["ph_laeuft"],
   ph_laeuft: ["dossier_entwurf", "mensch_uebernimmt"],
   // Der Prüfer lädt das PDF von Hand hoch oder startet den Lauf noch einmal.
   mensch_uebernimmt: ["dossier_entwurf", "ph_laeuft"],

@@ -5,7 +5,7 @@ import { erstelleApp } from "../src/app.js";
 import type { AppTeile } from "../src/app-typen.js";
 import type { AbrufErgebnis, AnzeigenAbrufer } from "../src/anzeige/abruf.js";
 import { ladeDemoAnzeige } from "../src/anzeige/demo.js";
-import { ladeGewichte, ladePhKonfig, ladePreisAnnahmen, type Konfig, type PhKonfig } from "../src/config.js";
+import { ladeBilderKonfig, ladeGewichte, ladePhKonfig, ladePreisAnnahmen, type Konfig, type PhKonfig } from "../src/config.js";
 import { holeGeheimnis, oeffneDb, saeeDemoDaten, type DemoZugaenge } from "../src/db.js";
 import { ANMELDE_COOKIE, type Rolle } from "../src/konto/anmeldung.js";
 import type { ScryptKosten } from "../src/konto/passwort.js";
@@ -17,6 +17,7 @@ import { erstellePostfachMailer } from "../src/mail/mailer.js";
 import type { PdfErzeuger } from "../src/pdf/erzeuger.js";
 import type { PhAuftrag, PhErgebnis, PhSchritt, PhTreiber } from "../src/ph/treiber.js";
 import { Mengenbegrenzer } from "../src/sitzung.js";
+import { schliesseBildwerkstatt } from "../src/vorgang/bildwerkstatt.js";
 import { kaufeDossier, starteLauf } from "../src/vorgang/dossier.js";
 import { kaufeAnzeige } from "../src/vorgang/kauf.js";
 import { neuesRegister, ruhe } from "../src/vorgang/lauf.js";
@@ -80,10 +81,16 @@ export async function testPdf(seiten = 1): Promise<Buffer> {
 }
 
 /** PDF-Erzeuger für Tests: merkt sich das HTML und liefert ein echtes PDF mit zwei leeren Seiten. */
-export function falschesPdf(): PdfErzeuger & { seiten: string[] } {
+export function falschesPdf(): PdfErzeuger & { seiten: string[]; dossier(): string; deckblatt(): string; befund(): string; leitfaden(): string } {
   const seiten: string[] = [];
+  const letztes = (marke: string): string => seiten.findLast((s) => s.includes(marke)) ?? "";
   return {
     seiten,
+    /** Das Hausdossier besteht aus drei Druckdokumenten (ADR 0010). Für Tests, die das ganze Dossier lesen: alle drei hintereinander. */
+    dossier: () => [letztes('class="titelseite'), letztes("Teil 2 · Unsere Einschätzung"), letztes("Teil 3 · Foto-Leitfaden")].join("\n"),
+    deckblatt: () => letztes('class="titelseite'),
+    befund: () => letztes("Teil 2 · Unsere Einschätzung"),
+    leitfaden: () => letztes("Teil 3 · Foto-Leitfaden"),
     async ausHtml(html: string): Promise<Buffer> {
       seiten.push(html);
       return testPdf(2);
@@ -204,6 +211,7 @@ export function baueApp(o: BauOptionen) {
     gewichte: ladeGewichte(),
     kapitalbindungProzentPa: 4,
     preisempfehlung: ladePreisAnnahmen(),
+    bilder: ladeBilderKonfig({}),
     ph: { ...ladePhKonfig({}, 8810), profilOrdner: path.join(o.ordner, "pw-profil"), ...o.ph },
   };
   const db = oeffneDb(":memory:");
@@ -311,11 +319,18 @@ export async function bisReport(a: Aufbau, o: { makler?: string; email?: string 
   return { id, cookies };
 }
 
+/** Der Prüfer schließt die Bildwerkstatt ohne KI-Bilder ab (AK32). Danach darf der Lauf starten. */
+export async function ohneKiBilder(a: Pick<Aufbau, "teile">, id: string): Promise<void> {
+  const r = await schliesseBildwerkstatt(a.teile, id, "Prüfer im Test", "ohne_ki");
+  if (!r.ok) throw new Error(`Bildwerkstatt nicht abgeschlossen: ${r.grund}`);
+}
+
 /** S1 bis S6: Der Vorgang steht danach auf "dossier_entwurf", das PriceHubble-PDF der Attrappe liegt vor. */
 export async function bisDossierEntwurf(a: Aufbau, o: { makler?: string; email?: string } = {}): Promise<{ id: string; cookies: string }> {
   const s = await bisReport(a, o);
   if (!(await kaufeAnzeige(a.teile, s.id)).ok) throw new Error("Anzeige nicht gekauft");
   if (!kaufeDossier(a.teile, s.id, "").ok) throw new Error("Dossier nicht gekauft");
+  await ohneKiBilder(a, s.id);
   const lauf = starteLauf(a.teile, s.id);
   if (!lauf.ok) throw new Error(`Lauf nicht gestartet: ${lauf.grund}`);
   await lauf.fertig;

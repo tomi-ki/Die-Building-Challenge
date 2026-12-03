@@ -9,9 +9,9 @@ import { erstellePlaywrightPdf } from "../src/pdf/erzeuger.js";
 import { baueDossierEingabe, feldWert, ladeNaeherungen, leseNachtrag, type FeldQuelle } from "../src/ph/felder.js";
 import { erstellePlaywrightTreiber, type PhTreiber } from "../src/ph/treiber.js";
 import { leseZustand } from "../src/vorgang/dienst.js";
-import { ladeDossier, ladeLaeufe } from "../src/vorgang/dossier.js";
+import { ladeDossier, ladeLaeufe, starteLauf } from "../src/vorgang/dossier.js";
 import { kaufeAnzeige } from "../src/vorgang/kauf.js";
-import { baueApp, besuche, bisReport, demo, demoAntwort, DEMO, falschesPdf, falscherTreiber, formular, meldeAn } from "./hilfe.js";
+import { baueApp, besuche, bisReport, demo, demoAntwort, DEMO, falschesPdf, falscherTreiber, formular, meldeAn, ohneKiBilder } from "./hilfe.js";
 
 // Eine fremde echte Anzeige nennt oft weder Baujahr noch Fläche noch Straße. Was fehlt, trägt der
 // Verkäufer auf der Angebotsseite selbst ein (Herkunft "verkaeufer"). Geraten wird nichts.
@@ -46,7 +46,13 @@ async function bisAngebotMitLuecken(a: Aufbau): Promise<{ id: string; cookies: s
 
 async function kaufe(a: Aufbau, s: { id: string; cookies: string }, felder: Record<string, string>) {
   const { token, cookies } = await besuche(a.app, `/v/${s.id}/dossier-angebot`, s.cookies);
-  return a.app.request(`/v/${s.id}/dossier-kaufen`, { method: "POST", headers: { cookie: cookies }, body: formular({ _t: token, ...felder }) });
+  const res = await a.app.request(`/v/${s.id}/dossier-kaufen`, { method: "POST", headers: { cookie: cookies }, body: formular({ _t: token, ...felder }) });
+  // AK32: Der Prüfer schließt die Bildwerkstatt ohne KI-Bilder ab, damit startet der Lauf.
+  if (leseZustand(a.db, s.id) === "dossier_bezahlt") {
+    await ohneKiBilder(a, s.id);
+    starteLauf(a.teile, s.id);
+  }
+  return res;
 }
 
 const VOLL = { strasse: "Am Hang 12", baujahr: "1965", wohnflaeche: "120", grundstueck: "400" };
@@ -167,7 +173,7 @@ describe("AK13 Angebotsseite: Der Verkäufer trägt nach, was in der Anzeige feh
     // Das Dossier sagt, was vom Verkäufer stammt, und rechnet die Preisempfehlung mit seiner Wohnfläche.
     const pruefer = await meldeAn(a.app, "pruefer");
     expect((await a.app.request(`/pruefer/${s.id}/hausdossier.pdf`, { headers: { cookie: pruefer } })).status).toBe(200);
-    const html = pdf.seiten.at(-1)!;
+    const html = pdf.dossier();
     expect(html).toContain("Ihre Angaben beim Kauf");
     expect(html).toContain("120 m² × 3.748 €");
     expect(html).toContain("450.000 €");
@@ -214,7 +220,7 @@ describe("Durchlauf mit Lücken gegen die nachgebaute Seite", () => {
 
     const s = await bisAngebotMitLuecken(a);
     expect((await kaufe(a, s, VOLL)).status).toBe(303);
-    for (let i = 0; i < 600 && ["dossier_bezahlt", "ph_laeuft"].includes(leseZustand(a.db, s.id)!); i++) await new Promise((r) => setTimeout(r, 150));
+    for (let i = 0; i < 600 && ["dossier_bezahlt", "bilder_fertig", "ph_laeuft"].includes(leseZustand(a.db, s.id)!); i++) await new Promise((r) => setTimeout(r, 150));
     const lauf = ladeLaeufe(a.teile, s.id)[0]!;
     if (lauf.grund === "browser") return ctx.skip();
     expect(lauf).toMatchObject({ status: "fertig", grund: null });

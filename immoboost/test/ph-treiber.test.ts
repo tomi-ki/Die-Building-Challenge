@@ -1,8 +1,9 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { serve, type ServerType } from "@hono/node-server";
+import { PDFDocument } from "pdf-lib";
 import { afterEach, beforeEach, describe, expect, it, type TestContext } from "vitest";
 import { baueDossierEingabe, dossierTitel, ladeNaeherungen, type DossierEingabe } from "../src/ph/felder.js";
 import { erstelleNachbau, PRIVATES_DOSSIER, type NachbauOptionen, type NachbauZustand } from "../src/ph/nachbau.js";
@@ -62,7 +63,7 @@ interface Lauf {
 async function laufe(
   ctx: TestContext,
   basisUrl: string,
-  o: { optionen?: Partial<TreiberOptionen>; titel?: string; eingabe?: DossierEingabe; vorhandenesDossier?: string } = {},
+  o: { optionen?: Partial<TreiberOptionen>; titel?: string; eingabe?: DossierEingabe; vorhandenesDossier?: string; fotos?: string[] } = {},
 ): Promise<Lauf> {
   const treiber = erstellePlaywrightTreiber({
     ziel: "nachbau",
@@ -79,7 +80,7 @@ async function laufe(
   const pdf = path.join(ordner, "dossier", "pricehubble.pdf");
   const protokoll = path.join(ordner, "protokoll");
   const ergebnis = await treiber.fuehreAus(
-    { titel: o.titel ?? TITEL, eingabe: o.eingabe ?? eingabe(), fotos: FOTOS, protokollOrdner: protokoll, pdfZiel: pdf, vorhandenesDossier: o.vorhandenesDossier },
+    { titel: o.titel ?? TITEL, eingabe: o.eingabe ?? eingabe(), fotos: o.fotos ?? FOTOS, protokollOrdner: protokoll, pdfZiel: pdf, vorhandenesDossier: o.vorhandenesDossier },
     (s) => schritte.push(s),
   );
   if (!ergebnis.ok && ergebnis.grund === "browser") ctx.skip();
@@ -412,4 +413,54 @@ describe("Prüfungen des Skripts ohne Browser", () => {
     expect(gleicherWert("Zeile eins\r\nZeile zwei", "Zeile eins\nZeile zwei")).toBe(true);
     expect(gleicherWert("etwas anderes", "Zeile eins")).toBe(false);
   });
+});
+
+describe("AK37 Titelbild zuerst: Reihenfolge der Fotos beim Upload", () => {
+  /** Vier Dateien mit Namen wie im Upload-Ordner der Galerie. Die Reihenfolge im Feld ist die der Galerie. */
+  const vierFotos = (): string[] =>
+    ["01-foto-3-ki-aufgewertet.jpg", "02-foto-1.jpg", "03-foto-4.jpg", "04-foto-2.jpg"].map((name) => {
+      const ziel = path.join(ordner, name);
+      copyFileSync(path.join(DEMO, "bilder", demo.bilder[0]!.datei), ziel);
+      return ziel;
+    });
+  const namen = (fotos: string[]): string[] => fotos.map((x) => path.basename(x));
+
+  it("übergibt die Fotos einzeln: Das Titelbild kommt zuerst an, die Galerie steht in der gewünschten Reihenfolge", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau();
+    const fotos = vierFotos();
+    const { ergebnis, schritte, pdf } = await laufe(ctx, basisUrl, { fotos });
+    expect(ergebnis).toMatchObject({ ok: true });
+    const [d] = eigene(zustand);
+    expect(d!.fotoNamen).toEqual(namen(fotos));
+    expect(d!.fotoNamen[0]).toBe("01-foto-3-ki-aufgewertet.jpg");
+    expect(schritte.find((x) => x.name === "fotos")!.text).toContain("einzeln und in der Reihenfolge der Galerie");
+    if (ergebnis.ok) expect(ergebnis.hinweise.filter((h) => /Foto|Vorschau/.test(h))).toEqual([]);
+    // AK31: Auch der Export der nachgebauten Seite hat ein Deckblatt als Seite 1 und dahinter mindestens eine Seite.
+    expect((await PDFDocument.load(readFileSync(pdf))).getPageCount()).toBeGreaterThanOrEqual(2);
+  }, 90_000);
+
+  it("zeigt die Falle der alten Übergabe: In einem Stück kommen die Fotos in anderer Reihenfolge an", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau();
+    const fotos = vierFotos();
+    // Der Schalter PH_FOTOS=zusammen stellt auf die Übergabe in einem Stück zurück.
+    const { ergebnis, schritte } = await laufe(ctx, basisUrl, { fotos, optionen: { fotosEinzeln: false } });
+    expect(ergebnis).toMatchObject({ ok: true });
+    const [d] = eigene(zustand);
+    expect([...d!.fotoNamen].sort()).toEqual(namen(fotos).sort());
+    expect(d!.fotoNamen).not.toEqual(namen(fotos));
+    expect(d!.fotoNamen[0]).not.toBe("01-foto-3-ki-aufgewertet.jpg");
+    expect(schritte.find((x) => x.name === "fotos")!.text).toContain("in einem Stück");
+  }, 90_000);
+
+  it("merkt, wenn das Formular bei jeder Übergabe ersetzt, und verliert dann kein Foto", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau({ fotosErsetzen: true });
+    const fotos = vierFotos();
+    const { ergebnis, schritte } = await laufe(ctx, basisUrl, { fotos });
+    expect(ergebnis).toMatchObject({ ok: true });
+    const [d] = eigene(zustand);
+    // Alle vier Fotos sind da, keines doppelt. Die Reihenfolge ist dann nicht gesichert, das Protokoll sagt es.
+    expect([...d!.fotoNamen].sort()).toEqual(namen(fotos).sort());
+    expect(schritte.find((x) => x.name === "fotos")!.text).toContain("in einem Stück");
+    if (ergebnis.ok) expect(ergebnis.hinweise.join(" ")).toContain("ersetzt die Fotos bei jeder Übergabe");
+  }, 90_000);
 });

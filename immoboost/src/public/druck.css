@@ -101,3 +101,39 @@ h3 { font-size: 11.5pt; margin: 10pt 0 4pt; break-after: avoid; }
 .woche-titel { font-family: "Fraunces", Georgia, "Times New Roman", serif; font-weight: 600; font-size: 12pt; margin-bottom: 4pt; }
 .woche ul { margin: 0; padding-left: 13pt; font-size: 9.5pt; }
 .woche li { margin-bottom: 3pt; }
+/* Master-Report (0.8.0, ADR 0010): eigenes Deckblatt als eine randlose Seite, Foto-Leitfaden mit Bildern */
+.titelseite { height: 297mm; padding: 13mm 16mm 11mm; overflow: hidden; display: grid; grid-template-rows: auto auto auto 1fr; gap: 6.5mm; background: #fbf5ec; }
+.titelseite-ohne-bild { grid-template-rows: auto auto 1fr; padding-top: 22mm; gap: 14mm; }
+.titel-kopf { display: flex; justify-content: space-between; align-items: baseline; color: #6e5b4e; font-size: 9pt; }
+.titel-kopf .marke { font-size: 20pt; }
+.titel-bild { position: relative; height: 70mm; border-radius: 8pt; overflow: hidden; box-shadow: 0 10pt 22pt -14pt rgba(58, 42, 32, 0.6); }
+.titel-bild img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.titel-bild .lf-vermerk { left: 8pt; bottom: 8pt; font-size: 9pt; padding: 2pt 9pt; }
+.titel-text h1 { font-size: 25pt; line-height: 1.12; margin: 2pt 0 3pt; }
+.titel-ort { margin: 0; font-size: 12.5pt; color: #6e5b4e; }
+.titel-text .leitsatz { margin-top: 9pt; }
+.titel-text .ehrlich-gross { margin: 8pt 0 7pt; background: #fff; border-radius: 0 6pt 6pt 0; }
+.titel-text .vermerk { margin: 0; }
+.titel-inhalt { align-self: end; padding: 9pt 14pt 10pt; background: #fff; border: 1px solid #d9c9b3; border-radius: 8pt; }
+.titel-inhalt h2 { margin: 0 0 4pt; font-size: 12pt; }
+table.inhalt { width: 100%; border-collapse: collapse; margin: 0; padding: 0; }
+table.inhalt th, table.inhalt td { padding: 4pt 0; border-bottom: 1px solid #e8dccb; vertical-align: top; text-align: left; font-weight: 400; }
+table.inhalt tr:last-child th, table.inhalt tr:last-child td { border-bottom: 0; }
+table.inhalt th strong { display: block; font-family: "Fraunces", Georgia, "Times New Roman", serif; font-weight: 600; font-size: 11.5pt; }
+table.inhalt th span { display: block; font-size: 8.5pt; color: #6e5b4e; }
+table.inhalt td { width: 30%; text-align: right; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; padding-left: 10pt; }
+.titel-inhalt .klein, .titel-inhalt .banner { margin: 5pt 0 0; font-size: 7.5pt; line-height: 1.35; }
+.titel-inhalt .banner { padding: 4pt 8pt; }
+.lf-rahmen { position: relative; border-radius: 6pt; overflow: hidden; border: 1px solid #d9c9b3; background: #efe5d6; }
+.lf-rahmen img { display: block; width: 100%; height: auto; }
+.lf-vermerk { position: absolute; left: 5pt; bottom: 5pt; padding: 1.5pt 7pt; border-radius: 99pt; background: rgba(30, 22, 17, 0.86); color: #fff; font-size: 7.5pt; font-weight: 700; }
+.lf-paar { display: grid; grid-template-columns: 1fr 1fr; gap: 9pt; margin: 8pt 0 12pt; break-inside: avoid; }
+.lf-paar figure, .lf-motiv figure { margin: 0; }
+.lf-paar figcaption { margin-top: 4pt; font-size: 9pt; color: #6e5b4e; }
+.lf-motiv { display: grid; grid-template-columns: 0.82fr 1fr; gap: 11pt; padding: 9pt 0 10pt; border-top: 1px solid #e8dccb; break-inside: avoid; }
+.lf-ohne-bild { grid-template-columns: 1fr; }
+.lf-motiv h3 { margin: 0 0 2pt; font-size: 12.5pt; }
+.lf-motiv .klein { margin-bottom: 4pt; }
+.lf-anleitung { display: grid; grid-template-columns: 78pt 1fr; gap: 2pt 8pt; margin: 0; font-size: 9.5pt; }
+.lf-anleitung dt { font-weight: 700; color: #6e5b4e; }
+.lf-anleitung dd { margin: 0; }

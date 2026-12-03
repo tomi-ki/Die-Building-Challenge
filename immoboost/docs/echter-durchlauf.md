@@ -68,7 +68,7 @@ Alles im Browser auf `http://127.0.0.1:8810`.
 | 6 | Unten „Angebot ansehen“, dann „Für 15 € kaufen“ (simuliert). Die nächste Seite zeigt, wie die Anzeige entsteht (schreiben, gegen das Original prüfen, neu bewerten, Punktzahl rechnen). Dauert rund eine bis zwei Minuten. | Seite „Ihre neue Anzeige“ mit Vorher und Nachher. | Fehler am Schritt „Gegen Ihr Original prüfen“ („Wir haben den neuen Text verworfen“, zum Beispiel wegen einer erfundenen Zahl) oder am Schritt „Anzeige neu schreiben“: „Anzeige noch einmal schreiben“ klicken. Bezahlt ist nur einmal. |
 | 7 | „Musterexposé ansehen“, dort „Hausdossier für 300 € ansehen“. | Angebotsseite. In der Karte mit dem Kaufknopf steht in Rot **„Achtung, echter Lauf“**. | Der rote Hinweis fehlt: Der Server läuft ohne die Schalter. Nicht kaufen, zurück zu Schritt 1. |
 | 8 | Die Karte unten ausfüllen (siehe „Was die Angebotsseite fragt“). | Alle Felder ohne rote Meldung. | Rote Meldung am Feld: Wert berichtigen. Gekauft ist dann noch nichts. |
-| 9 | „Für 300 € kaufen“ (simuliert). **Jetzt startet das Skript** und öffnet ein Browser-Fenster. | Die Seite „Ihr Hausdossier wird erstellt“ lädt sich selbst neu. | Sofort „Ein Mensch übernimmt“: Eine Pflichtangabe fehlt oder die Tagesgrenze ist erreicht. Der Grund steht auf der Seite des Prüfers (Schritt 11). |
+| 9 | „Für 300 € kaufen“ (simuliert). Der Vorgang wartet jetzt auf die Bildwerkstatt. Das Skript startet noch nicht. | Die Seite „Wir bereiten Ihre Fotos auf“ zeigt die Schritte ohne Balken und ohne Zeitangabe. | Sofort eine Meldung zur Adresse: Straße und Hausnummer eintragen. Gekauft ist dann noch nichts. |
 
 ### Was die Angebotsseite fragt
 
@@ -80,6 +80,25 @@ Eine fremde Anzeige nennt oft weder Baujahr noch Flächen noch Straße. Die Seit
   1. **Näherung hinterlegen (empfohlen):** In `demo\naeherung-adressen.json` unter `orte` einen Eintrag für die Postleitzahl ergänzen, mit einer öffentlichen Adresse im selben Gebiet (Rathaus, Schule) und einem `hinweis`, was das ist. Die Datei wird bei jedem Aufruf neu gelesen, ein Neustart ist nicht nötig. Die Straße bleibt dann freiwillig, und das Dossier weist die Adresse als **Annahme** aus. Den Eintrag danach nicht ungeprüft committen.
   2. **Eine Straße eintragen:** Dann steht sie im Dossier als Angabe des Verkäufers. Für diesen Testlauf stimmt das nicht. Nur nehmen, wenn Sie die echte Adresse kennen.
 - Die Schätzung gilt immer nur für die Adresse, die im Formular steht. Die Lage bestimmt den Wert am stärksten.
+
+## Schritt 9a: Bildwerkstatt (als Prüfer)
+
+Neu seit 0.8.0 (ADR 0010). Erst der Abschluss der Bildwerkstatt startet das Skript.
+
+1. Auf der Seite des Verkäufers unten „Ansicht des Prüfers (Demo)“, als Prüfer anmelden, „Zur Bildwerkstatt“.
+2. Die Seite zeigt je Foto der Anzeige, ob es sich zum Aufwerten eignet, und die Motive, die fehlen.
+3. **Mit KI-Bildern:** In einer Claude-Session mit Higgsfield-Anschluss sagen: „Arbeite die Bildwerkstatt für Vorgang <Kennung> nach `immoboost/docs/bildwerkstatt.md` ab.“ Die Session bucht jede Erzeugung im Buch der App und liest die Ergebnisse ein. Danach die Seite neu laden und jedes Bild annehmen oder verwerfen. **Ohne KI-Bilder:** diesen Punkt überspringen.
+4. Unter „Galerie für PriceHubble“ das Titelbild wählen. Doppelte Fotos aus der Galerie nehmen.
+5. „Bilder freigeben und Lauf starten“ oder „Ohne KI-Bilder fortfahren“. **Jetzt startet das Skript** und öffnet ein Browser-Fenster.
+
+**Geklappt, wenn** die Seite des Prüfers „Lauf läuft“ zeigt und die Seite des Verkäufers auf „Ihr Hausdossier wird erstellt“ mit Balken springt.
+
+**Titelbild, noch nie am echten Dash gelaufen:** Das Skript übergibt die Fotos seit 0.8.0 einzeln, das Titelbild zuerst. Ob das Dash dabei anhängt oder ersetzt, ist nicht gemessen. Bitte nach dem Lauf zwei Dinge ansehen und melden:
+
+- Im Protokoll des Laufs der Schritt `fotos`: Steht dort „einzeln und in der Reihenfolge der Galerie“, lief es wie geplant. Steht dort „in einem Stück“, hat das Dash ersetzt oder keine Vorschau gezeigt. Der Hinweis dazu steht über dem Protokoll.
+- Im Dossier im Dash: Ist das erste Foto der Galerie das Titelbild?
+
+Hängt der Lauf am Schritt Fotos oder kommen Fotos doppelt an: Server beenden und mit `set PH_FOTOS=zusammen` neu starten. Dann gilt die frühere Übergabe in einem Stück.
 
 ## Schritt 10: im PriceHubble-Fenster anmelden
 
@@ -105,6 +124,8 @@ Stand 03.12.2026: Anlegen und Export sind am echten Dash je einmal gelungen, abe
 | 12 | In der Karte „PriceHubble-PDF“ auf „PDF öffnen“. Dort Marktwert, untere und obere Grenze ablesen. | Das PDF zeigt die Schätzung für die Adresse aus dem Formular. | Kein PDF: Das Skript ist gescheitert, siehe unten. · Falsche Adresse oder falsche Fläche im PDF: zurückweisen (Grund angeben), Dossier im Dash berichtigen, von Hand exportieren und hochladen. |
 | 13 | In der Karte „Freigabe“ unter „Werte aus dem PriceHubble-PDF“ die drei Zahlen in ganzen Euro eintragen, „Werte speichern“. | Grüner Hinweis „Eingetragen am …“ mit den drei Werten. | Rote Meldung zur Reihenfolge: Es muss gelten untere Grenze ≤ Marktwert ≤ obere Grenze. · Warnung „weicht um mehr als 50 % ab“: Tippfehler prüfen. Die Warnung sperrt nichts. |
 | 14 | „Vorschau des Hausdossiers öffnen“ und ganz lesen: Deckblatt, Preisempfehlung (Formel mit Ihren drei Zahlen), Unterlagen-Checkliste, Vermarktungsplan, Annahmen, Teil 2. Dann „Freigeben und senden“. | Die Karte zeigt „Freigegeben am … Gesendet am …“. | Knopf grau: Die drei Werte fehlen noch. · Meldung „hat sich geändert“: Seite neu laden, Vorschau noch einmal prüfen. · In der Preisempfehlung steht „Es fehlt: der Marktwert“: Schritt 13 nachholen. |
+
+**Aufbau seit 0.8.0:** Seite 1 ist unser Deckblatt, es ersetzt Seite 1 des PriceHubble-Reports. Danach folgen der PriceHubble-Report ab dessen Seite 2 (Teil 1), unsere Einschätzung (Teil 2) und der Foto-Leitfaden (Teil 3). **Offen:** Im Export vom 03.12.2026 stehen Kontaktangaben des Konto-Inhabers auf Seite 1 und auf Seite 20. Seite 20 bleibt im Dossier, bis entschieden ist, ob sie bleiben darf. Bitte in der Vorschau ansehen.
 
 Der Verkäufer bekommt das Dossier erst jetzt: im Demo-Postfach die Mail „Ihr ImmoBoost-Hausdossier ist fertig“, auf seiner Seite `/v/<Vorgang>/dossier` der Knopf „Hausdossier als PDF öffnen“.
 

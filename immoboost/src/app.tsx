@@ -12,6 +12,7 @@ import { pruefeAnzeigenLink } from "./anzeige/kleinanzeigen.js";
 import { findeMakler, type Makler } from "./db.js";
 import type { AppTeile, Umgebung } from "./app-typen.js";
 import { erstelleNachbau } from "./ph/nachbau.js";
+import { haengeBildwerkstattAn } from "./routen/bildwerkstatt.js";
 import { haengeDossierAn } from "./routen/dossier.js";
 import { haengeKontoAn } from "./routen/konto.js";
 import { haengeMaklerAn } from "./routen/makler.js";
@@ -249,6 +250,9 @@ export function erstelleApp(t: AppTeile): Hono<Umgebung> {
 
   // Hausdossier für 300 €: Kauf, PriceHubble-Lauf, Ansicht des Prüfers.
   haengeDossierAn(app, t);
+
+  // Bildwerkstatt des Prüfers zwischen Kauf und Lauf (ADR 0010).
+  haengeBildwerkstattAn(app, t);
 
   // S7: Einwilligung zur Weitergabe, Widerruf, Makler-Dashboard.
   haengeMaklerAn(app, t);

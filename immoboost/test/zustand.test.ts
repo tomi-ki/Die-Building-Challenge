@@ -5,7 +5,7 @@ describe("Zustände", () => {
   it("erlaubt den Hauptweg Schritt für Schritt", () => {
     const weg = [
       "eingegeben", "geprueft", "mail_offen", "bestaetigt", "report_fertig", "anzeige_bezahlt",
-      "anzeige_fertig", "dossier_bezahlt", "ph_laeuft", "dossier_entwurf", "freigegeben", "gesendet",
+      "anzeige_fertig", "dossier_bezahlt", "bilder_fertig", "ph_laeuft", "dossier_entwurf", "freigegeben", "gesendet",
     ] as const;
     for (let i = 0; i < weg.length - 1; i++) expect(darfWechseln(weg[i]!, weg[i + 1]!)).toBe(true);
   });

@@ -11,6 +11,8 @@ import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
 // Sie trägt die Beschriftungen des echten Formulars "Neues Dossier" (gelesen am 02.12.2026)
 // und bildet dessen Fallen nach: Adresse nur mit Hausnummer und nur aus der Vorschlagsliste,
 // Sternreihen, die die Zeilen darunter verschieben, Fotos mit Verzögerung, gesperrter Export.
+// Fotos: Jede Übergabe hängt an. Mehrere Dateien in einer Übergabe kommen in umgekehrter Reihenfolge an
+// (vermutete Ursache des falschen Titelbilds am echten Dash, ADR 0010). Das oberste Bild ist das Titelbild.
 // Die Bauart der Felder ist frei gewählt und absichtlich gemischt (echte Labels, bloßer Text
 // vor dem Feld, eigene Auswahlliste), weil die echte Bauart noch nicht vermessen ist.
 
@@ -65,6 +67,11 @@ export interface NachbauOptionen {
   adressVorschlag?: string;
   /** Für Tests: Die Sternreihen stehen in umgekehrter Reihenfolge im Dokument (4, 3, 2, 1). */
   sterneUmgekehrt?: boolean;
+  /**
+   * Für Tests: Jede Übergabe von Fotos ersetzt die vorigen, statt anzuhängen. Ob das echte Dash anhängt oder
+   * ersetzt, ist nicht gemessen (ADR 0010). Das Skript muss mit beidem zurechtkommen.
+   */
+  fotosErsetzen?: boolean;
 }
 
 export const PRIVATES_DOSSIER = "privat-0001";
@@ -150,7 +157,7 @@ function Sternreihe(p: { name: string; frage: string; werte: readonly string[]; 
   );
 }
 
-function Formular(p: { praefix: string; fehler?: string; adressVorschlag?: string; sterneUmgekehrt?: boolean }) {
+function Formular(p: { praefix: string; fehler?: string; adressVorschlag?: string; sterneUmgekehrt?: boolean; fotosErsetzen?: boolean }) {
   return (
     <Blatt praefix={p.praefix} titel="Neues Dossier | dash (Nachbau)">
       <Leiste praefix={p.praefix} />
@@ -231,7 +238,7 @@ function Formular(p: { praefix: string; fehler?: string; adressVorschlag?: strin
           <h2>Fotos</h2>
           <label class="nb-upload">
             Fotos hoch laden
-            <input type="file" class="nb-unsichtbar" name="fotos" accept="image/*,image/heic,image/heif" multiple data-fotos data-bild={`${p.praefix}/foto.svg`} />
+            <input type="file" class="nb-unsichtbar" name="fotos" accept="image/*,image/heic,image/heif" multiple data-fotos data-bild={`${p.praefix}/foto.svg`} data-ersetzen={p.fotosErsetzen ? "ja" : undefined} />
           </label>
           <p class="nb-klein">Ziehen Sie ein Bild, um es neu anzuordnen. Das oberste Bild ist das Titelbild.</p>
           <div class="nb-vorschau" data-vorschau></div>
@@ -353,12 +360,27 @@ async function bauePdf(d: NachbauDossier): Promise<Uint8Array> {
   pdf.setTitle(latin(d.titel));
   const schrift = await pdf.embedFont(StandardFonts.Helvetica);
   const fett = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const seite = pdf.addPage([595.28, 841.89]);
+  let seite = pdf.addPage([595.28, 841.89]);
   let y = 780;
   const zeile = (inhalt: string, groesse = 11, f = schrift): void => {
     seite.drawText(latin(inhalt).slice(0, 90), { x: 50, y, size: groesse, font: f, color: rgb(0.12, 0.17, 0.2) });
     y -= groesse + 9;
   };
+  const neueSeite = (): void => {
+    seite = pdf.addPage([595.28, 841.89]);
+    y = 780;
+  };
+  // Seite 1 ist wie im echten Export ein Deckblatt mit dem Makler des Kontos. Das Hausdossier ersetzt sie
+  // durch sein eigenes Deckblatt (AK31). Der Name hier ist erfunden.
+  zeile("Immobilienbewertung", 24, fett);
+  zeile(d.titel, 14, fett);
+  y -= 30;
+  zeile("Ihr Ansprechpartner", 11, fett);
+  zeile("Maria Beispiel (erfundener Platzhalter)");
+  zeile("Beispiel Immobilien, Nachbau-Dash");
+  y -= 30;
+  zeile("Deckblatt der nachgebauten Seite. Kein echtes PriceHubble-Dossier.");
+  neueSeite();
   zeile("Platzhalter aus dem Probelauf", 18, fett);
   zeile("Kein echtes PriceHubble-Dossier. Dieses Blatt enthält keine Marktwertschätzung.");
   zeile("Es zeigt nur, welche Angaben das Skript in das nachgebaute Formular eingetragen hat.");
@@ -369,6 +391,15 @@ async function bauePdf(d: NachbauDossier): Promise<Uint8Array> {
     zeile(`${name}: ${wert}`);
   }
   zeile(`fotos: ${d.fotos}`);
+  // Wie im echten Export: eine Seite Galerie. Sie nennt die Fotos in der Reihenfolge, in der sie ankamen.
+  neueSeite();
+  zeile("Galerie", 18, fett);
+  zeile("Platzhalter: Diese Seite nennt nur die Dateinamen. Das erste Foto ist das Titelbild.");
+  y -= 12;
+  if (d.fotoNamen.length === 0) zeile("Keine Fotos.");
+  d.fotoNamen.forEach((name, i) => {
+    if (y > 60) zeile(`${i + 1}. ${name}${i === 0 ? "  (Titelbild)" : ""}`);
+  });
   return pdf.save();
 }
 
@@ -476,7 +507,7 @@ export function erstelleNachbau(o: NachbauOptionen = {}): { app: Hono; zustand: 
   });
 
   const formular = (fehler?: string) => (
-    <Formular praefix={praefix} fehler={fehler} adressVorschlag={o.adressVorschlag} sterneUmgekehrt={o.sterneUmgekehrt} />
+    <Formular praefix={praefix} fehler={fehler} adressVorschlag={o.adressVorschlag} sterneUmgekehrt={o.sterneUmgekehrt} fotosErsetzen={o.fotosErsetzen} />
   );
 
   app.get("/dossier/create", (c) => tuer(c) ?? c.html(formular()));

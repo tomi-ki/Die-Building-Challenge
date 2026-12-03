@@ -16,7 +16,7 @@ import {
 } from "../src/vorgang/dossier.js";
 import { kaufeAnzeige } from "../src/vorgang/kauf.js";
 import { bestaetige, fordereReportAn } from "../src/vorgang/kontakt.js";
-import { baueApp, besuche, demo, demoAntwort, falscherTreiber, festerPruefer, formular, meldeAn, testPdf, type BauOptionen } from "./hilfe.js";
+import { baueApp, besuche, demo, demoAntwort, falscherTreiber, festerPruefer, formular, meldeAn, ohneKiBilder, testPdf, type BauOptionen } from "./hilfe.js";
 
 const EMAIL = "herr.k@beispiel.example";
 let PDF: Buffer;
@@ -83,11 +83,18 @@ async function start(o: Partial<BauOptionen> = {}) {
 /** Kauft das Hausdossier über die Seite, wie es der Verkäufer täte. */
 async function kaufe(a: Aufbau, id: string, cookies: string, felder: Record<string, string> = {}) {
   const { token } = await besuche(a.app, `/v/${id}/dossier-angebot`, cookies);
-  return a.app.request(`/v/${id}/dossier-kaufen`, {
+  const res = await a.app.request(`/v/${id}/dossier-kaufen`, {
     method: "POST",
     headers: { cookie: cookies },
     body: formular({ _t: token, strasse: "", ...felder }),
   });
+  // AK32: Nach dem Kauf wartet der Vorgang auf die Bildwerkstatt. Hier schließt der Prüfer sie ohne KI-Bilder ab,
+  // und der Lauf startet, wie es der Knopf auf seiner Seite tut. Die Bildwerkstatt selbst prüft bildwerkstatt.test.ts.
+  if (zustand(a, id) === "dossier_bezahlt") {
+    await ohneKiBilder(a, id);
+    starteLauf(a.teile, id);
+  }
+  return res;
 }
 
 /** Ruft eine Seite als angemeldeter Prüfer auf. */
@@ -194,9 +201,13 @@ describe("AK12 Kauf und Lauf", () => {
     const sende = () =>
       a.app.request(`/v/${id}/dossier-kaufen`, { method: "POST", headers: { cookie: cookies }, body: formular({ _t: token, strasse: "" }) });
     const [eins, zwei] = await Promise.all([sende(), sende()]);
-    await lauffertig(a);
     expect([eins.status, zwei.status]).toEqual([303, 303]);
     expect(a.db.prepare("SELECT COUNT(*) AS n FROM zahlung WHERE stufe = 'dossier'").get()).toEqual({ n: 1 });
+    // AK32: Der Kauf allein startet keinen Lauf. Erst nach der Bildwerkstatt läuft genau einer.
+    expect(treiber.auftraege).toHaveLength(0);
+    await ohneKiBilder(a, id);
+    starteLauf(a.teile, id);
+    await lauffertig(a);
     expect(treiber.auftraege).toHaveLength(1);
     expect(ladeLaeufe(a.teile, id)).toHaveLength(1);
   });
@@ -363,7 +374,8 @@ describe("ADR 0002 Grenzen des Laufs", () => {
     await kaufe(a, zwei.id, zwei.cookies);
 
     expect(zustand(a, eins.id)).toBe("ph_laeuft");
-    expect(zustand(a, zwei.id)).toBe("dossier_bezahlt");
+    // Die Bilder des zweiten Dossiers stehen fest, sein Lauf wartet auf die Sperre.
+    expect(zustand(a, zwei.id)).toBe("bilder_fertig");
     expect(starteLauf(a.teile, zwei.id)).toEqual({ ok: false, grund: "belegt" });
     const pruefer = await (await alsPruefer(a, `/pruefer/${zwei.id}`)).text();
     expect(pruefer).toContain("Es läuft immer nur einer.");

@@ -2,8 +2,17 @@ import type { Browser } from "playwright";
 import "../pw-pfad.js";
 
 /** Macht aus einer fertigen HTML-Seite ein PDF im Format A4. */
+/**
+ * fuss = false: Der Browser druckt keine Fußzeile. Das Hausdossier setzt sie nach dem Zusammenführen selbst,
+ * weil die Seitenzahlen durch das ganze Dokument zählen (AK31). rand = "ohne": randlose Seite für das Deckblatt.
+ */
+export interface PdfOptionen {
+  fuss?: boolean;
+  rand?: "normal" | "ohne";
+}
+
 export interface PdfErzeuger {
-  ausHtml(html: string, fusszeile: string): Promise<Buffer>;
+  ausHtml(html: string, fusszeile: string, o?: PdfOptionen): Promise<Buffer>;
   schliesse(): Promise<void>;
 }
 
@@ -46,7 +55,7 @@ export function erstellePlaywrightPdf(): PdfErzeuger {
   };
 
   return {
-    async ausHtml(html: string, fusszeile: string): Promise<Buffer> {
+    async ausHtml(html: string, fusszeile: string, o: PdfOptionen = {}): Promise<Buffer> {
       const b = await hole();
       const kontext = await b.newContext({ javaScriptEnabled: false, offline: true });
       try {
@@ -55,10 +64,10 @@ export function erstellePlaywrightPdf(): PdfErzeuger {
         return await seite.pdf({
           format: "A4",
           printBackground: true,
-          displayHeaderFooter: true,
+          displayHeaderFooter: o.fuss !== false,
           headerTemplate: "<span></span>",
           footerTemplate: `<div style="width:100%;padding:0 14mm;font-family:Arial,sans-serif;font-size:8px;color:#6e5b4e;display:flex;justify-content:space-between;"><span>${maskiere(fusszeile)}</span><span>Seite <span class="pageNumber"></span> von <span class="totalPages"></span></span></div>`,
-          margin: { top: "14mm", right: "14mm", bottom: "18mm", left: "14mm" },
+          margin: o.rand === "ohne" ? { top: "0", right: "0", bottom: "0", left: "0" } : { top: "14mm", right: "14mm", bottom: "18mm", left: "14mm" },
         });
       } finally {
         await kontext.close();

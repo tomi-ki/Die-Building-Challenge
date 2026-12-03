@@ -37,9 +37,9 @@ Was in der `.env` steht, gilt: Ein neues Passwort ersetzt das alte, eine leere Z
 8. Die Seite „Ihre neue Anzeige“ zeigt Vorher 48 und Nachher 63, den neuen Titel, die neue Beschreibung mit markierten Lücken, die Bildreihenfolge und die Pflichtangaben aus dem Energieausweis.
 9. Unten „Musterexposé ansehen“.
 10. Unten „Hausdossier für 300 € ansehen“. Die Seite zeigt, was im Dossier steht (Preisempfehlung, Unterlagen-Checkliste, Vermarktungsplan), was aus der Anzeige stammt, was angenommen wird und was leer bleibt. Bei der Beispiel-Anzeige fehlt nichts, die Straße ist freiwillig. Bei einer Anzeige ohne Baujahr, Flächen oder Straße erscheinen dort Felder zum Nachtragen.
-11. „Für 300 € kaufen“ (simuliert). Die nächste Seite zeigt die Schritte des Laufs mit Balken. „Abbrechen“ geht, solange das Dossier noch nicht angelegt ist. Nach rund 5 bis 10 Sekunden steht dort „liegt zur Prüfung bei uns“.
-12. Unten „Ansicht des Prüfers (Demo)“. Die Seite verlangt die Anmeldung als Prüfer (Zugang aus der `.env`).
-13. Die Seite des Prüfers zeigt oben die Karte „Freigabe“: „Vorschau des Hausdossiers öffnen“ zeigt das ganze PDF als Entwurf (12 Seiten bei der Beispiel-Anzeige), darunter stehen die Annahmen. In der Demo ist Teil 2 ein Platzhalter, die Preisempfehlung rechnet deshalb aus dem Marktband. Nach einem Hand-Upload oder einem echten Lauf verlangt die Karte zuerst Marktwert, untere und obere Grenze aus dem PriceHubble-PDF. Weiter unten: Eingabe mit Herkunft je Feld, Protokoll des Laufs mit Screenshots.
+11. „Für 300 € kaufen“ (simuliert). Die nächste Seite heißt „Wir bereiten Ihre Fotos auf“: Der Vorgang wartet auf die Bildwerkstatt des Prüfers. Dort steht kein Balken und keine Zeitangabe, weil ein Mensch arbeitet.
+12. Unten „Ansicht des Prüfers (Demo)“. Die Seite verlangt die Anmeldung als Prüfer (Zugang aus der `.env`). Dort „Zur Bildwerkstatt“, dann „Beispiel-Bilder der Demo laden“ (fester Satz aus dem Repo, 0 Credits). Jedes Bild annehmen oder verwerfen, wenn gewünscht ein anderes Titelbild wählen, dann „Bilder freigeben und Lauf starten“. „Ohne KI-Bilder fortfahren“ geht auch. Der Lauf gegen die nachgebaute Seite dauert 5 bis 10 Sekunden, die Seite des Verkäufers zeigt dabei die Schritte mit Balken.
+13. Die Seite des Prüfers zeigt jetzt die Karte „Freigabe“: „Vorschau des Hausdossiers öffnen“ zeigt das ganze PDF als Entwurf (16 Seiten bei der Beispiel-Anzeige mit dem Demo-Satz): Deckblatt mit Inhaltsverzeichnis, Teil 1 Marktwertschätzung (in der Demo ein Platzhalter von der nachgebauten Seite), Teil 2 unsere Einschätzung, Teil 3 Foto-Leitfaden. Darunter stehen die Annahmen.
 14. „Freigeben und senden“. Der Vorgang steht danach auf „gesendet“.
 15. Im Demo-Postfach liegt die Mail „Ihr ImmoBoost-Hausdossier ist fertig“. Der Link darin öffnet das Hausdossier. Auf der Seite des Verkäufers (`/v/<Vorgang>/dossier`) steht „Ihr Hausdossier ist fertig“.
 16. Auf derselben Seite unten die Karte „Kontakt an Maria Beispiel?“: Häkchen setzen, Name und Telefon nach Wunsch, „Einwilligung speichern“. Im Postfach liegt die Bestätigung mit dem Link zum Widerruf.
@@ -86,6 +86,17 @@ Nach der neuen Anzeige kann der Verkäufer das Hausdossier für 300 € kaufen (
 - Protokoll als Dateien: `data/ph-protokolle/<Vorgang>/lauf-<Nr>/`
 - Scheitert der Lauf, steht dort „Mensch übernimmt“. Der Prüfer lädt dann ein von Hand exportiertes PDF hoch oder startet den Lauf noch einmal.
 - Mit `PH_SICHTBAR=ja` in der `.env` läuft der Browser sichtbar mit.
+
+### Bildwerkstatt: KI-Bilder für das Hausdossier
+
+Zwischen Kauf und Lauf liegt die Bildwerkstatt (ADR 0010). Der Prüfer entscheidet dort, welche Bilder in die Galerie gehen. Die App erzeugt selbst kein Bild: Eine Claude-Session mit Higgsfield-Anschluss arbeitet nach `docs/bildwerkstatt.md` und spricht mit der App über Befehle.
+
+- Seite des Prüfers: `/pruefer/<Vorgang>/bilder`
+- Befehle: `npm run bild -- liste`, `auftrag <Vorgang>`, `deckel <Vorgang>`, `buchen <Vorgang> --modell <Kennung>`, `einlesen …`, `verwerfen <Buchung>`, `storno <Buchung>`
+- Deckel: 100 Credits am Tag (`BILDER_CREDITS_PRO_TAG`), 12 KI-Bilder je Dossier, Preise in `konfig/bilder.json`. Erst buchen, dann erzeugen. Ohne Buchung wird nichts eingelesen.
+- In die Galerie gehen nur Fotos der Anzeige und angenommene aufgewertete Fassungen dieser Fotos, mit dem Vermerk „KI-aufgewertet“ im Bild. Beispielbilder stehen nur im Foto-Leitfaden, mit dem Vermerk „Beispielbild, kein Foto Ihres Hauses“.
+- Dateien: `data/bildwerkstatt/<Vorgang>/` mit `auftrag.json`, `ki/` (eingelesene Bilder) und `galerie/` (die Upload-Dateien, nummeriert in der Reihenfolge der Galerie).
+- Die Fotos gehen einzeln und nacheinander ins Formular, das Titelbild zuerst. `PH_FOTOS=zusammen` stellt auf die frühere Übergabe in einem Stück zurück.
 
 ### Erster Lauf gegen das echte Dash
 

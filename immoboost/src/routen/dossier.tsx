@@ -37,11 +37,12 @@ const UPLOAD_MELDUNG = {
   kein_pdf: "Die Datei ist kein PDF.",
   zu_gross: "Die Datei ist größer als 30 MB.",
   unlesbar: "Die Datei lässt sich nicht als PDF lesen. Sie ist beschädigt oder mit einem Passwort geschützt.",
+  zu_kurz: "Das PDF hat nur eine Seite. Der PriceHubble-Report hat ein Deckblatt und mindestens eine weitere Seite.",
 } as const;
 
 const MARKTWERT_MELDUNG: Record<Exclude<MarktwertErgebnis, { ok: true }>["grund"], string> = {
   zustand: "In diesem Stand lässt sich kein Marktwert eintragen.",
-  nachbau: "Teil 2 ist ein Platzhalter der nachgebauten Seite. Dort gibt es keinen Marktwert abzulesen.",
+  nachbau: "Teil 1 ist ein Platzhalter der nachgebauten Seite. Dort gibt es keinen Marktwert abzulesen.",
   zahl: "Bitte alle drei Werte als ganze Euro-Beträge eintragen, zum Beispiel 512.000.",
   bereich: "Die Werte liegen außerhalb des plausiblen Bereichs von 10.000 € bis 50.000.000 €.",
   reihenfolge: "Die Reihenfolge stimmt nicht. Es muss gelten: untere Grenze ≤ Marktwert ≤ obere Grenze.",
@@ -54,7 +55,7 @@ const BAU_MELDUNG: Record<FreigabeGrund, string> = {
     "Zu diesem PriceHubble-PDF fehlt der Marktwert. Bitte Marktwert, untere und obere Grenze aus dem PDF eintragen, die Vorschau prüfen und dann freigeben.",
   zustand: "In diesem Stand gibt es kein Hausdossier zur Freigabe.",
   kein_pdf: "Das PriceHubble-PDF fehlt. Bitte ein PDF hochladen oder den Lauf noch einmal starten.",
-  ph_unlesbar: "Das PriceHubble-PDF lässt sich nicht lesen. Bitte ein neues PDF von Hand hochladen.",
+  ph_unlesbar: "Das PriceHubble-PDF lässt sich nicht lesen oder hat nur eine Seite. Bitte ein neues PDF von Hand hochladen.",
   pdf_nicht_bereit: "Auf diesem Rechner fehlt der Browser für die PDF-Erzeugung. Abhilfe: npm run einrichten",
   laeuft: "Die Freigabe läuft schon. Bitte die Seite neu laden.",
   geaendert: "Das Dossier hat sich geändert, seit Sie die Seite geöffnet haben. Bitte die Vorschau noch einmal prüfen und dann freigeben.",
@@ -142,8 +143,7 @@ export function haengeDossierAn(app: Hono<Umgebung>, t: AppTeile): void {
         "Bitte tragen Sie Straße und Hausnummer ein. Für Ihre Postleitzahl haben wir keine Näherung hinterlegt, und wir raten keine Adresse. Gekauft ist noch nichts.",
       );
     }
-    // Der Lauf arbeitet im Hintergrund. Die nächste Seite zeigt den Stand und lädt sich selbst neu.
-    if (r.ok) starteLauf(t, id);
+    // Der Lauf startet nicht mehr von selbst (AK32): Erst schließt der Prüfer die Bildwerkstatt ab.
     return c.redirect(istMindestens(ladeVorgang(t.db, id)?.zustand ?? v.zustand, "dossier_bezahlt") ? `/v/${id}/dossier` : `/v/${id}/dossier-angebot`, 303);
   });
 

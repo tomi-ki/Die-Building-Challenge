@@ -1,12 +1,12 @@
 # ImmoBoost - Spezifikation
 
-**Stand:** 03.12.2026 · **Status:** Go für P1 am 02.12.2026, P1 bis P4 gebaut, Hausdossier als Maklereinschätzung gebaut (Version 0.6.0), Fortschrittsanzeige für lange Läufe gebaut (Version 0.7.0) · **Branch:** `immoboost-bau` · **Phase:** Halt vor dem echten Durchlauf und dem Demo-Durchlauf (P5)
+**Stand:** 03.12.2026 · **Status:** Go für P1 am 02.12.2026, P1 bis P4 gebaut, Hausdossier als Maklereinschätzung gebaut (Version 0.6.0), Fortschrittsanzeige für lange Läufe gebaut (Version 0.7.0), Master-Report mit Bildwerkstatt gebaut (Version 0.8.0) · **Branch:** `immoboost-bau` · **Phase:** Halt vor dem echten Durchlauf und dem Demo-Durchlauf (P5)
 
 > **TL;DR:** ImmoBoost prüft die Kleinanzeige eines Privatverkäufers kostenlos, liefert gegen bestätigte E-Mail einen Report und verkauft danach eine neue Anzeige (15 €) und ein Hausdossier (300 €). Der Makler, der ImmoBoost bewirbt, bekommt den Kontakt nur mit eigener Einwilligung des Verkäufers. Gebaut wird eine lokale Demo der ganzen Treppe für das Abgabe-Video am 13.12.2026. Zahlung und E-Mail-Versand sind simuliert.
 
 ## 1. Ziel und Erfolgskriterium
 
-Ein Durchlauf mit der Beispiel-Anzeige läuft auf einem Rechner von der Eingabe bis zum freigegebenen Hausdossier und zum Lead im Makler-Dashboard, ohne dass jemand Code anfasst. Alle Abnahmekriterien aus Kapitel 4 (AK1 bis AK30) sind gezeigt, die Tests sind grün.
+Ein Durchlauf mit der Beispiel-Anzeige läuft auf einem Rechner von der Eingabe bis zum freigegebenen Hausdossier und zum Lead im Makler-Dashboard, ohne dass jemand Code anfasst. Alle Abnahmekriterien aus Kapitel 4 (AK1 bis AK39) sind gezeigt, die Tests sind grün.
 
 **Gangart:** Produkt-Regeln für alles, was Personen betrifft (Einwilligung, Anmeldung, Geheimnisse, Tests). Betrieb nur lokal auf `127.0.0.1`.
 
@@ -27,7 +27,7 @@ Ein Durchlauf mit der Beispiel-Anzeige läuft auf einem Rechner von der Eingabe 
 | S3 Report | E-Mail eingeben, bestätigen, Report als Seite und PDF | AK7-AK9 |
 | S4 Neue Anzeige (15 €) | Bezahlknopf (simuliert), neue Anzeige, Vorher/Nachher | AK10 |
 | S5 Musterexposé | Ein festes Beispiel „So könnte Ihr Exposé aussehen“ | AK11 |
-| S6 Hausdossier (300 €) | Bezahlknopf (simuliert), Dossier nach Freigabe: die Einschätzung, die sonst ein Makler macht | AK12-AK15, AK22-AK24 |
+| S6 Hausdossier (300 €) | Bezahlknopf (simuliert), Bildwerkstatt, Dossier nach Freigabe: die Einschätzung, die sonst ein Makler macht | AK12-AK15, AK22-AK24, AK31-AK39 |
 | S7 Kontakt an den Makler | Freiwillige Checkbox, Makler sieht den Lead | AK16-AK18 |
 | S2, S4, S6: lange Wartezeiten | Schritte, Balken, Restzeit, Knopf „Abbrechen“ statt Drehkreis | AK25-AK30 |
 
@@ -91,6 +91,20 @@ Gilt für drei Stellen: Gratis-Check, neue Anzeige schreiben, Hausdossier-Lauf. 
 - **AK29 Abbrechen:** Ein Knopf „Abbrechen“ stoppt den Lauf binnen 2 Sekunden. Abruf und KI-Aufruf brechen wirklich ab. Beim Check werden die Daten des Vorgangs gelöscht, die Antwort ist das Formular mit Link, Häkchen und selbst eingefügtem Text. Bei der neuen Anzeige bleibt die Zahlung, der Verkäufer kann neu schreiben lassen. Beim Hausdossier-Lauf geht Abbrechen nur, solange bei PriceHubble noch nichts angelegt ist (Schritt `anlegen_klick`). Danach fehlt der Knopf, und ein Satz sagt warum. Kosten bis zum Abbruch stehen in `ki_lauf`. Der Knopf trägt das Formular-Token. Ein abgebrochener Check zählt gegen die Grenze der Checks je Stunde.
 - **AK30 Robust und zugänglich:** Der Stand liegt in der Datenbank. Tab geschlossen oder neu geladen: Der Lauf geht weiter, die Seite zeigt den Stand wieder an. Zwei Tabs zeigen denselben Stand. Ohne JavaScript lädt die Seite sich selbst neu. Endet der Server mitten im Lauf, zeigt nach dem Neustart kein Vorgang ewig „läuft“. Der Fortschritt steht auch als Text für Vorleseprogramme da (`aria-live`), bei „Bewegung reduzieren“ bewegt sich nichts, bei 390 px gibt es kein Querscrollen. Die Handschrift steht höchstens als Dachzeile, nie in einer Statuszeile. Mit festen Demo-Antworten hält der Lauf nach jedem echten Schritt kurz an (zusammen rund 5 Sekunden, `IMMOBOOST_DEMO_PAUSE_MS`, in Tests 0), damit man die Anzeige sieht. Die Seite sagt das.
 
+**S6 Master-Report mit Bildwerkstatt** (Entscheidung vom 03.12.2026, Bauart in ADR 0010)
+
+Das Hausdossier sieht aus wie der PriceHubble-Report: Er steht vorn, unser Befund folgt dahinter. Davor liegt ein eigenes Deckblatt, dahinter ein Foto-Leitfaden. KI-Bilder entstehen als Schritt des Prüfers in einer Claude-Session, nie in der App.
+
+- **AK31 Aufbau des Reports:** Das fertige PDF hat vier Teile in dieser Reihenfolge: eigenes Deckblatt (eine Seite), PriceHubble-Report ohne dessen Seite 1 (Teil 1), unser Befund (Teil 2), Foto-Leitfaden (Teil 3). Das Deckblatt trägt Objekt, Ort, Datum, die Zeile „Die Einschätzung, die sonst ein Makler macht“, den Hinweis „Marktwertschätzung, kein Verkehrswertgutachten“, den Vermerk zur Freigabe und das Inhaltsverzeichnis mit den Seitenzahlen der drei Teile. Die Seitenzahlen auf den eigenen Seiten zählen durch das ganze Dokument. Außer Seite 1 wird am PriceHubble-Report nichts entfernt und nichts geschwärzt. Ein PriceHubble-PDF mit weniger als zwei Seiten nimmt das Dossier nicht an. Derselbe Weg gilt für das PDF der nachgebauten Seite: Auch dort ist Seite 1 ein Deckblatt.
+- **AK32 Bildwerkstatt als Schritt:** Nach dem Kauf startet der PriceHubble-Lauf nicht mehr von selbst. Der Vorgang wartet auf die Bildwerkstatt (`dossier_bezahlt`). Der Prüfer schließt sie ab: „Bilder freigeben und Lauf starten“ oder „Ohne KI-Bilder fortfahren“. Erst dann steht der Vorgang auf `bilder_fertig` und der Lauf beginnt. Freigeben geht nur, wenn über jedes eingelesene Bild entschieden ist. Der Verkäufer sieht den Schritt „Wir bereiten Ihre Fotos auf“ als ersten Schritt der Anzeige, ohne Balken, ohne Prozent und ohne Restzeit: Für Handarbeit gibt es keine Zeitangabe.
+- **AK33 Bildauftrag:** Mit dem Kauf schreibt die App je Vorgang einen Bildauftrag, als Datei (`bildwerkstatt/<Vorgang>/auftrag.json` im Datenordner) und als Ansicht für den Prüfer. Er nennt je Foto der Anzeige, ob es sich zum Aufwerten eignet, mit Grund und Anweisung. Grundlage ist die Bildliste des Checks: Gute Fotos brauchen nichts, Dubletten und unscharfe Fotos eignen sich nicht, der Rest wird aufgewertet. Dazu nennt er jedes Motiv, das laut Foto-Liste fehlt oder neu aufgenommen werden soll, mit der Beschreibung des Beispielbilds und einer Aufnahme-Anleitung für den Verkäufer: Standpunkt, Höhe, Tageszeit, Format, was vorher wegzuräumen ist. Der Auftrag entsteht nach festen Regeln im Code, ohne KI-Aufruf.
+- **AK34 Deckel:** Die App führt ein Buch über jede Erzeugung. Vor jeder Erzeugung bucht die Claude-Session einen Platz. Die Buchung scheitert, wenn der Tag damit über seinen Deckel käme (Standard 100 Credits, `BILDER_CREDITS_PRO_TAG`) oder das Dossier über 12 KI-Bilder. Eingelesen wird nur ein Bild mit gültiger, noch freier Buchung desselben Vorgangs und Modells. Ohne Buchung wird nichts eingelesen. Verworfene Erzeugungen bleiben im Buch, nur eine Erzeugung ohne Abbuchung lässt sich stornieren. Die Preise je Modell stehen in `konfig/bilder.json`. Drei Befehle für die Claude-Session: Auftrag ausgeben, Bild mit Angaben einlesen (Art, Bezug zum Originalfoto oder Motiv, Modell, Credits), Stand des Deckels abfragen.
+- **AK35 Prüfer-Seite:** `/pruefer/<Vorgang>/bilder`, hinter der Prüfer-Anmeldung. Sie zeigt Original und aufgewertete Fassung nebeneinander, lässt jedes Bild annehmen oder verwerfen, legt die Reihenfolge der Galerie fest (Titelbild zuerst, Fotos lassen sich aus der Galerie nehmen), zeigt die Vorlagen mit Anleitung, den Stand des Deckels und bietet den Hand-Upload als Ausweg. Bei 390 px gibt es kein Querscrollen.
+- **AK36 Nur echte Fotos in die Galerie:** In die Galerie und zum PriceHubble-Upload gehen nur Fotos der Anzeige und angenommene aufgewertete Fassungen genau dieser Fotos. Frei erzeugte Bilder (Vorlagen) werden nie hochgeladen und erscheinen nur im Foto-Leitfaden. Das entscheidet eine Funktion im Code, nicht die Seite. Jedes KI-Bild trägt im Dossier einen Vermerk: „KI-aufgewertet“ oder „Beispielbild, kein Foto Ihres Hauses“. Bei aufgewerteten Fotos steht der Vermerk im Bild selbst, weil das Bild auch in der Galerie des PriceHubble-Reports erscheint.
+- **AK37 Titelbild zuerst:** Das Skript übergibt die Fotos einzeln und nacheinander und wartet nach jedem auf dessen Vorschau. So kommt das Titelbild sicher zuerst an. Ersetzt das Formular bei jeder Übergabe die Fotos, statt anzuhängen, merkt das Skript das am zweiten Foto und übergibt alle in einem Stück. Der Schalter `PH_FOTOS=zusammen` stellt ganz auf die bisherige Übergabe in einem Stück zurück.
+- **AK38 Foto-Leitfaden:** Teil 3 zeigt erst je aufgewertetem Foto Vorher und Nachher, dann die fehlenden und neu aufzunehmenden Motive, je mit Beispielbild, Vermerk und Anleitung. Ohne KI-Bilder zeigt er nur die Anleitungen.
+- **AK39 Demo-Bilder:** Die Beispiel-Anzeige hat einen festen Satz erzeugter Bilder im Repo (`demo/bildwerkstatt/`), mit Modell, Datum und dem Vermerk „KI-erzeugt“ in `docs/bildnachweise.md`. Der Prüfer lädt sie für die Beispiel-Anzeige mit einem Knopf, ohne neue Erzeugung und ohne Credits.
+
 ## 5. Abweichungen vom Bauauftrag
 
 | Nr. | Bauauftrag | Jetzt | Grund |
@@ -145,13 +159,17 @@ Ein zweiter Server neben dem ersten (Probe, Test) bekommt je Start einen eigenen
 | `ph_lauf` | Ziel (nachgebaute Seite oder echtes Dash), Status, Grund, Schritte mit Screenshot, Link ins Dash |
 | `lead` | eigene Kennung für den Makler, Makler, Vorgang, Einwilligung, Status, Notiz, Kopie der Kontaktdaten (E-Mail, Name, Telefon), widerrufen am |
 | `ki_lauf` | Zweck, Modell, Tokens (Eingabe, Ausgabe, Cache), Kosten, Dauer. Kein Fremdschlüssel auf den Vorgang: Die Kosten eines abgebrochenen und gelöschten Checks bleiben stehen (`stop_reason = 'abgebrochen'`, Ausgabe-Tokens geschätzt). |
+| `ki_bild` | KI-Bilder der Bildwerkstatt (seit 0.8.0, ADR 0010): Art (`aufgewertet` oder `vorlage`), Bezug zum Originalfoto oder Motiv, Datei, Modell, Credits, Herkunft (Claude-Session, Hand-Upload, Demo-Satz), Entscheidung des Prüfers |
+| `bild_buchung` | Buch über jede Erzeugung: Vorgang, Tag, Modell, Credits, Status (`reserviert`, `eingelesen`, `verworfen`, `storniert`). Kein Fremdschlüssel auf den Vorgang: Das Buch überlebt das Löschen |
 | `lauf` | Fortschritt von Check und neuer Anzeige (seit 0.7.0, ADR 0009): Vorgang, Art, Status (`laeuft`, `fertig`, `fehler`, `abgebrochen`), Schritte mit Beginn, Ende, Teilstand und neutralen Fakten |
 
 ## 9. Zustände eines Vorgangs
 
-`eingegeben` → `geprueft` → `mail_offen` → `bestaetigt` → `report_fertig` → `anzeige_bezahlt` → `anzeige_fertig` → `dossier_bezahlt` → `ph_laeuft` → (`mensch_uebernimmt`) → `dossier_entwurf` → `freigegeben` → `gesendet`
+`eingegeben` → `geprueft` → `mail_offen` → `bestaetigt` → `report_fertig` → `anzeige_bezahlt` → `anzeige_fertig` → `dossier_bezahlt` → `bilder_fertig` → `ph_laeuft` → (`mensch_uebernimmt`) → `dossier_entwurf` → `freigegeben` → `gesendet`
 
 Dazu der Zweig `eingegeben` → `kein_ergebnis`, wenn die Prüfung nichts Verlässliches liefert. Von `mensch_uebernimmt` führen zwei Wege weiter: Der Prüfer lädt das PDF von Hand hoch (`dossier_entwurf`) oder startet den Lauf noch einmal (`ph_laeuft`). Weist der Prüfer einen Entwurf zurück, geht es von `dossier_entwurf` zurück zu `mensch_uebernimmt`. Nach `freigegeben` gibt es kein Zurück. Jeder Übergang ist eine Funktion mit Test. Ein Zustand wird nie übersprungen.
+
+**Bildwerkstatt (seit 0.8.0):** Auf `dossier_bezahlt` wartet der Vorgang auf den Prüfer. Mit dem Abschluss der Bildwerkstatt geht er auf `bilder_fertig`. Nur von dort und von `mensch_uebernimmt` startet ein Lauf. War die Lauf-Sperre belegt, startet ein Vorgang auf `bilder_fertig` danach von selbst.
 
 **Läufe (seit 0.7.0):** Ein laufender Check steht auf `eingegeben`, eine bezahlte Anzeige in Arbeit auf `anzeige_bezahlt`, ein Hausdossier in Arbeit auf `ph_laeuft`. Neue Zustände des Vorgangs gibt es dafür nicht. Der Lauf selbst hat einen eigenen Status: `laeuft` → `fertig`, `fehler` oder `abgebrochen`, danach keine Änderung mehr. Ein abgebrochener Check wird gelöscht. Bricht der Verkäufer den Hausdossier-Lauf ab, geht der Vorgang auf `mensch_uebernimmt` mit dem Grund `verkaeufer_abbruch`, von dort startet der Verkäufer oder der Prüfer neu.
 
@@ -247,6 +265,8 @@ Regeln und Prüfung der Nutzungsbedingungen in ADR 0002. Ablauf:
 
 **Stand 03.12.2026, Version 0.7.0:** Gratis-Check, neue Anzeige und Hausdossier-Lauf zeigen Schritte, Balken und Restzeit statt eines Drehkreises, mit Knopf „Abbrechen“. AK25 bis AK30 sind je durch Tests belegt. Der KI-Aufruf wird gestreamt. Check und neue Anzeige laufen im Hintergrund (ADR 0009).
 
+**Stand 03.12.2026, Version 0.8.0:** Das Hausdossier ist zum Master-Report umgebaut: eigenes Deckblatt, PriceHubble-Report ohne dessen Seite 1, Befund, Foto-Leitfaden. Davor liegt die Bildwerkstatt des Prüfers (ADR 0010). AK31 bis AK39 sind je durch Tests belegt. Drei Durchläufe im Browser gegen die nachgebaute Seite führten vom Kauf über die Bildwerkstatt bis zum freigegebenen Dossier mit 16 Seiten, einer davon mit frisch erzeugten Bildern (17 Credits), zwei mit dem Demo-Satz (0 Credits). Offen: das Verhalten des echten Dash bei Einzelübergabe der Fotos und die Kontaktangaben auf Seite 20 des Exports.
+
 ## 15. Was der Konto-Inhaber liefern muss
 
 | Wann | Was | Dauer |
@@ -279,3 +299,6 @@ Regeln und Prüfung der Nutzungsbedingungen in ADR 0002. Ablauf:
 19. Unterlagen-Checkliste und Vermarktungsplan arbeiten mit festen Wortlisten und Regeln. Sie erkennen nur, was die Anzeige wörtlich nennt. Die Listen (Unterlagen je Objektart, Motive, Zielgruppen-Regeln) bitte vom Makler im Team gegenlesen lassen.
 20. Abbruch des Hausdossier-Laufs: Das Dossier bleibt bezahlt (simuliert), der Verkäufer startet neu oder der Prüfer übernimmt. Soll ein Abbruch vor dem Anlegen bei PriceHubble den Kauf rückgängig machen?
 21. Abgebrochene Checks zählen gegen die Grenze der Checks je Stunde (Standard 5). Für einen echten Betrieb entscheiden, ob das so bleibt.
+22. Kontaktangaben im PriceHubble-Report: Das Deckblatt ersetzt Seite 1. Im Export vom 03.12.2026 stehen Kontaktangaben des Konto-Inhabers auch auf Seite 20. Soll diese Seite bleiben, entfallen oder geschwärzt werden?
+23. Vermerk im Bild: Aufgewertete Fotos tragen „KI-aufgewertet“ unten links im Bild, weil sie in der Galerie des PriceHubble-Reports ohne unseren Text stehen. Größe und Stelle bitte bestätigen.
+24. Bildwerkstatt für einen echten Betrieb: Heute erzeugt eine Claude-Session die Bilder, und das Buch zählt, was sie meldet. Für mehr als die Demo gehört der Bildanbieter als Schnittstelle in die App, mit Abrechnung je Erzeugung.

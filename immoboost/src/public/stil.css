@@ -682,3 +682,48 @@ button, .knopf { font: inherit; cursor: pointer; border: 1px solid transparent; 
   .ist-laeuft .lauf-kreis::after { animation: none; opacity: 0.45; }
   .lauf-balken::-webkit-progress-value { transition: none; }
 }
+
+/* Bildwerkstatt des Prüfers (0.8.0, ADR 0010): Original und KI-Fassung nebeneinander, Galerie, Vorlagen. */
+.lauf-wartet { margin: 0 0 18px; padding: 12px 16px; border-radius: var(--r-klein); background: var(--salbei-hell); border: 1px solid #bcd0c0; color: var(--salbei-tinte); font-weight: 600; }
+.bw-zahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
+.bw-zahlen div { padding: 12px 14px; border: 1px solid var(--linie); border-radius: var(--r-klein); background: var(--creme); }
+.bw-zahlen dt { font-size: 14px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tinte-2); }
+.bw-zahlen dd { margin: 2px 0 0; font-family: var(--serif); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bw-foto { margin-top: 18px; }
+.bw-paar { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 420px)); gap: 16px; margin: 14px 0 6px; align-items: start; }
+.bw-bild { margin: 0; min-width: 0; }
+.bw-rahmen { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--linie); background: var(--bahn); }
+.bw-rahmen img { display: block; width: 100%; height: auto; }
+.bw-vermerk { position: absolute; left: 8px; bottom: 8px; padding: 3px 10px; border-radius: 999px; background: rgba(30, 22, 17, 0.84); color: #fff; font-size: 13px; font-weight: 700; }
+.bw-bild figcaption { margin-top: 8px; font-size: 15px; color: var(--tinte-2); }
+.bw-bild figcaption strong { color: var(--tinte); }
+.bw-angenommen .bw-rahmen { border: 2px solid var(--salbei); }
+.bw-verworfen .bw-rahmen img { opacity: 0.45; }
+.bw-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.bw-knopf { margin: 0; width: auto; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rand-feld); background: var(--karte); color: var(--tinte); font-size: 15px; font-weight: 700; }
+.bw-knopf:hover:not(:disabled) { border-color: var(--akzent); background: var(--akzent-hell); }
+.bw-knopf:disabled { color: var(--tinte-2); border-color: var(--linie); background: transparent; cursor: default; }
+.bw-ja { background: var(--salbei); border-color: var(--salbei); color: #fff; }
+.bw-ja:hover:not(:disabled) { background: var(--salbei-tinte); border-color: var(--salbei-tinte); }
+.bw-anweisung { white-space: pre-line; margin: 10px 0 6px; font-size: 15px; }
+.bw-eignung-aufwerten { background: var(--salbei-hell); color: var(--salbei-tinte); border-color: #bcd0c0; }
+.bw-eignung-ungeeignet { background: var(--rot-hell); color: var(--rot-tinte); border-color: #e3aaa6; }
+.bw-galerie { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.bw-galerie li { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 16px; align-items: center; margin: 0; padding: 12px; }
+.bw-galerie img { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 6px; display: block; }
+.bw-galerie-name { margin: 0; }
+.bw-galerie .klein { margin: 2px 0 0; }
+.bw-titel { margin-left: 8px; }
+.bw-raus { margin-top: 12px; }
+.bw-raus .bw-knoepfe { margin-top: 6px; }
+.bw-anleitung { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 14px; margin: 12px 0 0; font-size: 16px; }
+.bw-anleitung dt { font-weight: 700; color: var(--tinte-2); }
+.bw-anleitung dd { margin: 0; }
+.bw-hand summary { cursor: pointer; font-weight: 700; color: var(--akzent-dunkel); }
+.bw-hand .formular { margin-top: 14px; }
+#abschluss form button + button { margin-top: 10px; }
+@media (max-width: 560px) {
+  .bw-galerie li { grid-template-columns: 96px minmax(0, 1fr); gap: 12px; }
+  .bw-anleitung { grid-template-columns: 1fr; gap: 0; }
+  .bw-anleitung dt { margin-top: 8px; }
+}

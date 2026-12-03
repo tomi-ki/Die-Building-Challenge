@@ -17,6 +17,7 @@ import { erstellePostfachMailer, listeMails } from "../src/mail/mailer.js";
 import { erstellePlaywrightTreiber } from "../src/ph/treiber.js";
 import { starteCheck } from "../src/vorgang/check.js";
 import { leseZustand } from "../src/vorgang/dienst.js";
+import { schliesseBildwerkstatt } from "../src/vorgang/bildwerkstatt.js";
 import { kaufeDossier, ladeLaeufe, starteLauf, type DossierTeile } from "../src/vorgang/dossier.js";
 import { kaufeAnzeige } from "../src/vorgang/kauf.js";
 import { neuesRegister } from "../src/vorgang/lauf.js";
@@ -57,6 +58,9 @@ async function neuerVorgang(): Promise<string> {
   if (!(await kaufeAnzeige(d, id)).ok) throw new Error("Neue Anzeige gescheitert.");
   const kauf = kaufeDossier(d, id, "");
   if (!kauf.ok) throw new Error(`Hausdossier nicht gekauft: ${kauf.grund}`);
+  // Der Lauf startet erst nach der Bildwerkstatt (ADR 0010). Dieser Befehl schließt sie ohne KI-Bilder ab.
+  const bilder = await schliesseBildwerkstatt(d, id, "ph:lauf", "ohne_ki");
+  if (!bilder.ok) throw new Error(`Bildwerkstatt nicht abgeschlossen: ${bilder.grund}`);
   return id;
 }
 

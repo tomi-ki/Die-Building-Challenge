@@ -42,6 +42,8 @@ export const SCHRITT_TEXT: Record<string, { name: string; zeile: string; gewicht
   gegenpruefen: { name: "Gegen Ihr Original prüfen", zeile: "Wir prüfen jede Zahl und die Länge des Titels gegen Ihre Anzeige.", gewicht: 5, erwartetMs: 100 },
   nachher: { name: "Neue Anzeige in 8 Bereichen bewerten", zeile: "Die KI bewertet den neuen Text wie beim ersten Check.", gewicht: 55, erwartetMs: 40_000 },
   nachher_punktzahl: { name: "Punktzahl nachher rechnen", zeile: "Wir rechnen die Punktzahl des neuen Texts aus.", gewicht: 5, erwartetMs: 100 },
+  // Bildwerkstatt vor dem Hausdossier-Lauf (ADR 0010): Handarbeit des Prüfers, ohne Anteil am Balken und ohne Zeitangabe.
+  bilder: { name: "Fotos aufbereiten", zeile: "Ein Mensch aus unserem Team sieht Ihre Fotos durch und bereitet sie für die Schätzung auf.", gewicht: 0, erwartetMs: 0 },
   // Hausdossier-Lauf (PriceHubble)
   formular_offen: { name: "Formular für die Schätzung öffnen", zeile: "Wir öffnen das Formular für ein neues Dossier.", gewicht: 15, erwartetMs: 5000 },
   adresse: { name: "Adresse eintragen", zeile: "Wir tragen Titel, Objektart und Adresse ein und prüfen den Vorschlag.", gewicht: 15, erwartetMs: 4000 },

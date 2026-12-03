@@ -10,6 +10,11 @@ import { Stufen } from "./teile.js";
 // Knopf "Abbrechen". Dieselbe Anzeige kommt als ganze Seite und als Stück für den Abruf des Stands.
 // Das Skript tauscht darin nur Klassen und Texte. Keine Handschrift in Statuszeilen.
 
+/** Zeile zum Schritt der Bildwerkstatt, solange ein Mensch daran arbeitet. */
+const SCHRITT_ZEILE: Record<string, string> = {
+  bilder: "Ein Mensch aus unserem Team sieht Ihre Fotos durch und bereitet sie für die Schätzung auf.",
+};
+
 const STATUS_WORT: Record<SchrittStatus, string> = { fertig: "fertig", laeuft: "läuft gerade", offen: "kommt noch", fehler: "gescheitert" };
 
 /** Der Knopf zum Abbrechen oder der Satz, warum es keinen gibt. */
@@ -23,22 +28,34 @@ export interface LaufAnzeigeProps {
   ziel: string;
   abbruch: Abbruch;
   token: string;
+  /**
+   * Gesetzt, wenn gerade ein Mensch arbeitet und kein Lauf (AK32): Dann gibt es keinen Balken, keine
+   * Prozentzahl und keine Restzeit, nur diesen Satz. Das Skript fragt den Stand dann nicht ab.
+   */
+  wartet?: string;
   /** Was am gescheiterten Schritt steht: Erklärung und das, was der Nutzer tun kann (AK28). */
   fehlerHilfe?: (s: SchrittAnsicht) => Child;
 }
 
 export function LaufAnzeige(p: LaufAnzeigeProps) {
   const { stand } = p;
-  const laeuft = stand.status === "laeuft";
+  const wartet = p.wartet !== undefined;
+  const laeuft = stand.status === "laeuft" && !wartet;
   return (
-    <div class="fortschritt" data-lauf data-status={stand.status} data-stand={p.standPfad} data-ziel={p.ziel}>
-      <div class="lauf-kopf">
-        <p class="lauf-rest">{laeuft ? stand.rest : stand.status === "fertig" ? "Fertig" : "Angehalten"}</p>
-        <p class="lauf-prozent">{stand.prozent} %</p>
-      </div>
-      <progress class={`lauf-balken${laeuft ? "" : " steht"}`} max={100} value={stand.prozent} aria-label="Fortschritt in Prozent">
-        {stand.prozent} %
-      </progress>
+    <div class="fortschritt" data-lauf data-status={wartet ? "wartet" : stand.status} data-stand={p.standPfad} data-ziel={p.ziel}>
+      {wartet ? (
+        <p class="lauf-wartet">{p.wartet}</p>
+      ) : (
+        <>
+          <div class="lauf-kopf">
+            <p class="lauf-rest">{laeuft ? stand.rest : stand.status === "fertig" ? "Fertig" : "Angehalten"}</p>
+            <p class="lauf-prozent">{stand.prozent} %</p>
+          </div>
+          <progress class={`lauf-balken${laeuft ? "" : " steht"}`} max={100} value={stand.prozent} aria-label="Fortschritt in Prozent">
+            {stand.prozent} %
+          </progress>
+        </>
+      )}
       <p class="nur-vorlesen" role="status" aria-live="polite" data-live>
         {stand.live}
       </p>
@@ -50,7 +67,7 @@ export function LaufAnzeige(p: LaufAnzeigeProps) {
               <p class="lauf-name">
                 {s.name} <span class="nur-vorlesen">({STATUS_WORT[s.status]})</span>
               </p>
-              <p class="lauf-zeile">{s.zeile ?? ""}</p>
+              <p class="lauf-zeile">{s.zeile ?? (wartet && s.status === "laeuft" ? (SCHRITT_ZEILE[s.key] ?? "") : "")}</p>
               <ul class="lauf-fakten">
                 {s.fakten.map((f) => (
                   <li>{f}</li>
@@ -284,8 +301,11 @@ export function DossierLauf(p: { id: string; stand: DossierStand; token: string 
       standPfad={`/v/${p.id}/dossier/stand`}
       ziel={`/v/${p.id}/dossier`}
       token={p.token}
+      wartet={p.stand.wartet ? "Das ist Handarbeit. Dafür nennen wir keine Zeit: Sie bekommen eine E-Mail, sobald Ihr Hausdossier fertig ist." : undefined}
       abbruch={
-        p.stand.abbrechbar
+        p.stand.wartet
+          ? { art: "keiner" }
+          : p.stand.abbrechbar
           ? {
               art: "knopf",
               pfad: `/v/${p.id}/dossier-abbrechen`,

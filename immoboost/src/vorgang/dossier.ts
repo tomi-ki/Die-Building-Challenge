@@ -19,6 +19,7 @@ import type { PhErgebnis, PhGrund, PhSchritt, PhTreiber } from "../ph/treiber.js
 import { echteZugriffe24h, merkeEchtenZugriff } from "../ph/zaehler.js";
 import { istVorgangsId, ladeAnzeigentext, ladeVorgang, leseZustand, setzeZustand, type Abhaengigkeiten } from "./dienst.js";
 import { bucheZahlung } from "./kauf.js";
+import { bereiteGalerieVor, schreibeAuftrag, type BilderStand } from "./bildwerkstatt.js";
 import { laufSchluessel, registriere, stoppe } from "./lauf.js";
 
 // Stufe 300 €: Hausdossier. Dieser Teil kauft (simuliert), baut die Eingabe für PriceHubble,
@@ -45,6 +46,10 @@ export interface DossierAnsicht {
   phUrl: string | null;
   /** Marktwert mit Grenzen aus dem PriceHubble-PDF, vom Prüfer eingetragen. null = noch nicht oder nicht nötig. */
   marktwert: MarktwertAnsicht | null;
+  /** Bildwerkstatt (ADR 0010): offen, mit KI-Bildern freigegeben oder ohne KI-Bilder abgeschlossen. */
+  bilderStand: BilderStand;
+  bilderDurch: string | null;
+  bilderAm: string | null;
   /** Dateiname des freigegebenen Hausdossiers. null vor der Freigabe. */
   hausdossierPdf: string | null;
   freigabeDurch: string | null;
@@ -102,7 +107,7 @@ export type DossierKauf = { ok: true } | { ok: false; grund: "zustand" | "strass
 
 /**
  * Simulierter Kauf des Hausdossiers. Legt die Eingabe für PriceHubble mit der Herkunft jedes
- * Feldes fest. Der Verkäufer trägt nach, was in der Anzeige fehlt. Die Adresse ist Pflicht: Ohne
+ * Feldes fest. Der Lauf startet danach nicht von selbst: Erst schließt der Prüfer die Bildwerkstatt ab. Der Verkäufer trägt nach, was in der Anzeige fehlt. Die Adresse ist Pflicht: Ohne
  * Straße gilt nur eine hinterlegte Näherung (als Annahme im Dossier), sonst gibt es keinen Kauf.
  * Fehlt danach eine andere Pflichtangabe, übernimmt nach dem Kauf ein Mensch.
  */
@@ -133,6 +138,12 @@ export function kaufeDossier(d: Abhaengigkeiten, id: string, angabe: string | Na
     vom_verkaeufer: eingabe.felder.filter((f) => f.herkunft === "verkaeufer").length,
     hindernisse: eingabe.hindernisse.length,
   });
+  // Ab jetzt wartet der Vorgang auf die Bildwerkstatt (AK32). Ihr Auftrag liegt als Datei bereit (AK33).
+  try {
+    schreibeAuftrag(d, id);
+  } catch (fehler) {
+    d.log("bildauftrag_fehler", { vorgang: id, fehler: String(fehler).split("\n")[0] });
+  }
   return { ok: true };
 }
 
@@ -150,6 +161,9 @@ export function ladeDossier(d: Pick<Abhaengigkeiten, "db">, id: string): Dossier
         marktwert_oben_eur: number | null;
         marktwert_durch: string | null;
         marktwert_am: string | null;
+        bilder_stand: BilderStand;
+        bilder_durch: string | null;
+        bilder_am: string | null;
         hausdossier_pdf: string | null;
         freigabe_durch: string | null;
         freigabe_am: string | null;
@@ -169,6 +183,9 @@ export function ladeDossier(d: Pick<Abhaengigkeiten, "db">, id: string): Dossier
       z.marktwert_eur !== null && z.marktwert_unten_eur !== null && z.marktwert_oben_eur !== null
         ? { wertEur: z.marktwert_eur, untenEur: z.marktwert_unten_eur, obenEur: z.marktwert_oben_eur, durch: z.marktwert_durch ?? "", am: z.marktwert_am ?? "" }
         : null,
+    bilderStand: z.bilder_stand,
+    bilderDurch: z.bilder_durch,
+    bilderAm: z.bilder_am,
     hausdossierPdf: z.hausdossier_pdf,
     freigabeDurch: z.freigabe_durch,
     freigabeAm: z.freigabe_am,
@@ -241,23 +258,18 @@ export function listeDossiers(d: Pick<Abhaengigkeiten, "db">): DossierZeile[] {
   });
 }
 
-function fotoPfade(db: DatabaseSync, datenOrdner: string, id: string): string[] {
-  const zeilen = db.prepare("SELECT datei FROM bild WHERE vorgang_id = ? ORDER BY nummer").all(id) as unknown as { datei: string }[];
-  return zeilen.map((z) => path.join(datenOrdner, "uploads", id, z.datei));
-}
-
 /** Name des Schritts, ab dem im Dash ein Dossier liegen kann. Der Treiber meldet ihn direkt vor dem Klick. */
 export const SCHRITT_ANLEGEN = "anlegen_klick";
 
 export type LaufStart = { ok: true; fertig: Promise<void> } | { ok: false; grund: "zustand" | "belegt" | "doppelt" };
 
 /**
- * Startet den PriceHubble-Lauf im Hintergrund. Erlaubt nach dem Kauf und, als neuer Versuch,
- * wenn ein Mensch übernommen hat. Läuft schon ein Lauf, startet kein zweiter.
+ * Startet den PriceHubble-Lauf im Hintergrund. Erlaubt nach dem Abschluss der Bildwerkstatt und, als
+ * neuer Versuch, wenn ein Mensch übernommen hat. Läuft schon ein Lauf, startet kein zweiter.
  */
 export function starteLauf(d: DossierTeile, id: string, o: { vorhandenesDossier?: string } = {}): LaufStart {
   const zustand = leseZustand(d.db, id);
-  if (zustand !== "dossier_bezahlt" && zustand !== "mensch_uebernimmt") return { ok: false, grund: "zustand" };
+  if (zustand !== "bilder_fertig" && zustand !== "mensch_uebernimmt") return { ok: false, grund: "zustand" };
   const dossier = ladeDossier(d, id);
   if (!dossier) return { ok: false, grund: "zustand" };
   // Am echten Dash kein zweiter Versuch, wenn ein früherer Lauf schon auf "Dossier anlegen" geklickt hat:
@@ -317,12 +329,12 @@ function rette(d: DossierTeile, id: string, lauf: number, fehler: unknown): void
   }
 }
 
-/** Nach jedem Lauf: Wartet ein bezahltes Dossier, weil die Sperre belegt war, startet es jetzt. */
+/** Nach jedem Lauf: Wartet ein Dossier mit fertigen Bildern, weil die Sperre belegt war, startet es jetzt. */
 function starteWartenden(d: DossierTeile): void {
   try {
     const naechster = d.db
       .prepare(
-        "SELECT v.id FROM vorgang v JOIN dossier x ON x.vorgang_id = v.id WHERE v.zustand = 'dossier_bezahlt' ORDER BY x.erstellt_am LIMIT 1",
+        "SELECT v.id FROM vorgang v JOIN dossier x ON x.vorgang_id = v.id WHERE v.zustand = 'bilder_fertig' ORDER BY x.bilder_am LIMIT 1",
       )
       .get() as { id: string } | undefined;
     if (naechster) starteLauf(d, naechster.id);
@@ -360,7 +372,8 @@ async function fuehreAus(d: DossierTeile, id: string, lauf: number, dossier: Dos
         {
           titel: dossier.titel,
           eingabe: dossier.eingabe,
-          fotos: fotoPfade(db, konfig.datenOrdner, id),
+          // AK36: Hochgeladen wird nur, was die Regel der Galerie durchlässt, das Titelbild zuerst.
+          fotos: await bereiteGalerieVor(d, id),
           protokollOrdner: ordner,
           pdfZiel: path.join(dossierOrdner(konfig.datenOrdner, id), pdfName),
           vorhandenesDossier,
@@ -535,7 +548,10 @@ export function screenshotPfad(d: Pick<Abhaengigkeiten, "db" | "konfig">, id: st
   return existsSync(pfad) ? pfad : null;
 }
 
-export type HandUpload = { ok: true } | { ok: false; grund: "zustand" | "kein_pdf" | "zu_gross" | "unlesbar" };
+export type HandUpload = { ok: true } | { ok: false; grund: "zustand" | "kein_pdf" | "zu_gross" | "unlesbar" | "zu_kurz" };
+
+/** Seite 1 des PriceHubble-Reports weicht unserem Deckblatt (AK31). Dahinter muss mindestens eine Seite bleiben. */
+export const MIN_PH_SEITEN = 2;
 
 /**
  * Ausweg ohne Skript: Der Prüfer lädt ein von Hand exportiertes PriceHubble-PDF hoch.
@@ -548,7 +564,7 @@ export async function nimmHandPdf(d: Abhaengigkeiten, id: string, daten: Buffer)
   if (daten.length < 100 || daten.subarray(0, 5).toString("latin1") !== "%PDF-") return { ok: false, grund: "kein_pdf" };
   // Das PDF wird später Teil des Hausdossiers. Lässt es sich nicht lesen (kaputt, verschlüsselt), fällt das hier auf.
   try {
-    await zaehleSeiten(daten);
+    if ((await zaehleSeiten(daten)) < MIN_PH_SEITEN) return { ok: false, grund: "zu_kurz" };
   } catch (fehler) {
     if (fehler instanceof PdfUnlesbar) return { ok: false, grund: "unlesbar" };
     throw fehler;

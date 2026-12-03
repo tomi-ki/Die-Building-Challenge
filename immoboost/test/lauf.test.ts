@@ -14,7 +14,7 @@ import { kaufeAnzeige } from "../src/vorgang/kauf.js";
 import { ladeLauf } from "../src/vorgang/lauf.js";
 import { gemesseneDauerMs } from "../src/vorgang/stand.js";
 import { nachgebauteSeite } from "./anzeigenseite.js";
-import { baueApp, besuche, bisReport, DEMO, demo, demoAntwort, demoNachher, demoNeueAnzeige, falscherTreiber, festerPruefer, formular, type BauOptionen } from "./hilfe.js";
+import { baueApp, besuche, bisReport, DEMO, demo, demoAntwort, demoNachher, demoNeueAnzeige, falscherTreiber, festerPruefer, formular, ohneKiBilder, type BauOptionen } from "./hilfe.js";
 
 // Fortschritt, Fehler am Schritt und Abbruch gegen die App (AK25 bis AK30, ADR 0009).
 // Die App antwortet hier wie im Betrieb sofort, der Lauf arbeitet im Hintergrund weiter.
@@ -521,6 +521,7 @@ describe("AK25 und AK29 Hausdossier-Lauf", () => {
     const s = await bisReport(a);
     expect((await kaufeAnzeige(a.teile, s.id)).ok).toBe(true);
     expect(kaufeDossier(a.teile, s.id, "").ok).toBe(true);
+    await ohneKiBilder(a, s.id);
     const start = starteLauf(a.teile, s.id);
     if (!start.ok) throw new Error(start.grund);
     // Das Token hängt an der Sitzung. Die Startseite trägt immer ein Formular damit.
@@ -533,7 +534,7 @@ describe("AK25 und AK29 Hausdossier-Lauf", () => {
     const weiter = treiber.halteAn();
     const { a, id, cookies, token, fertig } = await bisLauf(treiber);
     const html = await seite(a, `/v/${id}/dossier`, cookies);
-    expect(schritte(html)).toEqual(["formular_offen:fertig", "adresse:laeuft", "angaben:offen", "sterne:offen", "fotos:offen", "anlegen:offen", "export:offen"]);
+    expect(schritte(html)).toEqual(["bilder:fertig", "formular_offen:fertig", "adresse:laeuft", "angaben:offen", "sterne:offen", "fotos:offen", "anlegen:offen", "export:offen"]);
     expect(html).toContain("Formular für die Schätzung öffnen");
     expect(html).toContain('data-status="laeuft"');
     expect(html).toContain(`action="/v/${id}/dossier-abbrechen"`);
@@ -580,7 +581,7 @@ describe("AK25 und AK29 Hausdossier-Lauf", () => {
     const { a, id, cookies, token, fertig } = await bisLauf(treiber);
     await t.erreicht;
     const html = await seite(a, `/v/${id}/dossier`, cookies);
-    expect(schritte(html).slice(4)).toEqual(["fotos:fertig", "anlegen:laeuft", "export:offen"]);
+    expect(schritte(html).slice(5)).toEqual(["fotos:fertig", "anlegen:laeuft", "export:offen"]);
     expect(html).not.toContain(`action="/v/${id}/dossier-abbrechen"`);
     expect(html).toContain("Abbrechen geht jetzt nicht mehr");
     expect(html).toContain('data-art="satz"');
@@ -597,7 +598,7 @@ describe("AK25 und AK29 Hausdossier-Lauf", () => {
     await sende(a, `/v/${id}/dossier-starten`, cookies, token);
     expect(zustand(a, id)).toBe("mensch_uebernimmt");
     const danach = await seite(a, `/v/${id}/dossier`, cookies);
-    expect(schritte(danach).slice(5)).toEqual(["anlegen:fertig", "export:fehler"]);
+    expect(schritte(danach).slice(6)).toEqual(["anlegen:fertig", "export:fehler"]);
     expect(danach).toContain("Hier übernimmt ein Mensch aus unserem Team");
   });
 });

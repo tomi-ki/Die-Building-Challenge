@@ -1,4 +1,8 @@
+import type { Child } from "hono/jsx";
 import type { BefundInhalt } from "../dossier/befund.js";
+import type { FotoLeitfaden } from "../dossier/foto-leitfaden.js";
+import { VERMERK } from "../domain/galerie.js";
+import type { Bereich, SeitenPlan } from "../pdf/zusammen.js";
 import { STAND_TEXT, type UnterlageBeleg, type UnterlagenListe } from "../dossier/unterlagen.js";
 import { FOTO_STAND_TEXT, type GrundBeleg, type Vermarktungsplan } from "../dossier/vermarktung.js";
 import { KILLER_UNTER } from "../domain/hebel.js";
@@ -20,28 +24,18 @@ export const BAUSTEINE = ["Preisempfehlung", "Unterlagen-Checkliste", "Vermarktu
 /** Vor der Freigabe trägt das Dokument einen Vermerk, danach das Datum der Freigabe. */
 export type Vermerk = { art: "offen" } | { art: "freigegeben"; am: string };
 
-export interface HausdossierProps {
-  titel: string | null;
-  ort: string | null;
-  b: BefundInhalt;
-  vermerk: Vermerk;
-  anhang: { herkunft: AnhangHerkunft; seiten: number };
-  /** true = Die Bewertung ist die feste Beispielantwort ohne KI-Schlüssel. */
-  attrappe: boolean;
-  css: string;
-}
-
 const KILLER_TITEL = ["", "Das größte Verkaufshindernis", "Die zwei größten Verkaufshindernisse", "Die drei größten Verkaufshindernisse"];
 
-const seitenText = (n: number): string => `${n} ${n === 1 ? "Seite" : "Seiten"}`;
+const wo = (b: Bereich): string => (b.von === b.bis ? `Seite ${b.von}` : `Seite ${b.von} bis ${b.bis}`);
 
-const ANHANG_TEXT: Record<AnhangHerkunft, (seiten: number) => string> = {
-  echt: (n) =>
-    `Teil 2 (${seitenText(n)}) ist der Export aus PriceHubble: die Marktwertschätzung mit vergleichbaren Angeboten, erstellt aus den Angaben in Teil 1. Die Annahmen aus Teil 1 sind dort eingeflossen.`,
-  hand: (n) =>
-    `Teil 2 (${seitenText(n)}) hat unser Team von Hand aus PriceHubble exportiert: die Marktwertschätzung mit vergleichbaren Angeboten. Die Annahmen aus Teil 1 gelten auch dort.`,
-  nachbau: (n) =>
-    `Demo: Teil 2 (${seitenText(n)}) stammt von einer nachgebauten Formularseite, nicht von PriceHubble. Er ist ein Platzhalter ohne Marktwertschätzung.`,
+/** Woher Teil 1 stammt. Steht am Anfang von Teil 2, weil dessen Annahmen in die Schätzung eingeflossen sind. */
+const ANHANG_TEXT: Record<AnhangHerkunft, (seiten: Bereich) => string> = {
+  echt: (b) =>
+    `Teil 1 (${wo(b)}) ist der Report aus PriceHubble: die Marktwertschätzung mit vergleichbaren Angeboten, erstellt aus den Angaben Ihrer Anzeige. Die Annahmen aus diesem Teil sind dort eingeflossen.`,
+  hand: (b) =>
+    `Teil 1 (${wo(b)}) hat unser Team von Hand aus PriceHubble exportiert: die Marktwertschätzung mit vergleichbaren Angeboten. Die Annahmen aus diesem Teil gelten auch dort.`,
+  nachbau: (b) =>
+    `Demo: Teil 1 (${wo(b)}) stammt von einer nachgebauten Formularseite, nicht von PriceHubble. Er ist ein Platzhalter ohne Marktwertschätzung.`,
 };
 
 /** Die Grenzen kommen aus dem Report. Im Dossier heißt das Dokument anders. */
@@ -50,7 +44,7 @@ const alsDossierText = (s: string): string => s.replace("Dieser Report beruht", 
 const prozent = (n: number): string => ganz(n).replace("-", "");
 
 const FEHLT_TEXT: Record<PreisFehlt, string> = {
-  marktwert: "der Marktwert aus der Marktwertschätzung in Teil 2 (ein Mensch aus unserem Team liest ihn dort ab)",
+  marktwert: "der Marktwert aus der Marktwertschätzung in Teil 1 (ein Mensch aus unserem Team liest ihn dort ab)",
   marktband: "ein hinterlegter Marktvergleich für den Ort der Anzeige",
   wohnflaeche: "die Wohnfläche",
 };
@@ -94,8 +88,8 @@ function PreisBaustein(p: { preis: Preisempfehlung }) {
         <>
           <p>
             {r.quelle === "pricehubble"
-              ? `Grundlage ist der Marktwert aus der Marktwertschätzung in Teil 2: ${euro(r.grundlage.wertEur)}, Spanne ${euro(r.grundlage.untenEur)} bis ${euro(r.grundlage.obenEur)}. Ein Mensch aus unserem Team hat die Werte dort abgelesen.`
-              : `Rechnung aus dem Marktband: Für dieses Dossier liegt keine Marktwertschätzung vor, Teil 2 ist ein Platzhalter. Gerechnet ist deshalb mit den Angebotspreisen vergleichbarer Objekte in ${r.marktband!.ort} je m² mal Ihrer Wohnfläche. Lage, Zustand und Ausstattung Ihres Hauses stecken darin nicht.`}
+              ? `Grundlage ist der Marktwert aus der Marktwertschätzung in Teil 1: ${euro(r.grundlage.wertEur)}, Spanne ${euro(r.grundlage.untenEur)} bis ${euro(r.grundlage.obenEur)}. Ein Mensch aus unserem Team hat die Werte dort abgelesen.`
+              : `Rechnung aus dem Marktband: Für dieses Dossier liegt keine Marktwertschätzung vor, Teil 1 ist ein Platzhalter. Gerechnet ist deshalb mit den Angebotspreisen vergleichbarer Objekte in ${r.marktband!.ort} je m² mal Ihrer Wohnfläche. Lage, Zustand und Ausstattung Ihres Hauses stecken darin nicht.`}
           </p>
           <div class="kacheln">
             <div class="kachel kachel-haupt">
@@ -223,7 +217,8 @@ function VermarktungBaustein(p: { plan: Vermarktungsplan; unterlagenOffen: strin
       <p>
         {plan.fotosOhneBilder
           ? "Zu dieser Anzeige lagen keine Bilder vor. Alle Motive sind deshalb offen."
-          : "Diese Motive braucht Ihre Anzeige, in dieser Reihenfolge. Der Stand kommt aus der Bildbewertung des Checks."}
+          : "Diese Motive braucht Ihre Anzeige, in dieser Reihenfolge. Der Stand kommt aus der Bildbewertung des Checks."}{" "}
+        Wie Sie fehlende Motive selbst aufnehmen, zeigt der Foto-Leitfaden in Teil 3.
       </p>
       <table class="tabelle unterlagen">
         <thead>
@@ -289,35 +284,72 @@ function VermarktungBaustein(p: { plan: Vermarktungsplan; unterlagenOffen: strin
   );
 }
 
-/**
- * Teil 1 des Hausdossiers als eigenständiges Druckdokument: Stile stehen im Dokument, nichts wird
- * nachgeladen, kein Skript. Dahinter hängt der Code das PriceHubble-PDF (src/pdf/zusammen.ts).
- */
-export function HausdossierDruck(p: HausdossierProps) {
-  const { b } = p;
-  const r = b.report;
-  const m = r.preis.marktband;
-  const gesetzt = b.annahmen.filter((z) => z.herkunft === "annahme");
-  const leer = b.annahmen.filter((z) => z.herkunft === "leer");
+function Dokument(p: { titel: string; css: string; children?: Child }) {
   return (
     <html lang="de">
       <head>
         <meta charset="utf-8" />
-        <title>ImmoBoost-Hausdossier</title>
+        <title>{p.titel}</title>
         <style dangerouslySetInnerHTML={{ __html: p.css }} />
       </head>
-      <body>
-        <header class="druckkopf">
+      <body>{p.children}</body>
+    </html>
+  );
+}
+
+function Druckkopf(p: { rechts: string }) {
+  return (
+    <header class="druckkopf">
+      <span class="marke">
+        Immo<span>Boost</span>
+      </span>
+      <span>{p.rechts}</span>
+    </header>
+  );
+}
+
+export interface DeckblattProps {
+  titel: string | null;
+  ort: string | null;
+  vermerk: Vermerk;
+  /** Stand des Dokuments: der Tag der Freigabe oder, bei der Vorschau, der Tag der Vorschau. */
+  standAm: string;
+  anhangHerkunft: AnhangHerkunft;
+  plan: SeitenPlan;
+  /** Das Titelbild der Galerie als data-Adresse. null = ohne Bild. */
+  titelbild: { bild: string; ki: boolean } | null;
+  /** true = Im Foto-Leitfaden stehen KI-Bilder. Dann sagt das Deckblatt, woran man sie erkennt. */
+  mitKiBildern: boolean;
+  /** true = Die Bewertung ist die feste Beispielantwort ohne KI-Schlüssel. */
+  attrappe: boolean;
+  css: string;
+}
+
+/**
+ * Das eigene Deckblatt des Hausdossiers (AK31). Es ersetzt Seite 1 des PriceHubble-Reports und ist genau
+ * eine Seite: Objekt, Datum, Auftritt, der ehrliche Hinweis, der Vermerk zur Freigabe und der Inhalt mit Seitenzahlen.
+ */
+export function DeckblattDruck(p: DeckblattProps) {
+  const nachbau = p.anhangHerkunft === "nachbau";
+  return (
+    <Dokument titel="ImmoBoost-Hausdossier" css={p.css}>
+      <div class={`titelseite${p.titelbild ? "" : " titelseite-ohne-bild"}`}>
+        <header class="titel-kopf">
           <span class="marke">
             Immo<span>Boost</span>
           </span>
-          <span>Hausdossier</span>
+          <span>Hausdossier · Stand {datum(p.standAm)}</span>
         </header>
-
-        <section class="deckblatt">
+        {p.titelbild && (
+          <div class="titel-bild">
+            <img src={p.titelbild.bild} alt="" />
+            {p.titelbild.ki && <span class="lf-vermerk">{VERMERK.aufgewertet}</span>}
+          </div>
+        )}
+        <section class="titel-text">
           <p class="ueber">Hausdossier</p>
           <h1>{p.titel ?? "Ihre Immobilie"}</h1>
-          {p.ort && <p class="kurzurteil">{p.ort}</p>}
+          {p.ort && <p class="titel-ort">{p.ort}</p>}
           <p class="leitsatz">{MAKLER_ZEILE}.</p>
           <p class="ehrlich-gross">{EHRLICH_DOSSIER}.</p>
           {p.vermerk.art === "offen" ? (
@@ -330,237 +362,381 @@ export function HausdossierDruck(p: HausdossierProps) {
               Dossier vor dem Versand geprüft.
             </p>
           )}
-          {p.attrappe && (
-            <p class="banner">
-              Demo ohne KI-Schlüssel: Der Befund beruht auf einer festen Beispielantwort für die Beispiel-Anzeige.
-            </p>
-          )}
-          <h2>Inhalt</h2>
-          <ol class="inhalt">
-            <li>
-              <strong>Teil 1: Unsere Einschätzung.</strong> Eckdaten, {BAUSTEINE[0]}, Marktband, Kapitalbindung,
-              Verkaufshindernisse, alle 8 Bereiche, Fragen der Kaufinteressenten, {BAUSTEINE[1]}, {BAUSTEINE[2]}, Annahmen,
-              Grenzen.
-            </li>
-            <li>
-              <strong>Teil 2: Marktwertschätzung.</strong>{" "}
-              {p.anhang.herkunft === "nachbau" ? "In dieser Demo ein Platzhalter" : "Export aus PriceHubble"}, {seitenText(p.anhang.seiten)}.
-            </li>
-          </ol>
         </section>
-
-        <section class="abschnitt neue-seite">
-          <p class="ueber">Teil 1 · Unsere Einschätzung</p>
-          <section class="score">
-            <ScoreRing score={r.score} />
-            <div>
-              <p class="ueber">Anzeigen-Score</p>
-              <p class="kurzurteil">{r.kurzurteil}</p>
-              {b.nachher && (
-                <p class="klein">
-                  Mit der neuen Anzeige („{b.nachher.titel}“): {b.nachher.vorher} → {b.nachher.nachher} von 100 Punkten.
-                </p>
-              )}
-            </div>
-          </section>
-          <h2>Eckdaten aus Ihrer Anzeige</h2>
-          <table class="tabelle">
+        <section class="titel-inhalt">
+          <h2>Inhalt</h2>
+          <table class="inhalt">
             <tbody>
-              {r.eckdaten.map((z) => (
-                <tr>
-                  <th scope="row">{z.name}</th>
-                  <td class={z.wert ? "" : "fehlt"}>{z.wert ?? "fehlt in der Anzeige"}</td>
-                </tr>
-              ))}
+              <tr>
+                <th scope="row">
+                  <strong>Teil 1: Marktwertschätzung</strong>
+                  <span>
+                    {nachbau
+                      ? "In dieser Demo ein Platzhalter von einer nachgebauten Formularseite, ohne Marktwertschätzung."
+                      : "Der Report aus PriceHubble: Objekt, vergleichbare Angebote, Preisentwicklung, Lage und Umfeld."}
+                  </span>
+                </th>
+                <td>{wo(p.plan.marktwert)}</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <strong>Teil 2: Unsere Einschätzung</strong>
+                  <span>
+                    {BAUSTEINE[0]}, Marktband, Kapitalbindung, Verkaufshindernisse, alle 8 Bereiche, Fragen der
+                    Kaufinteressenten, {BAUSTEINE[1]}, {BAUSTEINE[2]}, Annahmen, Grenzen.
+                  </span>
+                </th>
+                <td>{wo(p.plan.befund)}</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  <strong>Teil 3: Foto-Leitfaden</strong>
+                  <span>Welche Fotos Ihrer Anzeige fehlen und wie Sie sie selbst aufnehmen.</span>
+                </th>
+                <td>{wo(p.plan.leitfaden)}</td>
+              </tr>
             </tbody>
           </table>
-          {b.vomVerkaeufer.length > 0 && (
-            <>
-              <h3>Ihre Angaben beim Kauf</h3>
-              <p class="klein">Das stand nicht in der Anzeige. Sie haben es beim Kauf des Dossiers selbst eingetragen.</p>
-              <table class="tabelle">
-                <tbody>
-                  {b.vomVerkaeufer.map((f) => (
-                    <tr>
-                      <th scope="row">{f.name}</th>
-                      <td>{f.anzeige}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </>
+          {(p.mitKiBildern || p.titelbild?.ki) && (
+            <p class="klein">
+              Bilder mit dem Vermerk „{VERMERK.aufgewertet}“ sind Ihre Fotos, nachbearbeitet. Bilder mit dem Vermerk „
+              {VERMERK.vorlage}“ sind erzeugte Beispiele und zeigen nicht Ihr Haus.
+            </p>
           )}
+          {p.attrappe && <p class="banner">Demo ohne KI-Schlüssel: Der Befund beruht auf einer festen Beispielantwort für die Beispiel-Anzeige.</p>}
         </section>
+      </div>
+    </Dokument>
+  );
+}
 
-        <PreisBaustein preis={b.preis} />
-        <section class="abschnitt kompakt">
-          <h2>Marktband: Ihr Preis je m² im Vergleich</h2>
-          {preisSaetze(r.preis).map((s) => (
-            <p>{s}</p>
-          ))}
-          {m && (
-            <>
-              <table class="tabelle">
-                <tbody>
-                  <tr>
-                    <th scope="row">Unteres Viertel der Angebote bis</th>
-                    <td>{ganz(m.eur_m2_p25)} € je m²</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Mittlerer Wert</th>
-                    <td>{ganz(m.eur_m2_median)} € je m²</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Oberes Viertel der Angebote ab</th>
-                    <td>{ganz(m.eur_m2_p75)} € je m²</td>
-                  </tr>
-                  {r.preis.eurM2 !== null && (
-                    <tr>
-                      <th scope="row">Ihre Anzeige</th>
-                      <td>
-                        <strong>{ganz(r.preis.eurM2)} € je m²</strong>
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+export interface BefundProps {
+  b: BefundInhalt;
+  /** Woher Teil 1 stammt und auf welchen Seiten er steht. */
+  anhang: { herkunft: AnhangHerkunft; seiten: Bereich };
+  css: string;
+}
+
+/**
+ * Teil 2 des Hausdossiers als eigenständiges Druckdokument: Stile stehen im Dokument, nichts wird
+ * nachgeladen, kein Skript. Davor stehen Deckblatt und PriceHubble-Report, dahinter der Foto-Leitfaden
+ * (src/pdf/zusammen.ts).
+ */
+export function BefundDruck(p: BefundProps) {
+  const { b } = p;
+  const r = b.report;
+  const m = r.preis.marktband;
+  const gesetzt = b.annahmen.filter((z) => z.herkunft === "annahme");
+  const leer = b.annahmen.filter((z) => z.herkunft === "leer");
+  return (
+    <Dokument titel="ImmoBoost-Hausdossier: Unsere Einschätzung" css={p.css}>
+      <Druckkopf rechts="Hausdossier · Teil 2" />
+
+      <section class="abschnitt">
+        <p class="ueber">Teil 2 · Unsere Einschätzung</p>
+        <h1>{MAKLER_ZEILE}</h1>
+        <p class={p.anhang.herkunft === "nachbau" ? "banner" : "klein"}>{ANHANG_TEXT[p.anhang.herkunft](p.anhang.seiten)}</p>
+        <section class="score">
+          <ScoreRing score={r.score} />
+          <div>
+            <p class="ueber">Anzeigen-Score</p>
+            <p class="kurzurteil">{r.kurzurteil}</p>
+            {b.nachher && (
               <p class="klein">
-                Grundlage: {m.quelle}, Stand {m.stand}. Das sind Angebotspreise, keine Kaufpreise.
+                Mit der neuen Anzeige („{b.nachher.titel}“): {b.nachher.vorher} → {b.nachher.nachher} von 100 Punkten.
               </p>
-            </>
-          )}
+            )}
+          </div>
         </section>
-
-        <section class="abschnitt kompakt">
-          <h2>Kapitalbindung: was Warten mindestens kostet</h2>
-          {b.kapital ? (
-            <>
-              <p>
-                Solange das Haus nicht verkauft ist, liegt der Kaufpreis fest. Gerechnet mit {ganz(b.kapital.prozentPa)} %
-                pro Jahr auf Ihren Angebotspreis von {euro(b.kapital.preisEur)} sind das rund{" "}
-                <strong>{euro(b.kapital.jahrEur)} im Jahr</strong>, also rund <strong>{euro(b.kapital.monatEur)} je Monat</strong>.
-              </p>
-              <p class="klein">
-                Das ist eine Untergrenze: Laufende Kosten wie Heizung, Versicherung, Grundsteuer und Instandhaltung kommen
-                dazu. Der Zinssatz ist eine Rechenannahme, keine Finanzberatung.
-              </p>
-            </>
-          ) : (
-            <p>In der Anzeige steht kein Preis. Ohne Preis lässt sich die Kapitalbindung nicht rechnen.</p>
-          )}
-        </section>
-
-        <section class="abschnitt">
-          <h2>{KILLER_TITEL[b.verkaufskiller.length] || "Verkaufshindernisse"}</h2>
-          {b.verkaufskiller.length === 0 ? (
-            <p>Kein Bereich liegt unter {KILLER_UNTER} Punkten. Ihre Anzeige hat kein großes Verkaufshindernis.</p>
-          ) : (
-            <>
-              <p>Diese Punkte kosten Sie am meisten Anfragen. Mit ihnen fangen Sie an.</p>
-              <ol class="hebel">
-                {b.verkaufskiller.map((x, i) => (
-                  <BereichKarte b={x} nummer={i + 1} />
-                ))}
-              </ol>
-            </>
-          )}
-        </section>
-
-        <section class="abschnitt">
-          <h2>Alle 8 Bereiche im Einzelnen</h2>
-          <Balkenliste bereiche={r.bereiche} nichtBewertet={r.nichtBewertet} />
-          <ul class="hebel hebel-voll">
-            {r.bereiche.map((x) => (
-              <BereichKarte b={x} ruhig={x.punkte >= KILLER_UNTER} />
+        <h2>Eckdaten aus Ihrer Anzeige</h2>
+        <table class="tabelle">
+          <tbody>
+            {r.eckdaten.map((z) => (
+              <tr>
+                <th scope="row">{z.name}</th>
+                <td class={z.wert ? "" : "fehlt"}>{z.wert ?? "fehlt in der Anzeige"}</td>
+              </tr>
             ))}
-          </ul>
-        </section>
+          </tbody>
+        </table>
+        {b.vomVerkaeufer.length > 0 && (
+          <>
+            <h3>Ihre Angaben beim Kauf</h3>
+            <p class="klein">Das stand nicht in der Anzeige. Sie haben es beim Kauf des Dossiers selbst eingetragen.</p>
+            <table class="tabelle">
+              <tbody>
+                {b.vomVerkaeufer.map((f) => (
+                  <tr>
+                    <th scope="row">{f.name}</th>
+                    <td>{f.anzeige}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+      </section>
 
-        <section class="abschnitt">
-          <h2>Fragen, die Kaufinteressenten stellen werden</h2>
-          {r.fragen.length === 0 ? (
-            <p>Zu dieser Anzeige gibt es keine Frage, die sich an einer Stelle der Anzeige belegen lässt.</p>
-          ) : (
-            <ol class="fragen">
-              {r.fragen.map((f) => (
-                <li>
-                  <span class="frage">{f.frage}</span>
-                  <span class="anlass">{belegText(f.beleg)}</span>
-                </li>
+      <PreisBaustein preis={b.preis} />
+      <section class="abschnitt kompakt">
+        <h2>Marktband: Ihr Preis je m² im Vergleich</h2>
+        {preisSaetze(r.preis).map((s) => (
+          <p>{s}</p>
+        ))}
+        {m && (
+          <>
+            <table class="tabelle">
+              <tbody>
+                <tr>
+                  <th scope="row">Unteres Viertel der Angebote bis</th>
+                  <td>{ganz(m.eur_m2_p25)} € je m²</td>
+                </tr>
+                <tr>
+                  <th scope="row">Mittlerer Wert</th>
+                  <td>{ganz(m.eur_m2_median)} € je m²</td>
+                </tr>
+                <tr>
+                  <th scope="row">Oberes Viertel der Angebote ab</th>
+                  <td>{ganz(m.eur_m2_p75)} € je m²</td>
+                </tr>
+                {r.preis.eurM2 !== null && (
+                  <tr>
+                    <th scope="row">Ihre Anzeige</th>
+                    <td>
+                      <strong>{ganz(r.preis.eurM2)} € je m²</strong>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+            <p class="klein">
+              Grundlage: {m.quelle}, Stand {m.stand}. Das sind Angebotspreise, keine Kaufpreise.
+            </p>
+          </>
+        )}
+      </section>
+
+      <section class="abschnitt kompakt">
+        <h2>Kapitalbindung: was Warten mindestens kostet</h2>
+        {b.kapital ? (
+          <>
+            <p>
+              Solange das Haus nicht verkauft ist, liegt der Kaufpreis fest. Gerechnet mit {ganz(b.kapital.prozentPa)} %
+              pro Jahr auf Ihren Angebotspreis von {euro(b.kapital.preisEur)} sind das rund{" "}
+              <strong>{euro(b.kapital.jahrEur)} im Jahr</strong>, also rund <strong>{euro(b.kapital.monatEur)} je Monat</strong>.
+            </p>
+            <p class="klein">
+              Das ist eine Untergrenze: Laufende Kosten wie Heizung, Versicherung, Grundsteuer und Instandhaltung kommen
+              dazu. Der Zinssatz ist eine Rechenannahme, keine Finanzberatung.
+            </p>
+          </>
+        ) : (
+          <p>In der Anzeige steht kein Preis. Ohne Preis lässt sich die Kapitalbindung nicht rechnen.</p>
+        )}
+      </section>
+
+      <section class="abschnitt">
+        <h2>{KILLER_TITEL[b.verkaufskiller.length] || "Verkaufshindernisse"}</h2>
+        {b.verkaufskiller.length === 0 ? (
+          <p>Kein Bereich liegt unter {KILLER_UNTER} Punkten. Ihre Anzeige hat kein großes Verkaufshindernis.</p>
+        ) : (
+          <>
+            <p>Diese Punkte kosten Sie am meisten Anfragen. Mit ihnen fangen Sie an.</p>
+            <ol class="hebel">
+              {b.verkaufskiller.map((x, i) => (
+                <BereichKarte b={x} nummer={i + 1} />
               ))}
             </ol>
-          )}
-        </section>
+          </>
+        )}
+      </section>
 
-        <UnterlagenBaustein u={b.unterlagen} />
-        <VermarktungBaustein plan={b.vermarktung} unterlagenOffen={b.unterlagen.zeilen.filter((z) => z.stand !== "genannt").map((z) => z.name)} />
+      <section class="abschnitt">
+        <h2>Alle 8 Bereiche im Einzelnen</h2>
+        <Balkenliste bereiche={r.bereiche} nichtBewertet={r.nichtBewertet} />
+        <ul class="hebel hebel-voll">
+          {r.bereiche.map((x) => (
+            <BereichKarte b={x} ruhig={x.punkte >= KILLER_UNTER} />
+          ))}
+        </ul>
+      </section>
 
-        <section class="abschnitt">
-          <h2>Annahmen in diesem Dossier</h2>
-          <p>
-            Die Marktwertschätzung braucht mehr Angaben, als in Ihrer Anzeige stehen. Was fehlte, haben wir nicht
-            stillschweigend ergänzt: Jede Annahme steht hier mit ihrem Grund. Stimmt eine nicht, ändert sich die
-            Schätzung.
-          </p>
-          {b.hindernisse.length > 0 && (
-            <>
-              <h3>Von Hand angelegt</h3>
-              <ul class="grenzen">
-                {b.hindernisse.map((h) => (
-                  <li>{h}</li>
-                ))}
-              </ul>
-            </>
-          )}
-          {gesetzt.length > 0 && (
-            <>
-              <h3>Das nehmen wir an</h3>
-              <ul class="annahmen">
-                {gesetzt.map((z) => (
-                  <li>
-                    <strong>
-                      {z.namen.join(", ")}: {z.anzeige}
-                    </strong>{" "}
-                    <span class="marke-annahme">Annahme</span>
-                    <p>{z.grund}</p>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {leer.length > 0 && (
-            <>
-              <h3>Das lassen wir leer</h3>
-              <ul class="annahmen">
-                {leer.map((z) => (
-                  <li>
-                    <strong>{z.namen.join(", ")}</strong>
-                    <p>{z.grund}</p>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {gesetzt.length === 0 && leer.length === 0 && <p>Dieses Dossier kommt ohne Annahmen aus.</p>}
-        </section>
-
-        <section class="abschnitt kompakt">
-          <h2>Grenzen dieses Dossiers</h2>
-          <ul class="grenzen">
-            <li>{EHRLICH_DOSSIER}. Für Gericht, Bank oder Finanzamt brauchen Sie einen Sachverständigen.</li>
-            {r.grenzen.map((g) => (
-              <li>{alsDossierText(g)}</li>
+      <section class="abschnitt">
+        <h2>Fragen, die Kaufinteressenten stellen werden</h2>
+        {r.fragen.length === 0 ? (
+          <p>Zu dieser Anzeige gibt es keine Frage, die sich an einer Stelle der Anzeige belegen lässt.</p>
+        ) : (
+          <ol class="fragen">
+            {r.fragen.map((f) => (
+              <li>
+                <span class="frage">{f.frage}</span>
+                <span class="anlass">{belegText(f.beleg)}</span>
+              </li>
             ))}
-          </ul>
-        </section>
+          </ol>
+        )}
+      </section>
 
-        <section class="abschnitt neue-seite">
-          <p class="ueber">Teil 2</p>
-          <h1>Marktwertschätzung</h1>
-          <p class={p.anhang.herkunft === "nachbau" ? "banner" : "kurzurteil"}>{ANHANG_TEXT[p.anhang.herkunft](p.anhang.seiten)}</p>
-          <p class="ehrlich-gross">{EHRLICH_DOSSIER}.</p>
+      <UnterlagenBaustein u={b.unterlagen} />
+      <VermarktungBaustein plan={b.vermarktung} unterlagenOffen={b.unterlagen.zeilen.filter((z) => z.stand !== "genannt").map((z) => z.name)} />
+
+      <section class="abschnitt">
+        <h2>Annahmen in diesem Dossier</h2>
+        <p>
+          Die Marktwertschätzung braucht mehr Angaben, als in Ihrer Anzeige stehen. Was fehlte, haben wir nicht
+          stillschweigend ergänzt: Jede Annahme steht hier mit ihrem Grund. Stimmt eine nicht, ändert sich die
+          Schätzung.
+        </p>
+        {b.hindernisse.length > 0 && (
+          <>
+            <h3>Von Hand angelegt</h3>
+            <ul class="grenzen">
+              {b.hindernisse.map((h) => (
+                <li>{h}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        {gesetzt.length > 0 && (
+          <>
+            <h3>Das nehmen wir an</h3>
+            <ul class="annahmen">
+              {gesetzt.map((z) => (
+                <li>
+                  <strong>
+                    {z.namen.join(", ")}: {z.anzeige}
+                  </strong>{" "}
+                  <span class="marke-annahme">Annahme</span>
+                  <p>{z.grund}</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {leer.length > 0 && (
+          <>
+            <h3>Das lassen wir leer</h3>
+            <ul class="annahmen">
+              {leer.map((z) => (
+                <li>
+                  <strong>{z.namen.join(", ")}</strong>
+                  <p>{z.grund}</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {gesetzt.length === 0 && leer.length === 0 && <p>Dieses Dossier kommt ohne Annahmen aus.</p>}
+      </section>
+
+      <section class="abschnitt kompakt">
+        <h2>Grenzen dieses Dossiers</h2>
+        <ul class="grenzen">
+          <li>{EHRLICH_DOSSIER}. Für Gericht, Bank oder Finanzamt brauchen Sie einen Sachverständigen.</li>
+          {r.grenzen.map((g) => (
+            <li>{alsDossierText(g)}</li>
+          ))}
+        </ul>
+      </section>
+    </Dokument>
+  );
+}
+
+function LeitfadenBild(p: { bild: string; vermerk?: string; alt: string }) {
+  return (
+    <div class="lf-rahmen">
+      <img src={p.bild} alt={p.alt} />
+      {p.vermerk && <span class="lf-vermerk">{p.vermerk}</span>}
+    </div>
+  );
+}
+
+/**
+ * Teil 3 des Hausdossiers (AK38): erst Vorher und Nachher je aufgewertetem Foto, dann die Motive, die fehlen
+ * oder neu aufzunehmen sind, je mit Beispielbild, Vermerk und Anleitung. Ohne KI-Bilder nur die Anleitungen.
+ */
+export function LeitfadenDruck(p: { l: FotoLeitfaden; css: string }) {
+  const { l } = p;
+  return (
+    <Dokument titel="ImmoBoost-Hausdossier: Foto-Leitfaden" css={p.css}>
+      <Druckkopf rechts="Hausdossier · Teil 3" />
+      <section class="abschnitt">
+        <p class="ueber">Teil 3 · Foto-Leitfaden</p>
+        <h1>Bessere Fotos für Ihre Anzeige</h1>
+        <p class="kurzurteil">
+          {l.motive.length === 0
+            ? "Ihre Anzeige zeigt alle Motive der Foto-Liste aus Teil 2. Nachzuholen gibt es nichts."
+            : `Diese ${l.motive.length === 1 ? "Aufnahme fehlt" : `${l.motive.length} Aufnahmen fehlen`} Ihrer Anzeige noch oder ${l.motive.length === 1 ? "sollte" : "sollten"} neu entstehen. So nehmen Sie sie selbst auf, mit dem Handy und ohne Zubehör.`}
+        </p>
+        {l.mitKi && (
+          <p class="banner">
+            In diesem Teil stehen KI-Bilder, jedes mit Vermerk. „{VERMERK.aufgewertet}“: Ihr eigenes Foto, nachbearbeitet. „
+            {VERMERK.vorlage}“: ein erzeugtes Beispiel, das nur zeigt, wie die Aufnahme aussehen soll. Für Ihre Anzeige
+            taugen nur Fotos Ihres Hauses.
+          </p>
+        )}
+      </section>
+
+      {l.vergleiche.length > 0 && (
+        <section class="abschnitt">
+          <h2>Vorher und Nachher</h2>
+          <p>
+            Diese Fotos aus Ihrer Anzeige haben wir aufgewertet. Verändert wurden nur Licht, Himmel, Farben, schiefe
+            Linien und kleine lose Gegenstände. Am Haus selbst ist nichts hinzugefügt und nichts entfernt. Die
+            aufgewertete Fassung steht auch in der Galerie von Teil 1.
+          </p>
+          {l.vergleiche.map((v) => (
+            <div class="lf-paar">
+              <figure>
+                <LeitfadenBild bild={v.vorher} alt={`Foto ${v.nummer} Ihrer Anzeige`} />
+                <figcaption>
+                  <strong>Vorher.</strong> Foto {v.nummer} Ihrer Anzeige ({v.motiv}).
+                </figcaption>
+              </figure>
+              <figure>
+                <LeitfadenBild bild={v.nachher} vermerk={VERMERK.aufgewertet} alt={`Foto ${v.nummer}, ${VERMERK.aufgewertet}`} />
+                <figcaption>
+                  <strong>Nachher.</strong> {VERMERK.aufgewertet} mit {v.modell}.
+                </figcaption>
+              </figure>
+            </div>
+          ))}
         </section>
-      </body>
-    </html>
+      )}
+
+      {l.motive.length > 0 && (
+        <section class="abschnitt">
+          <h2>So nehmen Sie die fehlenden Motive auf</h2>
+          {l.motive.map((m) => (
+            <article class={`lf-motiv${m.beispiel ? "" : " lf-ohne-bild"}`}>
+              {m.beispiel && (
+                <figure>
+                  <LeitfadenBild bild={m.beispiel.bild} vermerk={VERMERK.vorlage} alt={`Beispielbild ${m.name}`} />
+                  <figcaption class="klein">Erzeugt mit {m.beispiel.modell}.</figcaption>
+                </figure>
+              )}
+              <div>
+                <h3>
+                  {m.name} <span class={`u-stand f-${m.stand}`}>{FOTO_STAND_TEXT[m.stand]}</span>
+                </h3>
+                <p class="klein">{m.tipp}</p>
+                <dl class="lf-anleitung">
+                  <dt>Standpunkt</dt>
+                  <dd>{m.anleitung.standpunkt}</dd>
+                  <dt>Höhe</dt>
+                  <dd>{m.anleitung.hoehe}</dd>
+                  <dt>Tageszeit</dt>
+                  <dd>{m.anleitung.tageszeit}</dd>
+                  <dt>Format</dt>
+                  <dd>{m.anleitung.format}</dd>
+                  <dt>Vorher wegräumen</dt>
+                  <dd>{m.anleitung.wegraeumen}</dd>
+                </dl>
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
+    </Dokument>
   );
 }

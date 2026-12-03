@@ -154,7 +154,7 @@ describe("AK22 Preisempfehlung", () => {
   it("steht im Dossier mit Formel und Kennzeichnung, in der Demo aus dem Marktband", async () => {
     const { a, id, pdf, pruefer } = await start();
     expect((await a.app.request(`/pruefer/${id}/hausdossier.pdf`, { headers: { cookie: pruefer } })).status).toBe(200);
-    const html = pdf.seiten.at(-1)!;
+    const html = pdf.dossier();
     expect(html).toContain("Preisempfehlung");
     expect(html).toContain("525.000 €");
     expect(html).toContain("458.000 €");
@@ -179,8 +179,8 @@ describe("AK22 Preisempfehlung", () => {
 
     // Die Vorschau gibt es trotzdem. Der Baustein nennt keine Zahl, sondern was fehlt.
     await a.app.request(`/pruefer/${id}/hausdossier.pdf`, { headers: { cookie: pruefer } });
-    expect(pdf.seiten.at(-1)!).toContain("Es fehlt: der Marktwert");
-    expect(pdf.seiten.at(-1)!).not.toContain("525.000 €");
+    expect(pdf.dossier()).toContain("Es fehlt: der Marktwert");
+    expect(pdf.dossier()).not.toContain("525.000 €");
 
     const seite = await (await a.app.request(`/pruefer/${id}`, { headers: { cookie: pruefer } })).text();
     expect(seite).toContain(`action="/pruefer/${id}/marktwert"`);
@@ -192,10 +192,10 @@ describe("AK22 Preisempfehlung", () => {
     expect((await sende(a, pruefer, id, "marktwert", { wert: "500.000", unten: "460.000", oben: "540.000" })).status).toBe(303);
     expect(ladeDossier(a.teile, id)!.marktwert).toMatchObject({ wertEur: 500_000, untenEur: 460_000, obenEur: 540_000, durch: "Prüfer im Team" });
     await a.app.request(`/pruefer/${id}/hausdossier.pdf`, { headers: { cookie: pruefer } });
-    const html = pdf.seiten.at(-1)!;
+    const html = pdf.dossier();
     expect(html).toContain("525.000 €");
     expect(html).toContain("500.000 € × (1 + 5 %)");
-    expect(html).toContain("aus der Marktwertschätzung in Teil 2");
+    expect(html).toContain("aus der Marktwertschätzung in Teil 1");
     expect(html).not.toContain("Rechnung aus dem Marktband");
     expect((await sende(a, pruefer, id, "freigeben")).status).toBe(303);
   });
@@ -275,7 +275,7 @@ describe("AK23 Unterlagen-Checkliste", () => {
   it("steht im Dossier mit allen Zeilen der Objektart", async () => {
     const { a, id, pdf, pruefer } = await start();
     await a.app.request(`/pruefer/${id}/hausdossier.pdf`, { headers: { cookie: pruefer } });
-    const html = pdf.seiten.at(-1)!;
+    const html = pdf.dossier();
     expect(html).toContain("Unterlagen-Checkliste");
     for (const name of ["Energieausweis", "Grundbuchauszug", "Grundriss", "Flurkarte", "Wohnflächenberechnung", "Baubeschreibung oder Baugenehmigung", "Nachweise zu Modernisierungen", "Grundsteuer und Nebenkosten"]) {
       expect(html).toContain(name);
@@ -366,7 +366,7 @@ describe("AK24 Vermarktungsplan", () => {
   it("steht im Dossier: Zielgruppe, Foto-Liste, Besichtigung, vier Wochen", async () => {
     const { a, id, pdf, pruefer } = await start();
     await a.app.request(`/pruefer/${id}/hausdossier.pdf`, { headers: { cookie: pruefer } });
-    const html = pdf.seiten.at(-1)!;
+    const html = pdf.dossier();
     expect(html).toContain("Vermarktungsplan");
     expect(html).toContain("Familien mit Kindern");
     expect(html).toContain("Foto-Liste");
@@ -382,9 +382,9 @@ describe("Auftritt: die Einschätzung, die sonst ein Makler macht", () => {
   it("steht auf Deckblatt und im Inhaltsverzeichnis mit den drei neuen Bausteinen", async () => {
     const { a, id, pdf, pruefer } = await start();
     await a.app.request(`/pruefer/${id}/hausdossier.pdf`, { headers: { cookie: pruefer } });
-    const html = pdf.seiten.at(-1)!;
+    const html = pdf.dossier();
     expect(html).toContain(ZEILE);
-    const inhalt = /<ol class="inhalt">[\s\S]*?<\/ol>/.exec(html)![0];
+    const inhalt = /<table class="inhalt">[\s\S]*?<\/table>/.exec(html)![0];
     for (const wort of ["Preisempfehlung", "Unterlagen-Checkliste", "Vermarktungsplan"]) expect(inhalt).toContain(wort);
     expect(html.toLowerCase()).not.toContain("ohne makler");
   });

@@ -207,6 +207,46 @@ const MIGRATIONEN: string[] = [
   );
   CREATE INDEX lauf_vorgang ON lauf(vorgang_id, art);
   `,
+  // 8: Bildwerkstatt (AK31 bis AK39, ADR 0010). Nur neue Tabellen und Spalten. KI-Bilder je Vorgang, das Buch
+  //    über jede Erzeugung (ohne Fremdschlüssel: Es überlebt das Löschen eines Vorgangs) und die Auswahl des Prüfers.
+  `
+  ALTER TABLE dossier ADD COLUMN bilder_stand TEXT NOT NULL DEFAULT 'offen' CHECK (bilder_stand IN ('offen', 'freigegeben', 'ohne_ki'));
+  ALTER TABLE dossier ADD COLUMN galerie_json TEXT;
+  ALTER TABLE dossier ADD COLUMN bilder_durch TEXT;
+  ALTER TABLE dossier ADD COLUMN bilder_am TEXT;
+  CREATE TABLE bild_buchung (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    vorgang_id TEXT NOT NULL,
+    tag TEXT NOT NULL,
+    modell TEXT NOT NULL,
+    credits REAL NOT NULL CHECK (credits >= 0),
+    status TEXT NOT NULL CHECK (status IN ('reserviert', 'eingelesen', 'verworfen', 'storniert')),
+    notiz TEXT,
+    erstellt_am TEXT NOT NULL
+  );
+  CREATE INDEX bild_buchung_tag ON bild_buchung(tag);
+  CREATE INDEX bild_buchung_vorgang ON bild_buchung(vorgang_id);
+  CREATE TABLE ki_bild (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    vorgang_id TEXT NOT NULL REFERENCES vorgang(id) ON DELETE CASCADE,
+    art TEXT NOT NULL CHECK (art IN ('aufgewertet', 'vorlage')),
+    bezug_bild INTEGER,
+    motiv TEXT,
+    datei TEXT NOT NULL,
+    breite INTEGER NOT NULL,
+    hoehe INTEGER NOT NULL,
+    modell TEXT NOT NULL,
+    credits REAL NOT NULL,
+    herkunft TEXT NOT NULL CHECK (herkunft IN ('sitzung', 'hand', 'demo')),
+    buchung_id INTEGER NOT NULL REFERENCES bild_buchung(id),
+    status TEXT NOT NULL DEFAULT 'offen' CHECK (status IN ('offen', 'angenommen', 'verworfen')),
+    entschieden_durch TEXT,
+    entschieden_am TEXT,
+    erstellt_am TEXT NOT NULL,
+    CHECK ((art = 'aufgewertet' AND bezug_bild IS NOT NULL AND motiv IS NULL) OR (art = 'vorlage' AND motiv IS NOT NULL AND bezug_bild IS NULL))
+  );
+  CREATE INDEX ki_bild_vorgang ON ki_bild(vorgang_id);
+  `,
 ];
 
 export function oeffneDb(pfad: string): DatabaseSync {

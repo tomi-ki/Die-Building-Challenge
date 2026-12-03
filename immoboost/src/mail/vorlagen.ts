@@ -110,8 +110,9 @@ Ihre Seite zum Hausdossier:
 ${seite}/dossier
 
 Das Hausdossier ist die Einschätzung, die sonst ein Makler macht. Es besteht aus zwei Teilen:
-- Teil 1, unsere Einschätzung: Preisempfehlung, Unterlagen-Checkliste, Vermarktungsplan, der Befund in allen 8 Bereichen und alle Annahmen.
-- Teil 2: die Marktwertschätzung.
+- Teil 1: die Marktwertschätzung.
+- Teil 2, unsere Einschätzung: Preisempfehlung, Unterlagen-Checkliste, Vermarktungsplan, der Befund in allen 8 Bereichen und alle Annahmen.
+- Teil 3: der Foto-Leitfaden. Er zeigt, welche Fotos Ihrer Anzeige fehlen und wie Sie sie selbst aufnehmen.
 
 Es ist eine Marktwertschätzung, kein Verkehrswertgutachten.
 ${weitergabe}

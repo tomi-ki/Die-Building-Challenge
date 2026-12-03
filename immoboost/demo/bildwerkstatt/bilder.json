@@ -1,0 +1,62 @@
+{
+  "hinweis": "Fester Satz KI-erzeugter Bilder für die erfundene Beispiel-Anzeige (AK39, ADR 0010). Erzeugt am 03.12.2026 über Higgsfield nach docs/bildwerkstatt.md, verkleinert auf 1.600 px. Kein Bild zeigt ein echtes Haus. Nachweis: docs/bildnachweise.md. Die Prüfer-Seite lädt den Satz mit einem Knopf, ohne Erzeugung und ohne Credits. credits nennt, was die Erzeugung gekostet hat.",
+  "erzeugt_am": "2026-12-03",
+  "bilder": [
+    {
+      "datei": "foto-1-aufgewertet.jpg",
+      "art": "aufgewertet",
+      "bezug": 1,
+      "modell": "seedream_5_5",
+      "credits": 1.5
+    },
+    {
+      "datei": "vorlage-wohnzimmer.jpg",
+      "art": "vorlage",
+      "motiv": "wohnzimmer",
+      "modell": "seedream_5_5",
+      "credits": 1.5
+    },
+    {
+      "datei": "vorlage-kueche.jpg",
+      "art": "vorlage",
+      "motiv": "kueche",
+      "modell": "seedream_5_5",
+      "credits": 1.5
+    },
+    {
+      "datei": "vorlage-bad.jpg",
+      "art": "vorlage",
+      "motiv": "bad",
+      "modell": "seedream_5_5",
+      "credits": 1.5
+    },
+    {
+      "datei": "vorlage-schlafzimmer.jpg",
+      "art": "vorlage",
+      "motiv": "schlafzimmer",
+      "modell": "seedream_5_5",
+      "credits": 1.5
+    },
+    {
+      "datei": "vorlage-garten.jpg",
+      "art": "vorlage",
+      "motiv": "garten",
+      "modell": "seedream_5_5",
+      "credits": 1.5
+    },
+    {
+      "datei": "vorlage-terrasse.jpg",
+      "art": "vorlage",
+      "motiv": "terrasse",
+      "modell": "seedream_5_5",
+      "credits": 1.5
+    },
+    {
+      "datei": "vorlage-garage.jpg",
+      "art": "vorlage",
+      "motiv": "garage",
+      "modell": "seedream_5_5",
+      "credits": 1.5
+    }
+  ]
+}

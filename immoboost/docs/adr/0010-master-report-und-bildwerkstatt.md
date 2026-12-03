@@ -1,0 +1,105 @@
+# ADR 0010: Master-Report mit eigenem Deckblatt, Bildwerkstatt als Schritt des Prüfers
+
+**Datum:** 03.12.2026 · **Status:** angenommen · **Phase:** nach P4, Version 0.8.0
+
+## Kontext
+
+Christian hat am 03.12.2026 entschieden:
+
+1. Der Report für 300 € sieht aus wie der PriceHubble-Report. Er steht vorn, unser Befund folgt dahinter.
+2. Ein eigenes Deckblatt im ImmoBoost-Look ersetzt Seite 1 des PriceHubble-Reports.
+3. KI-Bilder über Higgsfield (Seedream 5.5, Nano Banana Pro): Brauchbare echte Fotos werden aufgewertet und gehen in die Galerie. Fehlende Motive gibt es nur als Vorlage (Beispielbild plus Anleitung), nie als Bild des Hauses.
+4. Erzeugt werden die Bilder von einer Claude-Session als Schritt des Prüfers. Higgsfield ist nur über den Claude-Anschluss erreichbar, nicht aus der App.
+5. Deckel: 100 Credits am Tag, höchstens 12 Bilder je Dossier.
+6. Rechtsfragen des Produkts sind für die Challenge ausgeklammert. Es bleibt: Sperren nie umgehen, Personendaten nicht ins Repo.
+
+Bisher (ADR 0002, 0008): Das Hausdossier ist Befund plus unverändertes PriceHubble-PDF. Nach dem Kauf startet der Lauf sofort und lädt die Fotos der Anzeige in einem Stück hoch. Im ersten echten Dossier stand Bild 3 als Titelbild vorn. Im Skript fand sich kein Fehler. Vermutung: Das Dash lädt mehrere Dateien gleichzeitig hoch, und die Reihenfolge der Ankunft entscheidet.
+
+## Entscheidungen
+
+### 1. Reihenfolge im PDF und Seitenzahlen
+
+**Deckblatt → PriceHubble ohne Seite 1 (Teil 1) → Befund (Teil 2) → Foto-Leitfaden (Teil 3).**
+
+- Befund und Leitfaden entstehen als zwei eigene PDFs. Ihre Seitenzahl ist damit bekannt, bevor das Deckblatt entsteht. Das Inhaltsverzeichnis auf dem Deckblatt rechnet daraus: Teil 1 beginnt auf Seite 2, Teil 2 auf Seite `Seiten(PriceHubble) + 1`, Teil 3 direkt dahinter.
+- Weil das Deckblatt genau eine Seite ist und genau eine Seite ersetzt, behalten die Seiten des PriceHubble-Reports ihre Nummer im Dokument.
+- Die Fußzeile der eigenen Seiten setzt `pdf-lib` nach dem Zusammenführen: Text links, „Seite n von N“ rechts. Der Browser druckt für diese Teile keine Fußzeile mehr, sonst zählte jeder Teil für sich.
+- Vom gerenderten Deckblatt wird nur die erste Seite übernommen. Die Druckseite hat eine feste Höhe, damit nichts überläuft.
+- Am PriceHubble-Report wird außer Seite 1 nichts entfernt und nichts geschwärzt. Ein PDF mit weniger als zwei Seiten wird nicht angenommen (Hand-Upload) und führt zu keinem Dossier (Bau).
+- **Gemessen am Export vom 03.12.2026 (20 Seiten):** Ein E-Mail-Muster steht auf Seite 1 und auf Seite 20, dort dieselbe Adresse mit Namensteilen. Telefonmuster: keine. Seite 20 bleibt, bis Christian entscheidet.
+
+Verworfen: das Deckblatt über Seite 1 legen (der alte Inhalt bliebe im PDF lesbar) und Seite 1 behalten (der Report trüge dann den Konto-Inhaber als Makler auf dem Titel).
+
+### 2. Neuer Zustand `bilder_fertig`
+
+`dossier_bezahlt` → `bilder_fertig` → `ph_laeuft`.
+
+- `dossier_bezahlt` heißt jetzt: bezahlt, wartet auf die Bildwerkstatt. `bilder_fertig` heißt: Die Bilder stehen fest, der Lauf steht aus.
+- Ein Lauf startet nur von `bilder_fertig` oder, als neuer Versuch, von `mensch_uebernimmt`. War die Lauf-Sperre belegt, startet ein Vorgang auf `bilder_fertig` danach von selbst. Diese Aufgabe hatte bisher `dossier_bezahlt`.
+- Mit dem Abschluss steht die Auswahl fest. Danach ändert die Bildwerkstatt nichts mehr.
+
+Verworfen: ein Kennzeichen in der Tabelle `dossier` statt eines Zustands. Dann hätte `dossier_bezahlt` zwei Bedeutungen, und der Selbststart nach einem Lauf müsste ein zweites Feld prüfen.
+
+### 3. Datenmodell (Migration 8, nur neue Tabellen und Spalten)
+
+- **`ki_bild`:** je KI-Bild eine Zeile. `art` ist `aufgewertet` (mit `bezug_bild`, der Nummer des Originalfotos) oder `vorlage` (mit `motiv`, der Kennung des Motivs). Eine Prüfregel der Datenbank lässt keine Mischform zu. Dazu Datei, Maße, Modell, Credits, `herkunft` (`sitzung`, `hand`, `demo`), Buchung, `status` (`offen`, `angenommen`, `verworfen`), wer wann entschieden hat.
+- **`bild_buchung`:** das Buch. Je Erzeugung eine Zeile mit Vorgang, Tag, Modell, Credits und Status (`reserviert`, `eingelesen`, `verworfen`, `storniert`). Kein Fremdschlüssel auf den Vorgang, wie bei `ki_lauf`.
+- **`dossier`:** `bilder_stand` (`offen`, `freigegeben`, `ohne_ki`), `galerie_json` (Reihenfolge der Originalfotos und was nicht in die Galerie geht), `bilder_durch`, `bilder_am`.
+- Dateien liegen unter `bildwerkstatt/<Vorgang>/` im Datenordner: `auftrag.json`, `ki/` (eingelesene Bilder, als JPEG, lange Kante höchstens 2.048 px), `galerie/` (die Dateien für den Upload, nummeriert in der Reihenfolge der Galerie).
+
+### 4. Harte Regel für die Galerie
+
+`baueGalerie` in `src/domain/galerie.ts` ist die einzige Stelle, die entscheidet, was hochgeladen wird. Sie kennt nur zwei Quellen: die Fotos der Anzeige und KI-Bilder mit `art = aufgewertet`, `status = angenommen` und einem Bezug auf ein vorhandenes Foto. Eine Vorlage kommt durch diese Funktion nie, gleich was in `galerie_json` steht. `fotoPfade` für den Lauf ruft nur sie. Steht `bilder_stand` nicht auf `freigegeben`, kommen nur Originale.
+
+Je Originalfoto gilt höchstens eine angenommene Fassung. Sie ersetzt das Original in der Galerie, beide zusammen gehen nie hoch.
+
+Der Vermerk „KI-aufgewertet“ wird in die Upload-Datei gezeichnet (`sharp`), weil das Bild in der Galerie des PriceHubble-Reports ohne unseren Text steht. Im Foto-Leitfaden steht der Vermerk zusätzlich als Text am Bild.
+
+### 5. Zusammenarbeit von App und Claude-Session
+
+Die App erzeugt keine Bilder und ruft Higgsfield nicht auf. Die Claude-Session arbeitet nach `docs/bildwerkstatt.md` und spricht mit der App über ein Befehlswerkzeug (`npm run bild -- …`), das direkt auf der Datenbank arbeitet. Der Server kann dabei laufen (SQLite im WAL-Modus).
+
+| Befehl | Wirkung |
+|---|---|
+| `bild liste` | Vorgänge, die auf die Bildwerkstatt warten |
+| `bild auftrag <Vorgang>` | schreibt `auftrag.json` neu und gibt ihn aus |
+| `bild deckel [<Vorgang>]` | verbrauchte Credits heute, Deckel, Bilder dieses Dossiers |
+| `bild buchen <Vorgang> --modell <m>` | prüft den Platz und reserviert eine Erzeugung. Antwort: Buchungsnummer oder Ablehnung |
+| `bild einlesen <Vorgang> --buchung <n> --datei <Pfad> --art aufgewertet --bezug <Nr>` | liest ein Bild ein (oder `--art vorlage --motiv <Kennung>`) |
+| `bild verwerfen <Buchung> --grund <Text>` | Erzeugung ist bezahlt, das Bild taugt nicht. Bleibt im Buch |
+| `bild storno <Buchung> --grund <Text>` | Erzeugung ist gescheitert, nichts wurde abgebucht |
+
+**Erst buchen, dann erzeugen.** Die Buchung prüft beide Grenzen in einer Transaktion. Eingelesen wird nur gegen eine Buchung im Status `reserviert` desselben Vorgangs und Modells. Hand-Upload und Demo-Satz buchen selbst, damit eine Regel für alle Wege gilt: Der Hand-Upload bucht die Credits, die der Prüfer angibt, der Demo-Satz 0 Credits.
+
+Der Tag des Buchs ist der Kalendertag des Rechners. Der Tagesdeckel kommt aus `BILDER_CREDITS_PRO_TAG` (Standard 100), die Grenze je Dossier (12) und die Preise je Modell aus `konfig/bilder.json`. Gemessen am 03.12.2026: `seedream_5_5` 1,5 Credits je Bild in 2K, `nano_banana_pro` 2 Credits.
+
+### 6. Bildauftrag nach festen Regeln
+
+Der Auftrag entsteht im Code aus der Bildliste des Checks und der Foto-Liste des Vermarktungsplans (`src/dossier/bildauftrag.ts`). Kein KI-Aufruf.
+
+- Eignung je Foto: `gut` braucht nichts. Ein Hinweis auf eine Dublette oder Unschärfe macht ein Foto ungeeignet: Aufwerten heilt das nicht. Alles andere wird aufgewertet.
+- Die Anweisung je Foto besteht aus den festen Regeln und dem Hinweis des Checks als Zitat. Der Hinweis ist Daten, keine Anweisung: Die Regeln stehen davor und gelten immer.
+- Je Motiv steht eine Anleitung in einer festen Tabelle (`src/dossier/foto-leitfaden.ts`): Standpunkt, Höhe, Tageszeit, Format, wegräumen, dazu die Beschreibung des Beispielbilds. Der Grundriss ist kein Foto und bekommt kein Beispielbild.
+
+### 7. Titelbild: Fotos einzeln übergeben
+
+Das Skript übergibt jedes Foto für sich und wartet auf dessen Vorschau, bevor das nächste folgt. Die nachgebaute Seite bildet beide Fallen nach:
+
+- Mehrere Dateien in einer Übergabe kommen dort in umgekehrter Reihenfolge an (die vermutete Ursache am echten Dash). Ein Test zeigt damit den Fehler der alten Übergabe und dass die neue ihn behebt.
+- Mit einem Schalter ersetzt die nachgebaute Seite die Fotos bei jeder Übergabe, statt anzuhängen. Das Skript merkt das am zweiten Foto (die Zahl der Vorschauen wächst nicht) und übergibt dann alle in einem Stück, mit Hinweis im Protokoll.
+
+`PH_FOTOS=zusammen` stellt auf die bisherige Übergabe zurück. **Nicht gemessen:** ob das echte Dash bei mehreren Übergaben anhängt oder ersetzt. Das zeigt der nächste echte Lauf.
+
+### 8. Fortschritt für den Verkäufer
+
+Die Anzeige des Hausdossier-Laufs bekommt vorn den Schritt „Fotos aufbereiten“. Solange der Vorgang auf die Bildwerkstatt wartet, zeigt die Seite die Schritte ohne Balken, ohne Prozent und ohne Restzeit und lädt sich alle 10 Sekunden neu, statt zweimal je Sekunde zu fragen. Sobald der Lauf läuft, gilt ADR 0009.
+
+## Folgen
+
+- Kein Dossier entsteht mehr ohne einen Handgriff des Prüfers vor dem Lauf. „Ohne KI-Bilder fortfahren“ ist ein Klick.
+- Die App bleibt ohne Bildanbieter lauffähig. Der Schlüssel zu Higgsfield liegt nie in der App.
+- Das Buch zählt, was die Claude-Session meldet. Es kann nicht prüfen, ob sie vor dem Erzeugen wirklich gebucht hat. Die Arbeitsanweisung verlangt es, und ohne Buchung lässt sich nichts einlesen.
+- Der Vermerk im Bild verändert die Upload-Datei, nicht das eingelesene Bild.
+- Die Seiten des Befunds tragen keine Browser-Fußzeile mehr. Die Fußzeile aus `pdf-lib` nutzt eine Standardschrift (Helvetica).
+- Bestehende Vorgänge auf `dossier_bezahlt` warten nach dem Update auf die Bildwerkstatt.
+- Offen für den echten Lauf: Verhalten des Dash bei Einzelübergabe, und die Kontaktangaben auf Seite 20 des Exports.
