@@ -379,6 +379,36 @@ async function klicke(ziel: Locator, hinweise: string[]): Promise<void> {
   }
 }
 
+/**
+ * Das Umfrage-Fenster von PriceHubble ("appcues") legt einen Rahmen über die ganze Seite. Er fängt jeden Klick ab,
+ * auch weit neben der sichtbaren Karte: Am 03.12.2026 scheiterte daran Lauf 19 beim ersten Klick im Formular.
+ * Das Skript nimmt nur diesem Rahmen die Mausereignisse. Die Umfrage bleibt sichtbar und unbeantwortet: Das Skript
+ * klickt nichts darin an. Sie ist keine Sperre und keine Sicherheitsabfrage, diese erkennt `istSperre` und hält dort an.
+ * Gesetzt wird die Eigenschaft direkt am Element: Einen eingefügten Stilblock verwirft eine Seite mit strenger
+ * Sicherheitsrichtlinie (gemessen an der eigenen App, die die nachgebaute Seite einbettet).
+ */
+// Als Text, nicht als Funktion: Der Server läuft über tsx, und dessen Übersetzung hängt an Funktionen einen Helfer,
+// den es in der Seite nicht gibt. Der Text kommt unverändert an.
+const UMFRAGE_SKRIPT = `(() => {
+  const auswahl = ${JSON.stringify(PH.umfrageHuelle)};
+  const setze = () => {
+    for (const el of document.querySelectorAll(auswahl)) {
+      el.style.setProperty("pointer-events", "none", "important");
+      for (const rahmen of el.querySelectorAll("iframe")) rahmen.style.setProperty("pointer-events", "none", "important");
+    }
+  };
+  setze();
+  // Die Umfrage erscheint oft erst Sekunden nach dem Laden.
+  new MutationObserver(setze).observe(document, { childList: true, subtree: true });
+})()`;
+
+async function lasseKlicksDurch(seite: Page, hinweise: string[]): Promise<void> {
+  const da = (await seite.locator(PH.umfrageHuelle).count().catch(() => 0)) > 0;
+  await seite.evaluate(UMFRAGE_SKRIPT).catch(() => undefined);
+  const hinweis = "Ein Umfrage-Fenster lag über der Seite. Das Skript hat es nicht beantwortet und nur die Klicks daran vorbeigelassen.";
+  if (da && !hinweise.includes(hinweis)) hinweise.push(hinweis);
+}
+
 export function erstellePlaywrightTreiber(o: TreiberOptionen): PhTreiber {
   const basis = new URL(o.basisUrl);
 
@@ -430,6 +460,8 @@ export function erstellePlaywrightTreiber(o: TreiberOptionen): PhTreiber {
       let bildFrei = false;
       let dossierUrl: string | null = null;
       const hinweise: string[] = [];
+      // Gilt für jede Seite, die der Lauf noch lädt (Dossier, Vorschau des Exports): siehe lasseKlicksDurch.
+      await kontext.addInitScript({ content: UMFRAGE_SKRIPT }).catch(() => undefined);
       const seite = kontext.pages()[0] ?? (await kontext.newPage());
       seite.setDefaultTimeout(o.schrittWarteMs ?? 15_000);
       // Gesamtfrist: Ein hängender Schritt (zum Beispiel ein Download ohne Ende) hält sonst die einzige Lauf-Sperre.
@@ -478,6 +510,8 @@ export function erstellePlaywrightTreiber(o: TreiberOptionen): PhTreiber {
         });
         bildFrei = true;
         await schritt("formular_offen", "Das Formular „Neues Dossier“ ist offen.");
+        // Die Seite war schon geladen, bevor das Formular erkannt wurde: Hier wirkt der Stil sofort.
+        await lasseKlicksDurch(seite, hinweise);
 
         // 2. Titel, Objektart, Adresse
         await feld(seite, PH.titel).fill(a.titel);

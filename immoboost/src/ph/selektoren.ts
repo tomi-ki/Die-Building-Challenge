@@ -33,6 +33,11 @@ export const PH = {
   adresse: "address",
   /** Vorschläge erscheinen erst nach echten Tastendrücken, als Liste unter dem Feld. */
   adressVorschlag: '.ph-address-suggestions [role="option"]',
+  /**
+   * Hülle des Umfrage-Fensters ("appcues"). Gemessen am 03.12.2026 (Lauf 19): Sie liegt als Rahmen über der
+   * ganzen Seite und fängt jeden Klick ab, auch neben der sichtbaren Karte.
+   */
+  umfrageHuelle: ".appcues, appcues-container",
   adresseFehler: /nicht spezifisch genug/i,
 
   /** Objektart: Auswahlknopf mit dieser Kennung, geklickt wird sein Label. */

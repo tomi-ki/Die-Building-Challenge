@@ -53,3 +53,7 @@ input:checked + .ph-ds-selection-button__label { background: #1f2b33; color: #ff
 .nb-upload { display: inline-block; position: relative; padding: 8px 14px; border: 1px solid #1f2b33; border-radius: 4px; cursor: pointer; }
 
 .nb-umfrage { position: fixed; right: 12px; bottom: 12px; width: 260px; padding: 12px; background: #fff; border: 1px solid #aab4bb; border-radius: 6px; font-size: 13px; }
+
+/* Rahmen der Umfrage über der Formularseite: durchsichtig, aber er fängt Klicks ab. */
+.appcues { position: fixed; inset: 0; z-index: 9000; }
+.appcues iframe { width: 100%; height: 100%; border: 0; background: transparent; }

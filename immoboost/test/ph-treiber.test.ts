@@ -164,7 +164,12 @@ describe("AK12 PriceHubble-Lauf gegen die nachgebaute Seite", () => {
     const { zustand, basisUrl } = await starteNachbau();
     const { ergebnis, schritte, pdf, protokoll } = await laufe(ctx, basisUrl);
 
-    expect(ergebnis).toMatchObject({ ok: true, hinweise: [] });
+    // Die nachgebaute Formularseite trägt den Rahmen der Umfrage wie das echte Dash (Lauf 19, 03.12.2026).
+    // Der Lauf gelingt trotzdem, und das Protokoll sagt, dass die Umfrage unbeantwortet blieb.
+    expect(ergebnis).toMatchObject({ ok: true });
+    expect(ergebnis.ok && ergebnis.hinweise).toEqual([
+      "Ein Umfrage-Fenster lag über der Seite. Das Skript hat es nicht beantwortet und nur die Klicks daran vorbeigelassen.",
+    ]);
     const [d] = eigene(zustand);
     expect(eigene(zustand)).toHaveLength(1);
     expect(d!.titel).toBe(TITEL);

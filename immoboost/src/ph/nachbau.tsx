@@ -258,6 +258,11 @@ function Formular(p: { praefix: string; fehler?: string; adressVorschlag?: strin
           </div>
         </form>
       </main>
+      {/* Wie am echten Dash (gemessen 03.12.2026, Lauf 19): Die Umfrage legt einen Rahmen über die ganze Seite,
+          der jeden Klick abfängt, auch neben der sichtbaren Karte. */}
+      <div class="appcues">
+        <iframe src="about:blank" title="Umfrage"></iframe>
+      </div>
     </Blatt>
   );
 }
