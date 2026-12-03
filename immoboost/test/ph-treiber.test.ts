@@ -1,0 +1,343 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { serve, type ServerType } from "@hono/node-server";
+import { afterEach, beforeEach, describe, expect, it, type TestContext } from "vitest";
+import { baueDossierEingabe, dossierTitel, ladeNaeherungen, type DossierEingabe } from "../src/ph/felder.js";
+import { erstelleNachbau, PRIVATES_DOSSIER, type NachbauOptionen, type NachbauZustand } from "../src/ph/nachbau.js";
+import {
+  erstellePlaywrightTreiber,
+  gleicherWert,
+  passtZurAdresse,
+  type PhErgebnis,
+  type PhSchritt,
+  type TreiberOptionen,
+} from "../src/ph/treiber.js";
+import { demo, demoAntwort, DEMO } from "./hilfe.js";
+
+// Echter Browser gegen die nachgebaute Formularseite. Das echte Dash berührt kein Test.
+// Fehlt Chromium (npm run einrichten), werden die Tests übersprungen.
+
+const TITEL = dossierTitel("TestVorgang01234567890");
+const RAUM_KENNUNGEN = ["kitchen", "bathroom", "flooring", "windows"];
+const FOTOS = demo.bilder.slice(0, 3).map((b) => path.join(DEMO, "bilder", b.datei));
+
+const eingabe = (): DossierEingabe =>
+  baueDossierEingabe({
+    eckdaten: demoAntwort.eckdaten,
+    text: demo.text,
+    strasse: "",
+    naeherung: ladeNaeherungen(path.join(DEMO, "naeherung-adressen.json")),
+    jahr: 2026,
+  });
+
+let ordner: string;
+let server: ServerType | null = null;
+
+beforeEach(() => {
+  ordner = mkdtempSync(path.join(tmpdir(), "immoboost-ph-"));
+});
+afterEach(async () => {
+  await new Promise<void>((fertig) => (server ? server.close(() => fertig()) : fertig()));
+  server = null;
+  rmSync(ordner, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+});
+
+async function starteNachbau(o: NachbauOptionen = {}): Promise<{ zustand: NachbauZustand; basisUrl: string }> {
+  const nachbau = erstelleNachbau({ exportSperreMs: 300, ...o });
+  const port = await new Promise<number>((fertig) => {
+    server = serve({ fetch: nachbau.app.fetch, hostname: "127.0.0.1", port: 0 }, (info: AddressInfo) => fertig(info.port));
+  });
+  return { zustand: nachbau.zustand, basisUrl: `http://127.0.0.1:${port}` };
+}
+
+interface Lauf {
+  ergebnis: PhErgebnis;
+  schritte: PhSchritt[];
+  pdf: string;
+  protokoll: string;
+}
+
+async function laufe(
+  ctx: TestContext,
+  basisUrl: string,
+  o: { optionen?: Partial<TreiberOptionen>; titel?: string; eingabe?: DossierEingabe; vorhandenesDossier?: string } = {},
+): Promise<Lauf> {
+  const treiber = erstellePlaywrightTreiber({
+    ziel: "nachbau",
+    basisUrl,
+    profilOrdner: path.join(ordner, "profil"),
+    sichtbar: false,
+    trocken: false,
+    anmeldeWarteMs: 6000,
+    exportWarteMs: 10_000,
+    schrittWarteMs: 8000,
+    ...o.optionen,
+  });
+  const schritte: PhSchritt[] = [];
+  const pdf = path.join(ordner, "dossier", "pricehubble.pdf");
+  const protokoll = path.join(ordner, "protokoll");
+  const ergebnis = await treiber.fuehreAus(
+    { titel: o.titel ?? TITEL, eingabe: o.eingabe ?? eingabe(), fotos: FOTOS, protokollOrdner: protokoll, pdfZiel: pdf, vorhandenesDossier: o.vorhandenesDossier },
+    (s) => schritte.push(s),
+  );
+  if (!ergebnis.ok && ergebnis.grund === "browser") ctx.skip();
+  return { ergebnis, schritte, pdf, protokoll };
+}
+
+const eigene = (z: NachbauZustand) => [...z.dossiers.values()].filter((d) => !d.privat);
+
+describe("AK12 PriceHubble-Lauf gegen die nachgebaute Seite", () => {
+  it("legt das Dossier an, lädt die Fotos hoch und speichert das PDF", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau();
+    const { ergebnis, schritte, pdf, protokoll } = await laufe(ctx, basisUrl);
+
+    expect(ergebnis).toMatchObject({ ok: true, hinweise: [] });
+    const [d] = eigene(zustand);
+    expect(eigene(zustand)).toHaveLength(1);
+    expect(d!.titel).toBe(TITEL);
+    // Die Feldnamen sind die Kennungen des echten Formulars.
+    expect(d!.felder).toMatchObject({
+      address: "Nordhäuser Straße 63, 99089 Erfurt, Deutschland",
+      propertyType: "Haus",
+      propertySubtype: "Einfamilienhaus",
+      dealType: "Verkauf",
+      buildingYear: "1978",
+      livingArea: "140",
+      landArea: "620",
+      numberOfRooms: "5",
+      numberOfBathrooms: "2",
+      numberOfIndoorParkingSpaces: "1",
+      numberOfOutdoorParkingSpaces: "1",
+      askingSalePrice: "485000",
+    });
+    expect(d!.felder.description).toContain("Freistehendes Einfamilienhaus");
+    // Was die Anzeige nicht hergibt und wir nicht annehmen, bleibt leer.
+    for (const leer of ["renovationYear", "energyLabel", "heatingType", "heatingRenovationYear", "balconyArea", "numberOfFloorsInBuilding", "gardenArea"]) {
+      expect(d!.felder[leer]).toBeUndefined();
+    }
+    // Qualität Stufe 2 von 4, Zustand Stufe 2 von 3.
+    for (const raum of RAUM_KENNUNGEN) {
+      expect(d!.felder[`${raum}Standard`]).toBe("normal");
+      expect(d!.felder[`${raum}Condition`]).toBe("well_maintained");
+    }
+    expect(d!.fotos).toBe(FOTOS.length);
+
+    expect(readFileSync(pdf).subarray(0, 5).toString()).toBe("%PDF-");
+    if (ergebnis.ok) expect(ergebnis.dossierUrl).toBe(`${basisUrl}/dossier/${d!.id}/overview`);
+
+    expect(schritte.map((s) => s.name)).toEqual([
+      "formular_offen", "adresse", "angaben", "sterne", "fotos", "anlegen_klick", "angelegt", "export",
+    ]);
+    expect(schritte[1]!.text).toContain("Gewählte Adresse: „Nordhäuser Straße, 63, 99089, Erfurt, Deutschland“");
+    for (const s of schritte) {
+      expect(s.ok).toBe(true);
+      // Kein Bild vom Klick selbst und keines von der Vorschau: Dort steht der Kontaktblock des Konto-Inhabers.
+      if (s.name === "anlegen_klick" || s.name === "export") {
+        expect(s.screenshot).toBeNull();
+        continue;
+      }
+      expect(s.screenshot).not.toBeNull();
+      expect(existsSync(path.join(protokoll, s.screenshot!))).toBe(true);
+    }
+  }, 90_000);
+
+  it("öffnet nur das Formular und das eigene Dossier, nie die Liste oder ein fremdes Dossier", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau();
+    await laufe(ctx, basisUrl);
+    const [d] = eigene(zustand);
+    const seiten = zustand.aufrufe.filter((a) => !/\.(css|js|svg)$/.test(a));
+    expect(seiten).toEqual([
+      "GET /dossier/create",
+      "POST /dossier",
+      `GET /dossier/${d!.id}/overview`,
+      `GET /page-builder/${d!.id}/preview`,
+      `GET /dossier/${d!.id}/export.pdf`,
+    ]);
+    expect(zustand.aufrufe.join(" ")).not.toContain(PRIVATES_DOSSIER);
+    expect(zustand.dossiers.get(PRIVATES_DOSSIER)!.felder).toEqual({ adresse: "Musterweg 3, 00000 Musterstadt" });
+  }, 90_000);
+
+  it("wartet auf die Anmeldung durch den Menschen, tippt nichts und fotografiert die Anmeldeseite nicht", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau({ angemeldet: false, anmeldeseiteLaedtNeu: true });
+    // Der Mensch meldet sich nach gut einer Sekunde an.
+    setTimeout(() => (zustand.angemeldet = true), 1300);
+    const { ergebnis, schritte } = await laufe(ctx, basisUrl, { optionen: { anmeldeWarteMs: 20_000 } });
+
+    expect(ergebnis.ok).toBe(true);
+    expect(schritte[0]).toMatchObject({ name: "anmeldung", screenshot: null });
+    expect(schritte[0]!.text).toContain("tippt kein Passwort");
+    expect(schritte[1]!.name).toBe("formular_offen");
+    // Das Skript hat das Anmeldeformular nie abgeschickt.
+    expect(zustand.aufrufe).not.toContain("POST /login");
+    expect(eigene(zustand)).toHaveLength(1);
+  }, 90_000);
+
+  it("gibt auf, wenn sich niemand anmeldet, und hinterlässt kein Bild", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau({ angemeldet: false });
+    const { ergebnis, schritte, pdf } = await laufe(ctx, basisUrl, { optionen: { anmeldeWarteMs: 1500 } });
+
+    expect(ergebnis).toMatchObject({ ok: false, grund: "anmeldung", dossierUrl: null });
+    expect(schritte.every((s) => s.screenshot === null)).toBe(true);
+    expect(zustand.aufrufe).not.toContain("POST /login");
+    expect(eigene(zustand)).toHaveLength(0);
+    expect(existsSync(pdf)).toBe(false);
+  }, 60_000);
+
+  it("hält bei einer Sperre sofort an und versucht es nicht noch einmal", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau();
+    zustand.sperre = true;
+    const { ergebnis } = await laufe(ctx, basisUrl);
+
+    expect(ergebnis).toMatchObject({ ok: false, grund: "sperre" });
+    expect(zustand.aufrufe.filter((a) => a === "GET /dossier/create")).toHaveLength(1);
+    expect(eigene(zustand)).toHaveLength(0);
+  }, 60_000);
+
+  it("bricht ab, wenn die Adresse keine Hausnummer hat", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau();
+    const e = eingabe();
+    e.felder.find((f) => f.feld === "adresse")!.wert = "99089 Erfurt";
+    const { ergebnis } = await laufe(ctx, basisUrl, { eingabe: e });
+
+    expect(ergebnis).toMatchObject({ ok: false, grund: "adresse" });
+    if (!ergebnis.ok) expect(ergebnis.detail).toContain("nicht spezifisch genug");
+    expect(eigene(zustand)).toHaveLength(0);
+  }, 60_000);
+
+  it("füllt im Probelauf das Formular aus und legt nichts an", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau();
+    const { ergebnis, schritte, protokoll } = await laufe(ctx, basisUrl, { optionen: { trocken: true } });
+
+    expect(ergebnis).toMatchObject({ ok: false, grund: "trockenlauf", dossierUrl: null });
+    expect(zustand.aufrufe).not.toContain("POST /dossier");
+    expect(eigene(zustand)).toHaveLength(0);
+    const letzter = schritte.at(-1)!;
+    expect(letzter.name).toBe("trockenlauf");
+    expect(existsSync(path.join(protokoll, letzter.screenshot!))).toBe(true);
+  }, 60_000);
+
+  it("setzt nie die höchste Stufe, auch wenn die Eingabe sie verlangt", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau();
+    const e = eingabe();
+    e.felder.find((f) => f.feld === "qualitaet_kueche")!.wert = 4;
+    const { ergebnis } = await laufe(ctx, basisUrl, { eingabe: e });
+
+    expect(ergebnis).toMatchObject({ ok: false, grund: "formular" });
+    expect(eigene(zustand)).toHaveLength(0);
+
+    // Der Zustand hat nur 3 Stufen. Dort ist schon die 3 die höchste.
+    const e2 = eingabe();
+    e2.felder.find((f) => f.feld === "zustand_bad")!.wert = 3;
+    const zweiter = await laufe(ctx, basisUrl, { eingabe: e2 });
+    expect(zweiter.ergebnis).toMatchObject({ ok: false, grund: "formular" });
+    expect(eigene(zustand)).toHaveLength(0);
+  }, 60_000);
+
+  it("startet gar nicht erst, wenn der Titel nicht das eigene Präfix trägt", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau();
+    const { ergebnis } = await laufe(ctx, basisUrl, { titel: "Privat: Musterweg 3" });
+
+    expect(ergebnis).toMatchObject({ ok: false, grund: "fehler" });
+    expect(zustand.aufrufe).toEqual([]);
+  }, 30_000);
+
+it("exportiert ein vorhandenes eigenes Dossier, ohne ein zweites anzulegen, und fasst ein fremdes nicht an", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau();
+    const erster = await laufe(ctx, basisUrl);
+    expect(erster.ergebnis.ok).toBe(true);
+    const link = erster.ergebnis.ok ? erster.ergebnis.dossierUrl : "";
+    zustand.aufrufe.length = 0;
+
+    const zweiter = await laufe(ctx, basisUrl, { vorhandenesDossier: link });
+    expect(zweiter.ergebnis).toMatchObject({ ok: true, dossierUrl: link });
+    expect(zweiter.schritte.map((s) => s.name)).toEqual(["dossier_offen", "export"]);
+    expect(zustand.aufrufe).not.toContain("POST /dossier");
+    expect(zustand.aufrufe).not.toContain("GET /dossier/create");
+    expect(eigene(zustand)).toHaveLength(1);
+    expect(readFileSync(zweiter.pdf).subarray(0, 5).toString()).toBe("%PDF-");
+
+    // Ein fremdes Dossier trägt nicht den eigenen Titel: kein Export, kein Bild.
+    zustand.aufrufe.length = 0;
+    const fremd = await laufe(ctx, basisUrl, { vorhandenesDossier: `${basisUrl}/dossier/${PRIVATES_DOSSIER}` });
+    expect(fremd.ergebnis).toMatchObject({ ok: false, grund: "fremdes_dossier" });
+    expect(fremd.schritte.every((s) => s.screenshot === null)).toBe(true);
+    expect(zustand.aufrufe.some((a) => a.includes("export.pdf") || a.includes("page-builder"))).toBe(false);
+    // Ein Link außerhalb des Dash oder auf die Liste wird gar nicht erst geöffnet.
+    zustand.aufrufe.length = 0;
+    const liste = await laufe(ctx, basisUrl, { vorhandenesDossier: `${basisUrl}/` });
+    expect(liste.ergebnis).toMatchObject({ ok: false, grund: "fehler" });
+    expect(zustand.aufrufe).toEqual([]);
+  }, 120_000);
+
+  it("klickt keinen Adressvorschlag an, der nicht zur gewünschten Adresse passt", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau({ adressVorschlag: "Nordhäuser Straße 6, 99089 Erfurt" });
+    const { ergebnis } = await laufe(ctx, basisUrl);
+
+    expect(ergebnis).toMatchObject({ ok: false, grund: "adresse" });
+    if (!ergebnis.ok) expect(ergebnis.detail).toContain("passt nicht");
+    expect(zustand.aufrufe).not.toContain("POST /dossier");
+  }, 60_000);
+
+  it("tippt keine Adresse mit Zeilenumbruch: Das wäre die Taste Enter", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau();
+    const e = eingabe();
+    e.felder.find((f) => f.feld === "adresse")!.wert = "Am Hang 12\n, 99089 Erfurt";
+    const { ergebnis } = await laufe(ctx, basisUrl, { eingabe: e });
+
+    expect(ergebnis).toMatchObject({ ok: false, grund: "adresse" });
+    if (!ergebnis.ok) expect(ergebnis.detail).toContain("Steuerzeichen");
+    expect(zustand.aufrufe).not.toContain("POST /dossier");
+  }, 60_000);
+
+  it("wählt die Stufe über ihren Wert, auch wenn die Sterne umgekehrt im Dokument stehen", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau({ sterneUmgekehrt: true });
+    const { ergebnis } = await laufe(ctx, basisUrl);
+
+    expect(ergebnis.ok).toBe(true);
+    const [d] = eigene(zustand);
+    for (const raum of RAUM_KENNUNGEN) {
+      expect(d!.felder[`${raum}Standard`]).toBe("normal");
+      expect(d!.felder[`${raum}Condition`]).toBe("well_maintained");
+    }
+  }, 90_000);
+});
+
+describe("Prüfungen des Skripts ohne Browser", () => {
+  it("erkennt, ob ein Adressvorschlag zur gewünschten Adresse passt", () => {
+    const soll = "Nordhäuser Straße 63, 99089 Erfurt";
+    expect(passtZurAdresse("Nordhäuser Straße 63, 99089 Erfurt", soll)).toBe(true);
+    expect(passtZurAdresse("Nordhäuser Straße 63, Erfurt, Deutschland", soll)).toBe(true);
+    expect(passtZurAdresse("Nordhäuser Straße 6, 99089 Erfurt", soll)).toBe(false);
+    expect(passtZurAdresse("Nordhäuser Straße 163, 99089 Erfurt", soll)).toBe(false);
+    expect(passtZurAdresse("Nordhäuser Straße 63, 99734 Nordhausen", soll)).toBe(false);
+    expect(passtZurAdresse("Magdeburger Allee 63, 99089 Erfurt", soll)).toBe(false);
+    expect(passtZurAdresse("99089 Erfurt (Ortsmitte)", soll)).toBe(false);
+    // So stand es am echten Formular nach der Wahl im Feld, und so nach dem Fehlgriff im ersten Probelauf.
+    expect(passtZurAdresse("Nordhäuser Str. 63, 99089 Erfurt-Andreasvorstadt, Deutschland", soll)).toBe(true);
+    expect(passtZurAdresse("Nordhauser Str. 6, 58640 Iserlohn, Deutschland", soll)).toBe(false);
+    // Der Kartendienst kürzt Straße zu Str.: Das Kennwort ist der Name ohne die Endung.
+    expect(passtZurAdresse("Hauptstr. 5, 99089 Erfurt, Deutschland", "Hauptstraße 5, 99089 Erfurt")).toBe(true);
+    expect(passtZurAdresse("Lange Str. 5, 99089 Erfurt, Deutschland", "Lange Straße 5, 99089 Erfurt")).toBe(true);
+    expect(passtZurAdresse("Kurze Str. 5, 99089 Erfurt, Deutschland", "Lange Straße 5, 99089 Erfurt")).toBe(false);
+    // Straßen mit kurzem erstem Wort: Das längste Wort zählt.
+    expect(passtZurAdresse("Am Hang 12, 99089 Erfurt", "Am Hang 12, 99089 Erfurt")).toBe(true);
+    expect(passtZurAdresse("An der Aue 4a, 99089 Erfurt", "An der Aue 4a, 99089 Erfurt")).toBe(true);
+    expect(passtZurAdresse("Am Berg 12, 99089 Erfurt", "Am Hang 12, 99089 Erfurt")).toBe(false);
+    // Eine Adresse ohne Straße und Hausnummer passt zu nichts, auch nicht zu sich selbst.
+    expect(passtZurAdresse("99089 Erfurt", "99089 Erfurt")).toBe(false);
+  });
+
+  it("vergleicht den Inhalt eines Feldes mit dem Sollwert, ohne sich von der Zahlform täuschen zu lassen", () => {
+    expect(gleicherWert("485000", 485000)).toBe(true);
+    expect(gleicherWert("485.000", 485000)).toBe(true);
+    expect(gleicherWert("485,000", 485000)).toBe(true);
+    expect(gleicherWert("4,5", 4.5)).toBe(true);
+    expect(gleicherWert("45", 4.5)).toBe(false);
+    expect(gleicherWert("1405", 140.5)).toBe(false);
+    expect(gleicherWert("", 0)).toBe(false);
+    expect(gleicherWert("Zeile eins\r\nZeile zwei", "Zeile eins\nZeile zwei")).toBe(true);
+    expect(gleicherWert("etwas anderes", "Zeile eins")).toBe(false);
+  });
+});

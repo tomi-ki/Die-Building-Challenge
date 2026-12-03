@@ -526,17 +526,35 @@ describe("Datenbank", () => {
     const datei = path.join(ordner, "alt.sqlite");
     // Stand nach Migration 1: eine Bewertung ohne die neuen Spalten.
     const neu = oeffneDb(datei);
+    neu.exec("DROP TABLE ph_lauf; DROP TABLE dossier;");
     neu.exec("DROP TABLE kontakt; DROP TABLE einwilligung; DROP TABLE zahlung; DROP TABLE mail; DROP TABLE dokument;");
     neu.exec("ALTER TABLE bewertung DROP COLUMN fragen_json; ALTER TABLE bewertung DROP COLUMN bilder_json;");
-    neu.exec("DELETE FROM schema_version WHERE version = 2");
+    neu.exec("DELETE FROM schema_version WHERE version >= 2");
     neu.exec("INSERT INTO vorgang (id, zustand, erstellt_am, geaendert_am) VALUES ('AAAAAAAAAAAAAAAAAAAAAA', 'geprueft', 'x', 'x')");
     neu.exec(`INSERT INTO bewertung (vorgang_id, score, bereiche_json, verworfen_json, hebel_json, kurzurteil, gewichte_fassung, pruefer, erstellt_am)
               VALUES ('AAAAAAAAAAAAAAAAAAAAAA', 48, '[]', '[]', '[]', 'kurz', 'gleich-1', 'attrappe', 'x')`);
     neu.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 2 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 3 });
     expect(db.prepare("SELECT score, fragen_json, bilder_json FROM bewertung").get()).toEqual({ score: 48, fragen_json: "[]", bilder_json: "[]" });
+    db.close();
+  });
+
+  it("zieht eine Datenbank aus Phase 2 auf den Stand mit Hausdossier, ohne etwas zu verlieren", async () => {
+    const datei = path.join(ordner, "p2.sqlite");
+    const alt = oeffneDb(datei);
+    alt.exec("DROP TABLE ph_lauf; DROP TABLE dossier; DELETE FROM schema_version WHERE version = 3");
+    alt.exec("INSERT INTO vorgang (id, zustand, erstellt_am, geaendert_am) VALUES ('BBBBBBBBBBBBBBBBBBBBBB', 'anzeige_fertig', 'x', 'x')");
+    alt.exec("INSERT INTO zahlung (vorgang_id, stufe, betrag_eur, erstellt_am) VALUES ('BBBBBBBBBBBBBBBBBBBBBB', 'anzeige', 15, 'x')");
+    alt.close();
+
+    const db = oeffneDb(datei);
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 3 });
+    expect(db.prepare("SELECT zustand FROM vorgang").get()).toEqual({ zustand: "anzeige_fertig" });
+    expect(db.prepare("SELECT stufe, betrag_eur FROM zahlung").get()).toEqual({ stufe: "anzeige", betrag_eur: 15 });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM dossier").get()).toEqual({ n: 0 });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM ph_lauf").get()).toEqual({ n: 0 });
     db.close();
   });
 });

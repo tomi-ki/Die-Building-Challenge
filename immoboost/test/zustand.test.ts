@@ -20,6 +20,8 @@ describe("Zustände", () => {
   it("kennt den Ausweg 'Mensch übernimmt' und den Zweig 'kein Ergebnis'", () => {
     expect(darfWechseln("ph_laeuft", "mensch_uebernimmt")).toBe(true);
     expect(darfWechseln("mensch_uebernimmt", "dossier_entwurf")).toBe(true);
+    expect(darfWechseln("mensch_uebernimmt", "ph_laeuft")).toBe(true);
+    expect(darfWechseln("mensch_uebernimmt", "freigegeben")).toBe(false);
     expect(darfWechseln("eingegeben", "kein_ergebnis")).toBe(true);
     for (const z of ZUSTAENDE) expect(darfWechseln("kein_ergebnis", z)).toBe(false);
   });

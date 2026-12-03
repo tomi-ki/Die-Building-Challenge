@@ -1,6 +1,6 @@
 # ImmoBoost - Spezifikation
 
-**Stand:** 03.12.2026 · **Status:** Go für P1 am 02.12.2026, P1 und P2 gebaut · **Branch:** `immoboost-bau` · **Phase:** als Nächstes P3 (PriceHubble)
+**Stand:** 03.12.2026 · **Status:** Go für P1 am 02.12.2026, P1 bis P3 gebaut · **Branch:** `immoboost-bau` · **Phase:** Halt vor dem ersten echten PriceHubble-Lauf
 
 > **TL;DR:** ImmoBoost prüft die Kleinanzeige eines Privatverkäufers kostenlos, liefert gegen bestätigte E-Mail einen Report und verkauft danach eine neue Anzeige (15 €) und ein Hausdossier (300 €). Der Makler, der ImmoBoost bewirbt, bekommt den Kontakt nur mit eigener Einwilligung des Verkäufers. Gebaut wird eine lokale Demo der ganzen Treppe für das Abgabe-Video am 13.12.2026. Zahlung und E-Mail-Versand sind simuliert.
 
@@ -55,7 +55,7 @@ Ein Durchlauf mit der Beispiel-Anzeige läuft auf einem Rechner von der Eingabe 
 
 **S6 Hausdossier**
 - **AK12:** Nach dem simulierten Bezahlknopf legt ein Browser-Skript im PriceHubble-Dash ein Dossier aus den Anzeigedaten an, lädt die Fotos hoch, exportiert das PDF und speichert es zum Vorgang (siehe ADR 0002).
-- **AK13:** Felder, die die Anzeige nicht hergibt, werden realistisch ergänzt. Jede ergänzte Angabe steht im Dossier in der Liste „Annahmen“ mit Grund. Qualität und Zustand werden nie pauschal auf die höchste Stufe gesetzt.
+- **AK13:** Felder, die die Anzeige nicht hergibt, werden realistisch ergänzt. Jede ergänzte Angabe steht im Dossier in der Liste „Annahmen“ mit Grund. Qualität und Zustand werden nie pauschal auf die höchste Stufe gesetzt. Pflichtangaben (Objektart, Baujahr, Wohnfläche) werden nie geraten: Fehlen sie, übernimmt ein Mensch. Sanierungsjahre und Energie-Label bleiben leer und stehen so in der Liste, statt erfunden zu werden.
 - **AK14:** Das Hausdossier ist ein PDF aus zwei Teilen: eigener Befund (8 Bereiche vollständig, 3 Verkaufskiller, Marktband in €/m², Kapitalbindung als Untergrenze, Fragen, Annahmenliste) und PriceHubble-PDF. Auf dem Deckblatt steht „Marktwertschätzung, kein Verkehrswertgutachten“.
 - **AK15:** Kein Dossier geht ohne Freigabe raus. Die Freigabeseite zeigt Vorschau, Annahmenliste und den Knopf „Freigeben und senden“. Scheitert das Skript, kann der Prüfer das PriceHubble-PDF von Hand hochladen.
 
@@ -112,8 +112,8 @@ Start: `npm install`, einmal `npm run einrichten` (Browser für die PDF-Erzeugun
 | `zahlung` | Stufe, Betrag, Zeitpunkt, Kennzeichen „simuliert“ (die Datenbank lässt nur simulierte Zahlungen zu) |
 | `mail` | Empfänger, Betreff, Inhalt, Zeitpunkt (Postfach-Ansicht) |
 | `dokument` | erzeugte Inhalte je Vorgang, bisher die neue Anzeige mit Nachher-Bewertung |
-| `dossier` | Annahmenliste, Pfade der PDFs, Freigabe durch, Freigabe am |
-| `ph_lauf` | Schritte mit Screenshot, Status, Link ins Dash |
+| `dossier` | Titel, Eingabe für PriceHubble mit Herkunft je Feld, PDF von PriceHubble (vom Skript oder von Hand), Link ins Dash, Freigabe durch, Freigabe am |
+| `ph_lauf` | Ziel (nachgebaute Seite oder echtes Dash), Status, Grund, Schritte mit Screenshot, Link ins Dash |
 | `lead` | Makler, Vorgang, Status, Notiz |
 | `ki_lauf` | Zweck, Modell, Tokens (Eingabe, Ausgabe, Cache), Kosten, Dauer |
 
@@ -121,7 +121,7 @@ Start: `npm install`, einmal `npm run einrichten` (Browser für die PDF-Erzeugun
 
 `eingegeben` → `geprueft` → `mail_offen` → `bestaetigt` → `report_fertig` → `anzeige_bezahlt` → `anzeige_fertig` → `dossier_bezahlt` → `ph_laeuft` → (`mensch_uebernimmt`) → `dossier_entwurf` → `freigegeben` → `gesendet`
 
-Dazu der Zweig `eingegeben` → `kein_ergebnis`, wenn die Prüfung nichts Verlässliches liefert. Jeder Übergang ist eine Funktion mit Test. Ein Zustand wird nie übersprungen.
+Dazu der Zweig `eingegeben` → `kein_ergebnis`, wenn die Prüfung nichts Verlässliches liefert. Von `mensch_uebernimmt` führen zwei Wege weiter: Der Prüfer lädt das PDF von Hand hoch (`dossier_entwurf`) oder startet den Lauf noch einmal (`ph_laeuft`). Jeder Übergang ist eine Funktion mit Test. Ein Zustand wird nie übersprungen.
 
 ## 10. KI-Bewertung
 
@@ -164,12 +164,24 @@ Grundlage: 4 $ je Million Eingabe-Tokens, 20 $ je Million Ausgabe-Tokens (Preisl
 
 Regeln und Prüfung der Nutzungsbedingungen in ADR 0002. Ablauf:
 
-1. Das Skript startet einen Browser mit eigenem Profil. Ist niemand angemeldet, wartet es, bis sich der Konto-Inhaber selbst angemeldet hat. Das Skript tippt nie ein Passwort.
-2. Es legt ein Dossier mit dem Titel `ImmoBoost-Demo <Vorgang>` an und füllt die Felder. Jedes Feld trägt die Herkunft `anzeige`, `foto` oder `annahme` mit Grund.
-3. Es lädt die Fotos hoch, wartet, bis der Export frei ist, und speichert das PDF.
-4. Jeder Schritt schreibt einen Screenshot ins Protokoll. Scheitert ein Schritt, steht der Vorgang auf `mensch_uebernimmt` mit Link ins Dash.
+1. Nach dem simulierten Kauf baut der Code die Eingabe für das Formular. Jedes Feld trägt seine Herkunft: `anzeige`, `foto`, `verkaeufer` (die Straße, die der Verkäufer beim Kauf freiwillig angibt), `annahme` (gesetzter Wert mit Grund) oder `leer` (bewusst frei gelassen, mit Grund).
+2. Pflichtangaben werden nie geraten. Fehlen Objektart, Baujahr, Wohnfläche oder eine Adresse, startet der Browser nicht und ein Mensch übernimmt.
+3. Das Skript startet einen Browser mit eigenem Profil. Ist niemand angemeldet, wartet es bis zu 5 Minuten auf den Konto-Inhaber. Es tippt nie ein Passwort und fotografiert keine Anmeldeseite.
+4. Es legt ein Dossier mit dem Titel `ImmoBoost-Demo <Anfang der Vorgangsnummer>` an und füllt die Felder. Qualität und Zustand setzt es von unten nach oben und nie auf die höchste Stufe. Es lädt die Fotos hoch, wartet, bis der Export frei ist, und speichert das PDF.
+5. Jeder Schritt schreibt einen Screenshot ins Protokoll unter `data/ph-protokolle/<Vorgang>/lauf-<Nr>/`, dazu die Datei `protokoll.json`. Fotografiert werden nur das Formular und das eigene Dossier.
+6. Scheitert ein Schritt, steht der Vorgang auf `mensch_uebernimmt` mit Grund und, wenn vorhanden, Link ins Dash. Der Prüfer lädt dann ein von Hand exportiertes PDF hoch oder startet den Lauf noch einmal.
+7. Es läuft höchstens ein Lauf zur selben Zeit. Ein bezahltes Dossier, das warten musste, startet danach von selbst. Gegen das echte Dash gibt es höchstens 5 Zugriffe in 24 Stunden (Läufe und Vermessungen zusammen).
+8. Scheitert ein Lauf gegen das echte Dash nach dem Klick auf „Dossier anlegen“, startet kein zweiter. Sonst läge dort ein Duplikat. Der Prüfer exportiert von Hand.
 
-Für automatische Tests gibt es eine nachgebaute Formularseite im Repo. Gegen das echte Dash läuft nur der Lauf, bei dem der Konto-Inhaber dabei ist.
+**Ziel des Laufs:** Ohne Schalter geht der Lauf an eine nachgebaute Formularseite im Repo (`/ph-nachbau`). Sie trägt die Beschriftungen des echten Formulars und bildet seine Fallen nach. Ihr PDF ist ein Platzhalter ohne Marktwertschätzung, und jede Seite sagt das. Das echte Dash ist nur das Ziel, wenn in der `.env` beide Schalter stehen: `PH_ZIEL=echt` und `PH_VERTRAG_GEPRUEFT=ja`.
+
+**Vermessung:** Das echte Formular ist seit dem 03.12.2026 vermessen (`docs/pricehubble-formular.md`). Das Skript arbeitet mit den festen Kennungen der Felder. Qualität hat 4 Stufen, Zustand 3. Beim Haus ist die Grundstücksfläche Pflicht, einen Garten kennt das Formular nur bei der Wohnung. Die Heizungsart fragt nur zentral oder dezentral. Nicht vermessen sind die Seite eines angelegten Dossiers und der Export.
+
+**Vor dem ersten echten Lauf:** Mit `PH_TROCKEN=ja` füllt das Skript das Formular aus und hält vor „Dossier anlegen“ an. `npm run ph:vermessen` liest die Bauart noch einmal, falls PriceHubble das Formular ändert.
+
+**Ansicht des Prüfers:** `/pruefer` zeigt Eingabe, Herkunft, Läufe und Screenshots. Sie ist in dieser Fassung ohne Anmeldung. Die Anmeldung für Prüfer und Makler kommt mit P4.
+
+**Stand 03.12.2026:** Gegen die nachgebaute Seite läuft das Skript, mit Tests. Das echte Formular ist vermessen. Gegen das echte Dash ist das Skript noch nie gelaufen.
 
 ## 13. Tests und Definition of Done
 
@@ -191,15 +203,15 @@ Für automatische Tests gibt es eine nachgebaute Formularseite im Repo. Gegen da
 | P4 | Hausdossier, Freigabe, Makler-Dashboard, Einwilligungen | | kurzer Stand |
 | P5 | Demo-Durchlauf, Tests, README, Drehbuch | Do 10.12. | Abnahme |
 
-**Stand 03.12.2026:** P0, P1 und P2 sind gebaut. Offen aus P1: der Lauf mit echtem API-Schlüssel und die Kostenmessung.
+**Stand 03.12.2026:** P0 bis P3 sind gebaut, P3 bis vor den ersten echten Lauf. Offen aus P1: der Lauf mit echtem API-Schlüssel und die Kostenmessung. Offen aus P3: Vermessung des echten Formulars und der erste echte Lauf, beides nur mit dem Konto-Inhaber.
 
 ## 15. Was der Konto-Inhaber liefern muss
 
 | Wann | Was | Dauer |
 |---|---|---|
 | vor dem ersten echten KI-Lauf in P1 | `ANTHROPIC_API_KEY` als Umgebungsvariable setzen | 5 Minuten |
-| vor P3 | den eigenen PriceHubble-Vertrag auf automatischen Zugriff und Weitergabe von Dossiers prüfen (ADR 0002) | 15 Minuten |
-| in P3 | einmal im Skript-Browser bei PriceHubble anmelden und den ersten Lauf ansehen | 20 Minuten |
+| vor P3 | den eigenen PriceHubble-Vertrag auf automatischen Zugriff und Weitergabe von Dossiers prüfen (ADR 0002). **Erledigt am 03.12.2026:** automatischer Zugriff laut Konto-Inhaber erlaubt. | 15 Minuten |
+| in P3 | in `.env` die zwei Schalter setzen, `npm run ph:vermessen` starten, im Fenster selbst anmelden, danach Probelauf und ersten Lauf ansehen | 30 Minuten |
 | in P5 | Demo abnehmen, Video aufnehmen | offen |
 
 ## 16. Offene Punkte fürs Team
@@ -212,3 +224,5 @@ Für automatische Tests gibt es eine nachgebaute Formularseite im Repo. Gegen da
 6. Aufbewahrung nach der Bestätigung: Wie lange bleiben Report, Adresse und Bilder gespeichert? Die Demo löscht nur Unbestätigtes.
 7. Titel-Länge bei Kleinanzeigen: Der Code prüft auf 65 Zeichen (unser Stand). Vor einem echten Betrieb am Portal nachmessen.
 8. Demo-Fotos: Die Bilder der Beispiel-Anzeige und des Musterexposés sind beschriftete Platzhalter. Für das Video braucht es erzeugte Beispielbilder.
+9. Adresse beim Hausdossier: Heute ist die Straße freiwillig, ohne sie gilt eine Näherung als Annahme. Die Lage bestimmt den Wert am stärksten. Soll die Straße Pflicht werden?
+10. Qualität und Zustand: Heute steht alles auf Stufe 2 von 4 als Annahme. Soll der Prüfer die Stufen vor dem Lauf setzen, oder schätzt die KI sie aus den Fotos (dann mit Herkunft `foto`)?

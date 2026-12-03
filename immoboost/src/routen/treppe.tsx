@@ -229,6 +229,7 @@ export function haengeTreppeAn(app: Hono<Umgebung>, t: AppTeile): void {
         preisEur={t.konfig.exposePreisEur}
         token={token(c)}
         zurueck={zurueck}
+        dossierFrei={istMindestens(z.v.zustand, "anzeige_fertig")}
       />,
     );
   });

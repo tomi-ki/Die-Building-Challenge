@@ -12,6 +12,8 @@ import { istDemoLink, istWebLink, ladeDemoAnzeige } from "./anzeige/demo.js";
 import { alsAnzeigentext, pruefeAnzeigenLink } from "./anzeige/kleinanzeigen.js";
 import { findeMakler, type Makler } from "./db.js";
 import type { AppTeile, Umgebung } from "./app-typen.js";
+import { erstelleNachbau } from "./ph/nachbau.js";
+import { haengeDossierAn } from "./routen/dossier.js";
 import { haengeTreppeAn } from "./routen/treppe.js";
 import { formularToken, istSitzungsId, neueSitzungsId, tokenStimmt } from "./sitzung.js";
 import { Hinweisseite } from "./views/ergebnis.js";
@@ -26,6 +28,7 @@ const STATISCH: Record<string, string> = {
   "app.js": "text/javascript; charset=utf-8",
 };
 
+const NACHBAU_PFAD = "/ph-nachbau";
 const MIN_TEXT = 80;
 const MAX_TEXT = 20_000;
 const MAX_ANFRAGE_BYTES = 210 * 1024 * 1024;
@@ -241,6 +244,12 @@ export function erstelleApp(t: AppTeile): Hono<Umgebung> {
 
   // Alles nach dem Gratis-Check: Report gegen E-Mail, Postfach, neue Anzeige, Musterexposé.
   haengeTreppeAn(app, t);
+
+  // Hausdossier für 300 €: Kauf, PriceHubble-Lauf, Ansicht des Prüfers.
+  haengeDossierAn(app, t);
+
+  // Die nachgebaute Formularseite gibt es nur, solange der Lauf nicht an das echte Dash geht.
+  if (t.konfig.ph.ziel === "nachbau") app.route(NACHBAU_PFAD, erstelleNachbau({ praefix: NACHBAU_PFAD }).app);
 
   app.get("/v/:id/bild/:nummer", (c) => {
     const pfad = bildPfad(t.db, t.konfig.datenOrdner, c.req.param("id"), Number(c.req.param("nummer")));

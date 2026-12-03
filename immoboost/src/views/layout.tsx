@@ -2,7 +2,7 @@ import { html } from "hono/html";
 import type { Child } from "hono/jsx";
 
 // Bei jeder Änderung an stil.css oder app.js hochzählen, sonst zeigt der Browser die alte Fassung.
-export const STAND = "3";
+export const STAND = "4";
 
 export interface WarteText {
   text: string;
@@ -11,7 +11,8 @@ export interface WarteText {
 
 const STANDARD_WARTEN: WarteText = { text: "Einen Moment bitte …", dauer: "Das dauert bis zu einer Minute." };
 
-export function Seite(props: { titel: string; children?: Child; warte?: WarteText }) {
+/** neuLadenSek: Die Seite lädt sich selbst neu, solange im Hintergrund etwas läuft. */
+export function Seite(props: { titel: string; children?: Child; warte?: WarteText; neuLadenSek?: number }) {
   const warte = props.warte ?? STANDARD_WARTEN;
   return html`<!doctype html>
 <html lang="de">
@@ -19,6 +20,7 @@ export function Seite(props: { titel: string; children?: Child; warte?: WarteTex
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${props.titel}</title>
+    ${props.neuLadenSek ? html`<meta http-equiv="refresh" content="${String(Math.round(props.neuLadenSek))}" />` : ""}
     <link rel="stylesheet" href="/static/stil.css?v=${STAND}" />
     <script src="/static/app.js?v=${STAND}" defer></script>
   </head>

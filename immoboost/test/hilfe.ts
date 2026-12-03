@@ -1,11 +1,11 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { erstelleApp } from "../src/app.js";
 import type { AppTeile } from "../src/app-typen.js";
 import type { AbrufErgebnis, AnzeigenAbrufer } from "../src/anzeige/abruf.js";
 import { ladeDemoAnzeige } from "../src/anzeige/demo.js";
-import { ladeGewichte, type Konfig } from "../src/config.js";
+import { ladeGewichte, ladePhKonfig, type Konfig, type PhKonfig } from "../src/config.js";
 import { holeGeheimnis, oeffneDb, saeeDemoDaten } from "../src/db.js";
 import { pruefeGewichte, type Gewichte } from "../src/domain/score.js";
 import { erstelleAttrappe, erstelleSchreibAttrappe } from "../src/ki/attrappe.js";
@@ -13,6 +13,7 @@ import type { AnzeigenPruefer, AnzeigenSchreiber, PruefErgebnis } from "../src/k
 import { BewertungSchema, NeueAnzeigeSchema, type KiBewertung } from "../src/ki/schema.js";
 import { erstellePostfachMailer } from "../src/mail/mailer.js";
 import type { PdfErzeuger } from "../src/pdf/erzeuger.js";
+import type { PhAuftrag, PhErgebnis, PhSchritt, PhTreiber } from "../src/ph/treiber.js";
 import { Mengenbegrenzer } from "../src/sitzung.js";
 
 export const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -67,6 +68,51 @@ export function falschesPdf(): PdfErzeuger & { seiten: string[] } {
   };
 }
 
+/**
+ * PriceHubble-Treiber für Tests: öffnet keinen Browser. Ohne Vorgabe gelingt der Lauf und
+ * hinterlässt ein kleines PDF. Mit Vorgabe liefert er genau dieses Ergebnis.
+ */
+export function falscherTreiber(
+  ergebnis?: PhErgebnis,
+  ziel: "nachbau" | "echt" = "nachbau",
+): PhTreiber & { auftraege: PhAuftrag[]; setze(e: PhErgebnis | undefined): void; halteAn(): () => void } {
+  const auftraege: PhAuftrag[] = [];
+  let warte: Promise<void> | null = null;
+  return {
+    ziel,
+    auftraege,
+    /** Legt fest, wie der nächste Lauf ausgeht. */
+    setze(e: PhErgebnis | undefined): void {
+      ergebnis = e;
+    },
+    /** Der nächste Lauf bleibt stehen, bis die zurückgegebene Funktion gerufen wird. */
+    halteAn(): () => void {
+      let weiter = (): void => {};
+      warte = new Promise<void>((fertig) => (weiter = fertig));
+      return weiter;
+    },
+    async fuehreAus(a: PhAuftrag, melde: (s: PhSchritt) => void): Promise<PhErgebnis> {
+      auftraege.push(a);
+      if (warte) {
+        await warte;
+        warte = null;
+      }
+      melde({ name: "formular_offen", ok: true, text: "Das Formular ist offen.", screenshot: null, zeit: new Date().toISOString() });
+      const r = ergebnis ?? { ok: true, dossierUrl: "http://127.0.0.1:8810/ph-nachbau/dossier/test", hinweise: [] };
+      // Wie der echte Treiber: Vor dem Klick auf "Dossier anlegen" steht ein eigener Schritt im Protokoll.
+      if (r.ok || ["anlegen", "fremdes_dossier", "export"].includes(r.grund)) {
+        melde({ name: "anlegen_klick", ok: true, text: "Klick auf „Dossier anlegen“.", screenshot: null, zeit: new Date().toISOString() });
+      }
+      if (r.ok) {
+        mkdirSync(path.dirname(a.pdfZiel), { recursive: true });
+        writeFileSync(a.pdfZiel, "%PDF-1.7 Test " + "x".repeat(200));
+      }
+      melde({ name: r.ok ? "export" : "abbruch", ok: r.ok, text: r.ok ? "Das PDF ist gespeichert." : r.detail, screenshot: null, zeit: new Date().toISOString() });
+      return r;
+    },
+  };
+}
+
 /** Prüfer, der immer dieselbe Antwort gibt und sich wie die echte KI ausweist. */
 export const festerPruefer = (antwort: KiBewertung, nachher: KiBewertung = antwort): AnzeigenPruefer => ({
   name: "claude",
@@ -94,6 +140,8 @@ export interface BauOptionen {
   abrufeProStunde?: number;
   exposePreisEur?: number;
   pdf?: PdfErzeuger;
+  ph?: Partial<PhKonfig>;
+  treiber?: PhTreiber;
 }
 
 /** Baut die App mit einer Datenbank im Arbeitsspeicher und Attrappen für alles, was nach außen ginge. */
@@ -112,6 +160,7 @@ export function baueApp(o: BauOptionen) {
     abrufeProStunde,
     exposePreisEur: o.exposePreisEur ?? 0,
     gewichte: ladeGewichte(),
+    ph: { ...ladePhKonfig({}, 8810), profilOrdner: path.join(o.ordner, "pw-profil"), ...o.ph },
   };
   const db = oeffneDb(":memory:");
   saeeDemoDaten(db);
@@ -124,6 +173,8 @@ export function baueApp(o: BauOptionen) {
     schreiber: o.schreiber ?? demoSchreiber(),
     mailer: erstellePostfachMailer(db),
     pdf,
+    ph: o.treiber ?? falscherTreiber(),
+    phSperre: { aktiv: null },
     log: (ereignis, daten) => {
       ereignisse.push({ ereignis, daten });
     },

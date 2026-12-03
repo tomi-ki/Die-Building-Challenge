@@ -1,0 +1,10 @@
+{
+  "hinweis": "Näherungsadressen für das Hausdossier, von Hand gepflegt. Gilt nur, wenn der Verkäufer keine Straße angibt. Jede Verwendung steht im Dossier als Annahme.",
+  "stand": "2026-12-03",
+  "orte": {
+    "99089": {
+      "adresse": "Nordhäuser Straße 63, 99089 Erfurt",
+      "hinweis": "öffentliche Adresse der Universität Erfurt"
+    }
+  }
+}

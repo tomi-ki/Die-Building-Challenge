@@ -9,8 +9,10 @@ import { erstelleAttrappe, erstelleSchreibAttrappe } from "./ki/attrappe.js";
 import { erstelleClaudePruefer, erstelleClaudeSchreiber } from "./ki/claude.js";
 import { erstellePostfachMailer } from "./mail/mailer.js";
 import { erstellePlaywrightPdf } from "./pdf/erzeuger.js";
+import { erstellePlaywrightTreiber } from "./ph/treiber.js";
 import { Mengenbegrenzer } from "./sitzung.js";
 import type { Protokoll } from "./vorgang/dienst.js";
+import { raeumeHaengendeLaeufeAuf } from "./vorgang/dossier.js";
 import { loescheUnbestaetigte } from "./vorgang/loeschen.js";
 
 const envDatei = path.join(WURZEL, ".env");
@@ -37,6 +39,10 @@ const schreiber = konfig.apiSchluesselDa
   ? erstelleClaudeSchreiber(konfig.modell)
   : erstelleSchreibAttrappe(demo("attrappe-anzeige.json"));
 const pdf = erstellePlaywrightPdf();
+const ph = erstellePlaywrightTreiber(konfig.ph);
+
+// Läufe, die ein früherer Prozess nicht beendet hat, gehen an einen Menschen.
+raeumeHaengendeLaeufeAuf({ db, log });
 
 const app = erstelleApp({
   db,
@@ -45,6 +51,8 @@ const app = erstelleApp({
   schreiber,
   mailer: erstellePostfachMailer(db),
   pdf,
+  ph,
+  phSperre: { aktiv: null },
   log,
   geheimnis: holeGeheimnis(db),
   begrenzer: new Mengenbegrenzer(konfig.checksProStunde, 60 * 60 * 1000),
@@ -65,7 +73,13 @@ raeumeAuf();
 setInterval(raeumeAuf, 60 * 60 * 1000).unref();
 
 const server = serve({ fetch: app.fetch, hostname: konfig.host, port: konfig.port }, (info) => {
-  log("start", { adresse: `http://${konfig.host}:${info.port}`, ki: pruefer.name, modell: konfig.modell });
+  log("start", { adresse: `http://${konfig.host}:${info.port}`, ki: pruefer.name, modell: konfig.modell, pricehubble: konfig.ph.ziel });
+  if (process.env.PH_ZIEL?.trim() === "echt" && konfig.ph.ziel !== "echt") {
+    console.log("Hinweis: PH_ZIEL=echt gilt erst mit PH_VERTRAG_GEPRUEFT=ja. Der Lauf geht an die nachgebaute Seite.");
+  }
+  if (konfig.ph.ziel === "echt") {
+    console.log("Achtung: Der PriceHubble-Lauf geht an das echte Dash. Anmeldung nur durch den Konto-Inhaber im Fenster.");
+  }
   if (pruefer.name === "attrappe") {
     console.log("Hinweis: Kein ANTHROPIC_API_KEY gesetzt. Die Demo arbeitet nur mit der Beispiel-Anzeige und festen Antworten.");
   }

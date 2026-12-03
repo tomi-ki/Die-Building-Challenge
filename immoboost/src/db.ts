@@ -115,6 +115,34 @@ const MIGRATIONEN: string[] = [
     PRIMARY KEY (vorgang_id, art)
   );
   `,
+  // 3: Hausdossier (Eingabe für PriceHubble mit Herkunft je Feld) und Protokoll der Läufe
+  `
+  CREATE TABLE dossier (
+    vorgang_id TEXT PRIMARY KEY REFERENCES vorgang(id) ON DELETE CASCADE,
+    titel TEXT NOT NULL,
+    eingabe_json TEXT NOT NULL,
+    ph_pdf TEXT,
+    ph_pdf_quelle TEXT CHECK (ph_pdf_quelle IN ('skript', 'hand')),
+    ph_url TEXT,
+    freigabe_durch TEXT,
+    freigabe_am TEXT,
+    erstellt_am TEXT NOT NULL,
+    geaendert_am TEXT NOT NULL
+  );
+  CREATE TABLE ph_lauf (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    vorgang_id TEXT NOT NULL REFERENCES vorgang(id) ON DELETE CASCADE,
+    ziel TEXT NOT NULL CHECK (ziel IN ('nachbau', 'echt')),
+    status TEXT NOT NULL CHECK (status IN ('laeuft', 'fertig', 'mensch_uebernimmt')),
+    grund TEXT,
+    detail TEXT,
+    dash_url TEXT,
+    schritte_json TEXT NOT NULL DEFAULT '[]',
+    gestartet_am TEXT NOT NULL,
+    beendet_am TEXT
+  );
+  CREATE INDEX ph_lauf_vorgang ON ph_lauf(vorgang_id);
+  `,
 ];
 
 export function oeffneDb(pfad: string): DatabaseSync {

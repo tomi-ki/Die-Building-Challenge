@@ -1,4 +1,5 @@
 import type { Browser } from "playwright";
+import "../pw-pfad.js";
 
 /** Macht aus einer fertigen HTML-Seite ein PDF im Format A4. */
 export interface PdfErzeuger {

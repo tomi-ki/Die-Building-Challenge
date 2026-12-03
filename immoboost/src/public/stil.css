@@ -422,3 +422,54 @@ input[type="email"] {
 .ex-bilder { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .ex-bilder .ex-bild { margin: 0; }
 .ex-sperre { padding-top: 16px; padding-bottom: 22px; }
+
+/* ---- Hausdossier: Angebot, Stand, Prüfer ---- */
+input[type="text"] {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+  padding: 11px 12px;
+}
+.annahmen { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; }
+.annahmen li { padding: 12px 14px; background: var(--karte); border: 1px solid var(--linie); border-radius: 10px; }
+.annahmen p { margin: 6px 0 0; font-size: 15px; color: var(--tinte-2); }
+.marke-annahme {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: #fff4d6;
+  border: 1px solid #ecd28a;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.lauf-schritte { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.lauf-schritte li.ok::marker { color: var(--gut); }
+.lauf-schritte li.offen { color: var(--akzent-dunkel); }
+.lauf-schritte li.laeuft { color: var(--tinte-2); list-style: none; }
+.lauf { margin-top: 14px; }
+.lauf h3 { margin-top: 0; }
+.protokoll { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.protokoll li {
+  display: grid;
+  grid-template-columns: 1fr 200px;
+  gap: 14px;
+  align-items: start;
+  padding: 10px 0;
+  border-top: 1px solid var(--linie);
+}
+.protokoll li.offen strong { color: var(--schwach); }
+.protokoll p { margin: 4px 0 0; font-size: 15px; }
+.protokoll img { display: block; width: 200px; height: auto; max-height: 150px; object-fit: cover; object-position: top; border: 1px solid var(--linie); border-radius: 6px; }
+.herkunft th { width: 28%; }
+.h { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 13px; border: 1px solid var(--linie); white-space: nowrap; }
+.h-anzeige, .h-foto { background: #e8f3ec; border-color: #b9d8c5; }
+.h-verkaeufer { background: #e6eef7; border-color: #b9cde3; }
+.h-annahme { background: #fff4d6; border-color: #ecd28a; }
+.h-leer { background: #f0ece4; color: var(--tinte-2); }
+@media (max-width: 640px) {
+  .protokoll li { grid-template-columns: 1fr; }
+}

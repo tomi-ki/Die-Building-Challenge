@@ -29,7 +29,8 @@ const ERLAUBT: Record<Zustand, readonly Zustand[]> = {
   anzeige_fertig: ["dossier_bezahlt"],
   dossier_bezahlt: ["ph_laeuft"],
   ph_laeuft: ["dossier_entwurf", "mensch_uebernimmt"],
-  mensch_uebernimmt: ["dossier_entwurf"],
+  // Der Prüfer lädt das PDF von Hand hoch oder startet den Lauf noch einmal.
+  mensch_uebernimmt: ["dossier_entwurf", "ph_laeuft"],
   dossier_entwurf: ["freigegeben"],
   freigegeben: ["gesendet"],
   gesendet: [],

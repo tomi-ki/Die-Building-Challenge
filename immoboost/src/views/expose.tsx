@@ -42,6 +42,8 @@ export function MusterExpose(p: {
   preisEur: number;
   token: string;
   zurueck: string;
+  /** Das Hausdossier gibt es erst nach der neuen Anzeige. */
+  dossierFrei: boolean;
 }) {
   const { m } = p;
   return (
@@ -133,10 +135,15 @@ export function MusterExpose(p: {
             Für Ihr Haus entsteht so ein Dokument mit dem Hausdossier: unser ganzer Befund, eine Marktwertschätzung und
             alle Annahmen offen ausgewiesen. Ein Mensch prüft es, bevor es zu Ihnen geht.
           </p>
-          <button type="button" class="haupt" disabled>
-            Hausdossier für {euro(300)}
-          </button>
-          <p class="hilfe mitte">Dieser Schritt folgt im nächsten Bauabschnitt.</p>
+          {p.dossierFrei ? (
+            <a class="knopf breit" href={`/v/${p.v.id}/dossier-angebot`}>
+              Hausdossier für {euro(300)} ansehen
+            </a>
+          ) : (
+            <p class="hilfe">
+              Das Hausdossier baut auf Ihrer neuen Anzeige auf. <a href={`/v/${p.v.id}/angebot`}>Zuerst die neue Anzeige</a>
+            </p>
+          )}
         </section>
 
         <p class="mitte">

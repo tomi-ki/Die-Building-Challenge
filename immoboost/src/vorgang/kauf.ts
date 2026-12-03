@@ -37,7 +37,7 @@ export type KaufErgebnis = { ok: true } | { ok: false; grund: "zustand" | "laeuf
 // Schützt vor doppeltem Erzeugen, wenn jemand den Knopf zweimal drückt.
 const inArbeit = new Set<string>();
 
-function bucheZahlung(d: Abhaengigkeiten, id: string, stufe: "anzeige" | "expose", betragEur: number): void {
+export function bucheZahlung(d: Abhaengigkeiten, id: string, stufe: "anzeige" | "expose" | "dossier", betragEur: number): void {
   d.db
     .prepare("INSERT INTO zahlung (vorgang_id, stufe, betrag_eur, simuliert, erstellt_am) VALUES (?, ?, ?, 1, ?)")
     .run(id, stufe, betragEur, jetzt());

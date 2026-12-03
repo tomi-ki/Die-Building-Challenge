@@ -1,0 +1,449 @@
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import type { DatabaseSync } from "node:sqlite";
+import { jetzt } from "../db.js";
+import type { Zustand } from "../domain/zustand.js";
+import type { Eckdaten } from "../ki/schema.js";
+import {
+  baueDossierEingabe,
+  dossierTitel,
+  istStrasseMitNummer,
+  ladeNaeherungen,
+  type DossierEingabe,
+} from "../ph/felder.js";
+import type { PhErgebnis, PhGrund, PhSchritt, PhTreiber } from "../ph/treiber.js";
+import { echteZugriffe24h, merkeEchtenZugriff } from "../ph/zaehler.js";
+import { istVorgangsId, ladeAnzeigentext, ladeVorgang, leseZustand, setzeZustand, type Abhaengigkeiten } from "./dienst.js";
+import { bucheZahlung } from "./kauf.js";
+
+// Stufe 300 €: Hausdossier. Dieser Teil kauft (simuliert), baut die Eingabe für PriceHubble,
+// startet den Browser-Lauf und hält dessen Protokoll fest. Scheitert der Lauf, übernimmt ein Mensch.
+
+export const PREIS_DOSSIER_EUR = 300;
+export const MAX_PDF_BYTES = 30 * 1024 * 1024;
+
+/** Höchstens ein Lauf zur selben Zeit (ADR 0002). Die App hält genau ein solches Objekt. */
+export interface LaufSperre {
+  aktiv: string | null;
+}
+
+export interface DossierTeile extends Abhaengigkeiten {
+  ph: PhTreiber;
+  phSperre: LaufSperre;
+}
+
+export interface DossierAnsicht {
+  titel: string;
+  eingabe: DossierEingabe;
+  phPdf: string | null;
+  phPdfQuelle: "skript" | "hand" | null;
+  phUrl: string | null;
+  erstelltAm: string;
+}
+
+export interface LaufAnsicht {
+  id: number;
+  ziel: "nachbau" | "echt";
+  status: "laeuft" | "fertig" | "mensch_uebernimmt";
+  grund: PhGrund | null;
+  detail: string | null;
+  dashUrl: string | null;
+  schritte: PhSchritt[];
+  gestartetAm: string;
+  beendetAm: string | null;
+}
+
+const dossierOrdner = (datenOrdner: string, id: string): string => path.join(datenOrdner, "dossier", id);
+/** Der Link ins Dash kommt aus dem Browser. Gespeichert wird er nur, wenn er eine Webadresse ist. */
+const webLink = (url: string | null): string | null => (url && (url.startsWith("https://") || url.startsWith("http://")) ? url : null);
+const protokollOrdner = (datenOrdner: string, id: string, lauf: number): string =>
+  path.join(datenOrdner, "ph-protokolle", id, `lauf-${lauf}`);
+
+/** Die Eingabe für PriceHubble, wie sie aus der Anzeige und der Angabe des Verkäufers entsteht. */
+export function baueEingabe(d: Pick<Abhaengigkeiten, "db" | "konfig">, id: string, strasse: string): DossierEingabe | null {
+  const v = ladeVorgang(d.db, id);
+  const text = ladeAnzeigentext(d.db, id);
+  if (!v?.eckdaten || text === null) return null;
+  return baueDossierEingabe({
+    eckdaten: v.eckdaten,
+    text,
+    strasse,
+    naeherung: ladeNaeherungen(path.join(d.konfig.demoOrdner, "naeherung-adressen.json")),
+  });
+}
+
+export type DossierKauf = { ok: true } | { ok: false; grund: "zustand" | "strasse" };
+
+/**
+ * Simulierter Kauf des Hausdossiers. Legt die Eingabe für PriceHubble mit der Herkunft jedes
+ * Feldes fest. Die Straße ist freiwillig: Ohne sie gilt eine Näherung, die als Annahme im Dossier steht.
+ */
+export function kaufeDossier(d: Abhaengigkeiten, id: string, strasse: string): DossierKauf {
+  if (leseZustand(d.db, id) !== "anzeige_fertig") return { ok: false, grund: "zustand" };
+  const s = strasse.trim();
+  if (s && !istStrasseMitNummer(s)) return { ok: false, grund: "strasse" };
+  const eingabe = baueEingabe(d, id, s);
+  if (!eingabe) return { ok: false, grund: "zustand" };
+  const zeit = jetzt();
+  d.db.exec("BEGIN");
+  try {
+    bucheZahlung(d, id, "dossier", PREIS_DOSSIER_EUR);
+    d.db
+      .prepare("INSERT INTO dossier (vorgang_id, titel, eingabe_json, erstellt_am, geaendert_am) VALUES (?, ?, ?, ?, ?)")
+      .run(id, dossierTitel(id), JSON.stringify(eingabe), zeit, zeit);
+    setzeZustand(d.db, id, "dossier_bezahlt");
+    d.db.exec("COMMIT");
+  } catch (fehler) {
+    d.db.exec("ROLLBACK");
+    throw fehler;
+  }
+  d.log("dossier_bezahlt", {
+    vorgang: id,
+    annahmen: eingabe.felder.filter((f) => f.herkunft === "annahme").length,
+    hindernisse: eingabe.hindernisse.length,
+  });
+  return { ok: true };
+}
+
+export function ladeDossier(d: Pick<Abhaengigkeiten, "db">, id: string): DossierAnsicht | null {
+  if (!istVorgangsId(id)) return null;
+  const z = d.db.prepare("SELECT * FROM dossier WHERE vorgang_id = ?").get(id) as
+    | {
+        titel: string;
+        eingabe_json: string;
+        ph_pdf: string | null;
+        ph_pdf_quelle: "skript" | "hand" | null;
+        ph_url: string | null;
+        erstellt_am: string;
+      }
+    | undefined;
+  if (!z) return null;
+  return {
+    titel: z.titel,
+    eingabe: JSON.parse(z.eingabe_json) as DossierEingabe,
+    phPdf: z.ph_pdf,
+    phPdfQuelle: z.ph_pdf_quelle,
+    phUrl: z.ph_url,
+    erstelltAm: z.erstellt_am,
+  };
+}
+
+interface LaufZeile {
+  id: number;
+  ziel: "nachbau" | "echt";
+  status: "laeuft" | "fertig" | "mensch_uebernimmt";
+  grund: PhGrund | null;
+  detail: string | null;
+  dash_url: string | null;
+  schritte_json: string;
+  gestartet_am: string;
+  beendet_am: string | null;
+}
+
+/** Alle Läufe eines Vorgangs, der neueste zuerst. */
+export function ladeLaeufe(d: Pick<Abhaengigkeiten, "db">, id: string): LaufAnsicht[] {
+  if (!istVorgangsId(id)) return [];
+  const zeilen = d.db.prepare("SELECT * FROM ph_lauf WHERE vorgang_id = ? ORDER BY id DESC").all(id) as unknown as LaufZeile[];
+  return zeilen.map((z) => ({
+    id: z.id,
+    ziel: z.ziel,
+    status: z.status,
+    grund: z.grund,
+    detail: z.detail,
+    dashUrl: z.dash_url,
+    schritte: JSON.parse(z.schritte_json) as PhSchritt[],
+    gestartetAm: z.gestartet_am,
+    beendetAm: z.beendet_am,
+  }));
+}
+
+export interface DossierZeile {
+  id: string;
+  titel: string;
+  zustand: Zustand;
+  ort: string | null;
+  objekt: string | null;
+  erstelltAm: string;
+  laeufe: number;
+}
+
+/** Übersicht für den Prüfer: alle Vorgänge mit bezahltem Hausdossier, der neueste zuerst. */
+export function listeDossiers(d: Pick<Abhaengigkeiten, "db">): DossierZeile[] {
+  const zeilen = d.db
+    .prepare(
+      `SELECT v.id, v.zustand, d.titel, d.erstellt_am, a.eckdaten_json,
+              (SELECT COUNT(*) FROM ph_lauf l WHERE l.vorgang_id = v.id) AS laeufe
+         FROM dossier d JOIN vorgang v ON v.id = d.vorgang_id JOIN anzeige a ON a.vorgang_id = v.id
+        ORDER BY d.erstellt_am DESC`,
+    )
+    .all() as unknown as { id: string; zustand: Zustand; titel: string; erstellt_am: string; eckdaten_json: string | null; laeufe: number }[];
+  return zeilen.map((z) => {
+    const e = z.eckdaten_json ? (JSON.parse(z.eckdaten_json) as Eckdaten) : null;
+    return {
+      id: z.id,
+      titel: z.titel,
+      zustand: z.zustand,
+      ort: e ? [e.plz, e.ort].filter(Boolean).join(" ") || null : null,
+      objekt: e?.titel ?? null,
+      erstelltAm: z.erstellt_am,
+      laeufe: z.laeufe,
+    };
+  });
+}
+
+function fotoPfade(db: DatabaseSync, datenOrdner: string, id: string): string[] {
+  const zeilen = db.prepare("SELECT datei FROM bild WHERE vorgang_id = ? ORDER BY nummer").all(id) as unknown as { datei: string }[];
+  return zeilen.map((z) => path.join(datenOrdner, "uploads", id, z.datei));
+}
+
+/** Name des Schritts, ab dem im Dash ein Dossier liegen kann. Der Treiber meldet ihn direkt vor dem Klick. */
+export const SCHRITT_ANLEGEN = "anlegen_klick";
+
+export type LaufStart = { ok: true; fertig: Promise<void> } | { ok: false; grund: "zustand" | "belegt" | "doppelt" };
+
+/**
+ * Startet den PriceHubble-Lauf im Hintergrund. Erlaubt nach dem Kauf und, als neuer Versuch,
+ * wenn ein Mensch übernommen hat. Läuft schon ein Lauf, startet kein zweiter.
+ */
+export function starteLauf(d: DossierTeile, id: string, o: { vorhandenesDossier?: string } = {}): LaufStart {
+  const zustand = leseZustand(d.db, id);
+  if (zustand !== "dossier_bezahlt" && zustand !== "mensch_uebernimmt") return { ok: false, grund: "zustand" };
+  const dossier = ladeDossier(d, id);
+  if (!dossier) return { ok: false, grund: "zustand" };
+  // Am echten Dash kein zweiter Versuch, wenn ein früherer Lauf schon auf "Dossier anlegen" geklickt hat:
+  // Dort liegt dann wahrscheinlich ein Dossier, ein neuer Lauf würde ein Duplikat anlegen. Der Weg ist der Hand-Upload.
+  // Mit dem Link eines vorhandenen eigenen Dossiers wird nur exportiert. Dann entsteht kein zweites.
+  if (!o.vorhandenesDossier && d.ph.ziel === "echt" && ladeLaeufe(d, id).some((l) => l.schritte.some((s) => s.name === SCHRITT_ANLEGEN))) {
+    return { ok: false, grund: "doppelt" };
+  }
+  if (d.phSperre.aktiv) return { ok: false, grund: "belegt" };
+  d.phSperre.aktiv = id;
+  let lauf: number;
+  try {
+    d.db.exec("BEGIN");
+    try {
+      setzeZustand(d.db, id, "ph_laeuft");
+      const r = d.db
+        .prepare("INSERT INTO ph_lauf (vorgang_id, ziel, status, gestartet_am) VALUES (?, ?, 'laeuft', ?)")
+        .run(id, d.ph.ziel, jetzt());
+      lauf = Number(r.lastInsertRowid);
+      d.db.exec("COMMIT");
+    } catch (fehler) {
+      d.db.exec("ROLLBACK");
+      throw fehler;
+    }
+  } catch (fehler) {
+    d.phSperre.aktiv = null;
+    throw fehler;
+  }
+  const fertig = fuehreAus(d, id, lauf, dossier, o.vorhandenesDossier)
+    .catch((fehler: unknown) => rette(d, id, lauf, fehler))
+    .finally(() => {
+      d.phSperre.aktiv = null;
+      starteWartenden(d);
+    });
+  // Das Log darf den Lauf nicht aufhalten: Es steht hinter der Kette, die die Sperre wieder löst.
+  try {
+    d.log("ph_start", { vorgang: id, lauf, ziel: d.ph.ziel });
+  } catch {
+    // Ein volles Log ist kein Grund, die Sperre hängen zu lassen.
+  }
+  return { ok: true, fertig };
+}
+
+/** Ein Lauf ist außerhalb des Treibers gescheitert: Lauf und Vorgang gehen an einen Menschen, statt zu hängen. */
+function rette(d: DossierTeile, id: string, lauf: number, fehler: unknown): void {
+  const detail = String(fehler).split("\n")[0]!.slice(0, 300);
+  try {
+    d.db
+      .prepare("UPDATE ph_lauf SET status = 'mensch_uebernimmt', grund = 'fehler', detail = ?, beendet_am = ? WHERE id = ? AND status = 'laeuft'")
+      .run(detail, jetzt(), lauf);
+    if (leseZustand(d.db, id) === "ph_laeuft") setzeZustand(d.db, id, "mensch_uebernimmt", { grund: "fehler", detail });
+    d.log("ph_fehler", { vorgang: id, lauf, fehler: detail });
+  } catch {
+    // Mehr geht hier nicht. Beim nächsten Start räumt raeumeHaengendeLaeufeAuf auf.
+  }
+}
+
+/** Nach jedem Lauf: Wartet ein bezahltes Dossier, weil die Sperre belegt war, startet es jetzt. */
+function starteWartenden(d: DossierTeile): void {
+  try {
+    const naechster = d.db
+      .prepare(
+        "SELECT v.id FROM vorgang v JOIN dossier x ON x.vorgang_id = v.id WHERE v.zustand = 'dossier_bezahlt' ORDER BY x.erstellt_am LIMIT 1",
+      )
+      .get() as { id: string } | undefined;
+    if (naechster) starteLauf(d, naechster.id);
+  } catch (fehler) {
+    d.log("ph_fehler", { fehler: String(fehler) });
+  }
+}
+
+async function fuehreAus(d: DossierTeile, id: string, lauf: number, dossier: DossierAnsicht, vorhandenesDossier?: string): Promise<void> {
+  const { db, konfig } = d;
+  const schritte: PhSchritt[] = [];
+  const ordner = protokollOrdner(konfig.datenOrdner, id, lauf);
+  const pdfName = `pricehubble-lauf-${lauf}.pdf`;
+  const merke = db.prepare("UPDATE ph_lauf SET schritte_json = ? WHERE id = ?");
+
+  let ergebnis: PhErgebnis;
+  if (dossier.eingabe.hindernisse.length > 0) {
+    // Pflichtangaben fehlen: Der Browser startet gar nicht erst.
+    ergebnis = { ok: false, grund: "angaben_fehlen", detail: dossier.eingabe.hindernisse.join(" "), dossierUrl: null };
+  } else if (d.ph.ziel === "echt" && echteZugriffe24h(konfig.ph.profilOrdner) >= konfig.ph.laeufeProTag) {
+    ergebnis = {
+      ok: false,
+      grund: "tageslimit",
+      detail: `Mehr als ${konfig.ph.laeufeProTag} Zugriffe auf das Dash in 24 Stunden startet das Skript nicht.`,
+      dossierUrl: null,
+    };
+  } else {
+    // Gezählt wird nur, was wirklich einen Browser gegen das echte Dash startet.
+    if (d.ph.ziel === "echt") merkeEchtenZugriff(konfig.ph.profilOrdner);
+    try {
+      ergebnis = await d.ph.fuehreAus(
+        {
+          titel: dossier.titel,
+          eingabe: dossier.eingabe,
+          fotos: fotoPfade(db, konfig.datenOrdner, id),
+          protokollOrdner: ordner,
+          pdfZiel: path.join(dossierOrdner(konfig.datenOrdner, id), pdfName),
+          vorhandenesDossier,
+        },
+        (s) => {
+          schritte.push(s);
+          merke.run(JSON.stringify(schritte), lauf);
+        },
+      );
+    } catch (fehler) {
+      ergebnis = { ok: false, grund: "fehler", detail: String(fehler).split("\n")[0]!.slice(0, 300), dossierUrl: null };
+    }
+  }
+
+  // Ein Lauf schließt nur seinen eigenen Stand ab. Hat inzwischen jemand anderes den Lauf beendet
+  // (Aufräumen nach einem Neustart), wird das Ergebnis verworfen.
+  const offen = db.prepare("SELECT status FROM ph_lauf WHERE id = ?").get(lauf) as { status: string } | undefined;
+  if (offen?.status !== "laeuft") {
+    d.log("ph_verworfen", { vorgang: id, lauf, ok: ergebnis.ok });
+    return;
+  }
+
+  const dashUrl = webLink(ergebnis.dossierUrl);
+  const zeit = jetzt();
+  db.exec("BEGIN");
+  try {
+    if (ergebnis.ok) {
+      db.prepare("UPDATE ph_lauf SET status = 'fertig', detail = ?, dash_url = ?, schritte_json = ?, beendet_am = ? WHERE id = ?").run(
+        ergebnis.hinweise.join(" ") || null,
+        dashUrl,
+        JSON.stringify(schritte),
+        zeit,
+        lauf,
+      );
+      db.prepare("UPDATE dossier SET ph_pdf = ?, ph_pdf_quelle = 'skript', ph_url = ?, geaendert_am = ? WHERE vorgang_id = ?").run(
+        pdfName,
+        dashUrl,
+        zeit,
+        id,
+      );
+      setzeZustand(db, id, "dossier_entwurf");
+    } else {
+      db.prepare(
+        "UPDATE ph_lauf SET status = 'mensch_uebernimmt', grund = ?, detail = ?, dash_url = ?, schritte_json = ?, beendet_am = ? WHERE id = ?",
+      ).run(ergebnis.grund, ergebnis.detail, dashUrl, JSON.stringify(schritte), zeit, lauf);
+      if (dashUrl) {
+        db.prepare("UPDATE dossier SET ph_url = ?, geaendert_am = ? WHERE vorgang_id = ?").run(dashUrl, zeit, id);
+      }
+      setzeZustand(db, id, "mensch_uebernimmt", { grund: ergebnis.grund, detail: ergebnis.detail });
+    }
+    db.exec("COMMIT");
+  } catch (fehler) {
+    db.exec("ROLLBACK");
+    throw fehler;
+  }
+
+  // Das Protokoll liegt auch als Datei neben den Screenshots.
+  mkdirSync(ordner, { recursive: true });
+  writeFileSync(
+    path.join(ordner, "protokoll.json"),
+    JSON.stringify({ vorgang: id, lauf, ziel: d.ph.ziel, titel: dossier.titel, ergebnis, schritte, beendet_am: zeit }, null, 2),
+  );
+  d.log("ph_ende", {
+    vorgang: id,
+    lauf,
+    ziel: d.ph.ziel,
+    ok: ergebnis.ok,
+    grund: ergebnis.ok ? null : ergebnis.grund,
+    schritte: schritte.length,
+  });
+}
+
+/** Der Pfad des PriceHubble-PDF zum Vorgang oder null, wenn es keines gibt. */
+export function phPdfPfad(d: Pick<Abhaengigkeiten, "db" | "konfig">, id: string): string | null {
+  const dossier = ladeDossier(d, id);
+  if (!dossier?.phPdf) return null;
+  const pfad = path.join(dossierOrdner(d.konfig.datenOrdner, id), dossier.phPdf);
+  return existsSync(pfad) ? pfad : null;
+}
+
+const SCREENSHOT_FORM = /^\d{2}-[a-z_]{2,30}\.png$/;
+
+/** Der Pfad eines Screenshots aus dem Protokoll. Der Lauf muss zum Vorgang gehören. */
+export function screenshotPfad(d: Pick<Abhaengigkeiten, "db" | "konfig">, id: string, lauf: number, datei: string): string | null {
+  if (!istVorgangsId(id) || !Number.isInteger(lauf) || !SCREENSHOT_FORM.test(datei)) return null;
+  const gehoert = d.db.prepare("SELECT 1 AS da FROM ph_lauf WHERE id = ? AND vorgang_id = ?").get(lauf, id);
+  if (!gehoert) return null;
+  const pfad = path.join(protokollOrdner(d.konfig.datenOrdner, id, lauf), datei);
+  return existsSync(pfad) ? pfad : null;
+}
+
+export type HandUpload = { ok: true } | { ok: false; grund: "zustand" | "kein_pdf" | "zu_gross" };
+
+/**
+ * Ausweg ohne Skript: Der Prüfer lädt ein von Hand exportiertes PriceHubble-PDF hoch.
+ * Erlaubt, wenn ein Mensch übernommen hat, und zum Ersetzen, solange das Dossier ein Entwurf ist.
+ */
+export function nimmHandPdf(d: Abhaengigkeiten, id: string, daten: Buffer): HandUpload {
+  const zustand = leseZustand(d.db, id);
+  if (zustand !== "mensch_uebernimmt" && zustand !== "dossier_entwurf") return { ok: false, grund: "zustand" };
+  if (daten.length > MAX_PDF_BYTES) return { ok: false, grund: "zu_gross" };
+  if (daten.length < 100 || daten.subarray(0, 5).toString("latin1") !== "%PDF-") return { ok: false, grund: "kein_pdf" };
+  const ordner = dossierOrdner(d.konfig.datenOrdner, id);
+  mkdirSync(ordner, { recursive: true });
+  writeFileSync(path.join(ordner, "pricehubble-hand.pdf"), daten);
+  d.db.exec("BEGIN");
+  try {
+    d.db
+      .prepare("UPDATE dossier SET ph_pdf = 'pricehubble-hand.pdf', ph_pdf_quelle = 'hand', geaendert_am = ? WHERE vorgang_id = ?")
+      .run(jetzt(), id);
+    if (zustand === "mensch_uebernimmt") setzeZustand(d.db, id, "dossier_entwurf");
+    d.db.exec("COMMIT");
+  } catch (fehler) {
+    d.db.exec("ROLLBACK");
+    throw fehler;
+  }
+  d.log("ph_hand_upload", { vorgang: id, bytes: daten.length });
+  return { ok: true };
+}
+
+/**
+ * Beim Start des Servers: Läufe, die noch als "läuft" gelten, sind mit dem alten Prozess
+ * gestorben. Sie gehen an einen Menschen, statt ewig zu hängen.
+ */
+export function raeumeHaengendeLaeufeAuf(d: Pick<Abhaengigkeiten, "db" | "log">): number {
+  const detail = "Der Server wurde während des Laufs beendet.";
+  const haengend = d.db.prepare("SELECT id FROM vorgang WHERE zustand = 'ph_laeuft'").all() as unknown as { id: string }[];
+  d.db.exec("BEGIN");
+  try {
+    d.db
+      .prepare("UPDATE ph_lauf SET status = 'mensch_uebernimmt', grund = 'abgebrochen', detail = ?, beendet_am = ? WHERE status = 'laeuft'")
+      .run(detail, jetzt());
+    for (const v of haengend) setzeZustand(d.db, v.id, "mensch_uebernimmt", { grund: "abgebrochen", detail });
+    d.db.exec("COMMIT");
+  } catch (fehler) {
+    d.db.exec("ROLLBACK");
+    throw fehler;
+  }
+  if (haengend.length > 0) d.log("ph_aufgeraeumt", { vorgaenge: haengend.length });
+  return haengend.length;
+}
