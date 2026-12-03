@@ -2,7 +2,7 @@
 
 ImmoBoost prüft die Kleinanzeige eines privaten Immobilien-Verkäufers. Der Check ist kostenlos und zeigt einen Score von 0 bis 100 und die zwei bis drei wichtigsten Hebel. Danach folgen der Report gegen bestätigte E-Mail, die neu geschriebene Anzeige für 15 €, ein Musterexposé und das Hausdossier für 300 €. Projekt von Gruppe 3 der Building Challenge #5.
 
-**Stand 03.12.2026 (Phase 3):** Gratis-Check, Report als Seite und PDF, Bestätigung per Mail, Demo-Postfach, neue Anzeige mit Vorher/Nachher, Musterexposé und der Kauf des Hausdossiers mit Browser-Lauf laufen. Der Lauf geht an eine nachgebaute Formularseite, noch nicht an PriceHubble. Das zusammengeführte Hausdossier, die Freigabe und das Makler-Dashboard folgen. Was genau gebaut wird, steht in [docs/spec.md](docs/spec.md).
+**Stand 03.12.2026 (Phase 4):** Die ganze Treppe läuft: Gratis-Check, Report als Seite und PDF, Bestätigung per Mail, Demo-Postfach, neue Anzeige mit Vorher/Nachher, Musterexposé, Kauf des Hausdossiers mit Browser-Lauf, das zusammengeführte Hausdossier, die Freigabe durch einen Prüfer und das Makler-Dashboard mit Anmeldung. Ohne weitere Einstellung geht der Lauf an eine nachgebaute Formularseite, nicht an PriceHubble. Was genau gebaut wird, steht in [docs/spec.md](docs/spec.md).
 
 ## Starten
 
@@ -13,9 +13,19 @@ Voraussetzung: Node.js ab Version 22.13 (`node -v` zeigt die Version).
 
 Danach im Browser `http://127.0.0.1:8810` öffnen. Der Server ist nur auf dem eigenen Rechner erreichbar.
 
+## Zugänge für Makler und Prüfer einrichten
+
+Freigabe und Makler-Dashboard liegen hinter einer Anmeldung. Die Zugänge stehen nicht im Repo, jeder legt sie selbst an:
+
+1. Die Datei `.env.example` nach `.env` kopieren (falls noch nicht geschehen).
+2. In `.env` die vier Zeilen `DEMO_MAKLER_LOGIN`, `DEMO_MAKLER_PASSWORT`, `DEMO_PRUEFER_LOGIN`, `DEMO_PRUEFER_PASSWORT` ausfüllen. Passwörter mit mindestens 10 Zeichen, die zwei Logins verschieden.
+3. Server neu starten. In der Datenbank steht nur der Hash. Fehlt ein Zugang, sagt es die Startmeldung und die Seite `/anmelden`.
+
+Was in der `.env` steht, gilt: Ein neues Passwort ersetzt das alte, eine leere Zeile sperrt das Konto. Regeln dazu in [ADR 0007](docs/adr/0007-anmeldung-makler-und-pruefer.md).
+
 ## Demo-Durchlauf
 
-1. Startseite öffnen. Mit `http://127.0.0.1:8810/?m=demo-makler` steht dort zusätzlich der Makler, der ImmoBoost empfiehlt.
+1. Startseite mit dem Link des Maklers öffnen: `http://127.0.0.1:8810/?m=demo-makler`. Dort steht dann der Makler, der ImmoBoost empfiehlt. Ohne `?m=` gibt es keinen Makler und später keine Frage nach der Weitergabe.
 2. Unter dem Link-Feld „Beispiel-Anzeige einsetzen“ klicken, dann „Kostenlos prüfen“.
 3. Die Ergebnisseite zeigt Score 48, drei Hebel mit Beleg und den gesperrten Rest.
 4. Unten eine E-Mail-Adresse eintragen (eine erfundene genügt, es wird nichts verschickt) und „Report kostenlos per E-Mail“ klicken.
@@ -26,7 +36,13 @@ Danach im Browser `http://127.0.0.1:8810` öffnen. Der Server ist nur auf dem ei
 9. Unten „Musterexposé ansehen“.
 10. Unten „Hausdossier für 300 € ansehen“. Die Seite zeigt, was aus der Anzeige stammt, was angenommen wird und was leer bleibt.
 11. „Für 300 € kaufen“ (simuliert). Die nächste Seite zeigt den Stand des Laufs und lädt sich selbst neu. Nach rund 10 Sekunden steht dort „liegt zur Prüfung bei uns“.
-12. Unten „Ansicht des Prüfers (Demo)“: Eingabe mit Herkunft je Feld, Protokoll des Laufs mit Screenshots, das PDF.
+12. Unten „Ansicht des Prüfers (Demo)“. Die Seite verlangt die Anmeldung als Prüfer (Zugang aus der `.env`).
+13. Die Seite des Prüfers zeigt oben die Karte „Freigabe“: „Vorschau des Hausdossiers öffnen“ zeigt das ganze PDF als Entwurf, darunter stehen die Annahmen. Weiter unten: Eingabe mit Herkunft je Feld, Protokoll des Laufs mit Screenshots.
+14. „Freigeben und senden“. Der Vorgang steht danach auf „gesendet“.
+15. Im Demo-Postfach liegt die Mail „Ihr ImmoBoost-Hausdossier ist fertig“. Der Link darin öffnet das Hausdossier. Auf der Seite des Verkäufers (`/v/<Vorgang>/dossier`) steht „Ihr Hausdossier ist fertig“.
+16. Auf derselben Seite unten die Karte „Kontakt an Maria Beispiel?“: Häkchen setzen, Name und Telefon nach Wunsch, „Einwilligung speichern“. Im Postfach liegt die Bestätigung mit dem Link zum Widerruf.
+17. Abmelden, dann als Makler anmelden: `/makler` zeigt den Kontakt mit Objekt, Score, Stufe, Zeitpunkt und Wortlaut der Einwilligung. Status und Notiz lassen sich speichern.
+18. Zurück auf der Seite des Verkäufers „Einwilligung widerrufen“: Der Kontakt ist im Dashboard weg.
 
 `npm run demo:reset` setzt alles zurück (Server vorher beenden).
 
@@ -43,9 +59,12 @@ Danach im Browser `http://127.0.0.1:8810` öffnen. Der Server ist nur auf dem ei
 | E-Mail | **simuliert.** Keine Mail verlässt den Rechner. Jede Mail steht im Demo-Postfach (`/postfach`). Bestätigung per Link, Einwilligung mit Wortlaut und Zeitpunkt und Widerruf sind echt gebaut. |
 | Zahlung | **simuliert.** Kein Zahlungsdienst, keine Zahlungsdaten. Die Datenbank nimmt nur Zahlungen mit dem Kennzeichen „simuliert“ an. |
 | Musterexposé | ein festes Muster für alle, Inhalt in `demo/musterexpose.json`. Mit `EXPOSE_PREIS_EUR` über 0 liegt es hinter einem simulierten Bezahlknopf. |
-| Hausdossier, Lauf bei PriceHubble | **Nachbau.** Das Browser-Skript läuft echt, aber gegen eine nachgebaute Formularseite im Repo. Das PDF daraus ist ein Platzhalter ohne Marktwertschätzung. **Gegen das echte PriceHubble-Dash ist das Skript noch nie gelaufen.** |
+| Hausdossier, Lauf bei PriceHubble | **Nachbau als Standard.** Das Browser-Skript läuft echt, ohne Schalter aber gegen eine nachgebaute Formularseite im Repo. Das PDF daraus ist ein Platzhalter ohne Marktwertschätzung. Am echten Dash hat das Skript am 03.12.2026 mit dem Konto-Inhaber ein Dossier angelegt und in einem zweiten Lauf exportiert. Ein Lauf, der beides in einem Zug schafft, steht aus. |
+| Hausdossier als PDF | echt gebaut: Teil 1 (Befund) erzeugt ein unsichtbarer Chromium, Teil 2 ist das PriceHubble-PDF, `pdf-lib` führt beide zusammen. Der Befund kommt ohne KI-Aufruf aus den gespeicherten Daten. In der Demo ist Teil 2 der Platzhalter der nachgebauten Seite, das Dossier sagt das auf dem Deckblatt. |
+| Freigabe | echt gebaut: Ohne Freigabe durch einen angemeldeten Prüfer gibt es für den Verkäufer kein Dossier. |
+| Anmeldung | echt gebaut: scrypt-Hash, signierter Cookie, getrennte Rollen. Die zwei Konten sind Demo-Konten aus der `.env`. Registrierung und „Passwort vergessen“ gibt es nicht. |
+| Makler-Dashboard, Einwilligung, Widerruf | echt gebaut, mit Tests. Die Kontakte sind in der Demo erfunden. An einen echten Makler geht nichts. |
 | Annahmen im Hausdossier | rechnet der Code, mit Tests. Die Näherungsadresse stammt aus `demo/naeherung-adressen.json` (von Hand gepflegt, ein Eintrag). |
-| Ansicht des Prüfers | ohne Anmeldung. Die Anmeldung kommt mit dem Makler-Dashboard. |
 | Link einer echten Anzeige | wird genau einmal abgerufen, wenn das Häkchen „meine eigene Anzeige“ gesetzt ist. Regeln in [ADR 0005](docs/adr/0005-einzelabruf-der-eigenen-anzeige.md). Ohne KI-Schlüssel endet das mit „noch nicht eingerichtet“. |
 | Link der Beispiel-Anzeige | lädt Demo-Daten aus dem Repo, ohne Abruf. |
 | Löschen | Vorgänge ohne bestätigte E-Mail löscht der Server nach 24 Stunden, mit Bildern und Mails. Er räumt beim Start und danach stündlich auf. |
@@ -57,7 +76,9 @@ Nach der neuen Anzeige kann der Verkäufer das Hausdossier für 300 € kaufen (
 **Ohne weitere Einstellung geht der Lauf an eine nachgebaute Formularseite** (`/ph-nachbau`), nicht an PriceHubble. Das PDF daraus ist ein Platzhalter ohne Marktwertschätzung. Jede Seite sagt das in einem gelben Hinweis.
 
 - Stand für den Verkäufer: `/v/<Vorgang>/dossier`
-- Ansicht des Prüfers mit Protokoll und Screenshots: `/pruefer` (in dieser Fassung ohne Anmeldung)
+- Ansicht des Prüfers mit Freigabe, Protokoll und Screenshots: `/pruefer` (Anmeldung als Prüfer)
+- Fertiges Hausdossier für den Verkäufer: `/v/<Vorgang>/hausdossier.pdf` (erst nach der Freigabe)
+- Makler-Dashboard: `/makler` (Anmeldung als Makler)
 - Protokoll als Dateien: `data/ph-protokolle/<Vorgang>/lauf-<Nr>/`
 - Scheitert der Lauf, steht dort „Mensch übernimmt“. Der Prüfer lädt dann ein von Hand exportiertes PDF hoch oder startet den Lauf noch einmal.
 - Mit `PH_SICHTBAR=ja` in der `.env` läuft der Browser sichtbar mit.
@@ -88,11 +109,15 @@ Geschätzte Kosten mit dem Standardmodell: Check mit 20 Bildern 0,20 $, neue Anz
 
 ## Tests
 
-- `npm test` startet alle Tests. Sie laufen ohne KI-Schlüssel und ohne Internet. Ein Test erzeugt ein echtes PDF, zwölf Tests steuern einen echten Browser gegen die nachgebaute Formularseite. Sie werden übersprungen, wenn der Browser fehlt. Das echte PriceHubble-Dash berührt kein Test.
+- `npm test` startet alle Tests. Sie laufen ohne KI-Schlüssel und ohne Internet. Zwei Tests erzeugen ein echtes PDF (Report und Hausdossier), zwölf Tests steuern einen echten Browser gegen die nachgebaute Formularseite. Sie werden übersprungen, wenn der Browser fehlt. Das echte PriceHubble-Dash berührt kein Test.
 - `npm run typecheck` prüft die Typen.
 
 ## Fallen
 
+- **„Es ist noch kein Zugang eingerichtet“:** In der `.env` fehlen die Zeilen `DEMO_…_LOGIN` und `DEMO_…_PASSWORT`, oder ein Passwort hat weniger als 10 Zeichen. Die Startmeldung nennt, was fehlt.
+- **„Zu viele Versuche“ bei der Anmeldung:** Nach 5 Fehlversuchen je Login ist eine Viertelstunde Pause. Richtige Anmeldungen zählen nicht. Ein Neustart des Servers setzt die Zählung zurück.
+- **„Keine Vorschau“ beim Hausdossier:** Das PriceHubble-PDF lässt sich nicht lesen (beschädigt oder mit Passwort geschützt). In der Ansicht des Prüfers ein neues PDF von Hand hochladen.
+- **Hausdossier zeigt alten Stand:** Die Vorschau entsteht bei jedem Aufruf neu. Das freigegebene Dossier wird einmal abgelegt (`data/dossier/<Vorgang>/hausdossier.pdf`) und ändert sich danach nicht mehr.
 - **Port 8810 belegt:** in `.env` einen anderen `IMMOBOOST_PORT` setzen. Die Links in den Mails richten sich nach dem Port.
 - **„Das PDF ist gerade nicht verfügbar“:** Der Browser für die PDF-Erzeugung fehlt. Einmal `npm run einrichten` ausführen. Der Befehl lädt Chromium in den Projektordner `.pw-browsers/` (rund 300 MB Download).
 - **Sichtbarer Browser startet nicht („spawn UNKNOWN“):** Der Browser lag im Benutzerordner und der Server lief aus einer verpackten Windows-App. Die Browser gehören in den Projektordner: `npm run einrichten`.
@@ -111,13 +136,16 @@ Geschätzte Kosten mit dem Standardmodell: Check mit 20 Bildern 0,20 $, neue Anz
 
 ```
 docs/      Spezifikation und Entscheidungen (ADR)
-konfig/    Gewichte der 8 Bereiche
+konfig/    Gewichte der 8 Bereiche, Rechenannahmen fürs Hausdossier
 demo/      Beispiel-Anzeige, Platzhalter-Bilder, Marktband, feste Beispielantworten, Musterexposé
 src/
   app.tsx, routen/   Seitenaufrufe (Hono)
   views/             Seiten als serverseitiges HTML
-  domain/            Regeln ohne Datenbank: Score, Hebel, Belege, Zustände, Prüfung der neuen Anzeige
-  vorgang/           Abläufe: Check, Bestätigung, Kauf, Löschen
+  domain/            Regeln ohne Datenbank: Score, Hebel, Verkaufskiller, Kapitalbindung, Belege, Zustände
+  vorgang/           Abläufe: Check, Bestätigung, Kauf, Hausdossier, Freigabe, Weitergabe an den Makler, Löschen
+  konto/             Anmeldung: Passwort-Hash, Sitzungs-Cookie
+  dossier/           Befund fürs Hausdossier und sein Druckdokument
+  ph/                PriceHubble-Lauf und nachgebaute Formularseite
   ki/                Prompts, Schema, Claude-Anbindung, feste Demo-Antworten
   report/, mail/, pdf/
 test/      Tests

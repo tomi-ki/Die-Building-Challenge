@@ -6,7 +6,9 @@ import { istMindestens } from "../domain/zustand.js";
 import { formularToken, tokenStimmt } from "../sitzung.js";
 import { DossierAngebot, DossierStatus, PrueferListe, PrueferVorgang } from "../views/dossier.js";
 import { Hinweisseite } from "../views/ergebnis.js";
-import { ladeVorgang } from "../vorgang/dienst.js";
+import { ladeVorgang, type VorgangAnsicht } from "../vorgang/dienst.js";
+import { baueHausdossier, gibFrei, hausdossierPfad, ladePruefungen, sendeDossier, weiseZurueck, type BauGrund } from "../vorgang/freigabe.js";
+import { ladeWeitergabe } from "../vorgang/weitergabe.js";
 import {
   baueEingabe,
   kaufeDossier,
@@ -26,7 +28,41 @@ const UPLOAD_MELDUNG = {
   zustand: "In diesem Stand nimmt das Dossier kein PDF an.",
   kein_pdf: "Die Datei ist kein PDF.",
   zu_gross: "Die Datei ist größer als 30 MB.",
+  unlesbar: "Die Datei lässt sich nicht als PDF lesen. Sie ist beschädigt oder mit einem Passwort geschützt.",
 } as const;
+
+const BAU_MELDUNG: Record<BauGrund | "laeuft" | "geaendert", string> = {
+  zustand: "In diesem Stand gibt es kein Hausdossier zur Freigabe.",
+  kein_pdf: "Das PriceHubble-PDF fehlt. Bitte ein PDF hochladen oder den Lauf noch einmal starten.",
+  ph_unlesbar: "Das PriceHubble-PDF lässt sich nicht lesen. Bitte ein neues PDF von Hand hochladen.",
+  pdf_nicht_bereit: "Auf diesem Rechner fehlt der Browser für die PDF-Erzeugung. Abhilfe: npm run einrichten",
+  laeuft: "Die Freigabe läuft schon. Bitte die Seite neu laden.",
+  geaendert: "Das Dossier hat sich geändert, seit Sie die Seite geöffnet haben. Bitte die Vorschau noch einmal prüfen und dann freigeben.",
+};
+
+const PDF_KOPF = {
+  "Content-Type": "application/pdf",
+  "Content-Disposition": 'inline; filename="immoboost-hausdossier.pdf"',
+  "Cache-Control": "private, no-store",
+};
+
+/** Die Seite des Verkäufers zum Hausdossier. Auch die Einwilligung zur Weitergabe zeigt sie, mit Meldung. */
+export function zeigeDossierStatus(c: C, t: AppTeile, v: VorgangAnsicht, status: 200 | 422 = 200, meldung?: string) {
+  const dossier = ladeDossier(t, v.id);
+  if (!dossier) return c.redirect(`/v/${v.id}/dossier-angebot`, 303);
+  return c.html(
+    <DossierStatus
+      v={v}
+      dossier={dossier}
+      lauf={ladeLaeufe(t, v.id)[0] ?? null}
+      nachbau={t.ph.ziel === "nachbau"}
+      token={formularToken(t.geheimnis, c.get("sitzung"))}
+      weitergabe={ladeWeitergabe(t, v.id)}
+      meldung={meldung}
+    />,
+    status,
+  );
+}
 
 /** Hängt die Stufe 300 € an die App: Angebot, Kauf, Stand für den Verkäufer und die Ansicht des Prüfers. */
 export function haengeDossierAn(app: Hono<Umgebung>, t: AppTeile): void {
@@ -89,15 +125,31 @@ export function haengeDossierAn(app: Hono<Umgebung>, t: AppTeile): void {
   app.get("/v/:id/dossier", (c) => {
     const v = ladeVorgang(t.db, c.req.param("id"));
     if (!v) return nichtGefunden(c);
-    const dossier = ladeDossier(t, v.id);
-    if (!dossier) return c.redirect(`/v/${v.id}/dossier-angebot`, 303);
-    return c.html(<DossierStatus v={v} dossier={dossier} lauf={ladeLaeufe(t, v.id)[0] ?? null} nachbau={nachbau} />);
+    return zeigeDossierStatus(c, t, v);
   });
 
-  // ---- Prüfer: Protokoll der Läufe, Ausweg von Hand ----
-  app.get("/pruefer", (c) => c.html(<PrueferListe zeilen={listeDossiers(t)} nachbau={nachbau} />));
+  // AK15: Der Verkäufer bekommt das Dossier erst nach der Freigabe durch einen Menschen.
+  app.get("/v/:id/hausdossier.pdf", (c) => {
+    const v = ladeVorgang(t.db, c.req.param("id"));
+    if (!v) return nichtGefunden(c);
+    const pfad = hausdossierPfad(t, v.id);
+    if (!pfad) {
+      return c.html(
+        <Hinweisseite
+          titel="Noch nicht freigegeben"
+          text="Ein Hausdossier gibt es erst, wenn ein Mensch aus unserem Team es geprüft und freigegeben hat."
+          link={{ href: `/v/${v.id}`, text: "Zum Ergebnis" }}
+        />,
+        403,
+      );
+    }
+    return c.body(new Uint8Array(readFileSync(pfad)), 200, PDF_KOPF);
+  });
 
-  const zeigePruefer = (c: C, id: string, status: 200 | 422, meldung?: string) => {
+  // ---- Prüfer: Freigabe, Protokoll der Läufe, Ausweg von Hand. Die Anmeldung erzwingt routen/konto.tsx. ----
+  app.get("/pruefer", (c) => c.html(<PrueferListe zeilen={listeDossiers(t)} nachbau={nachbau} konto={c.get("konto")!} token={token(c)} />));
+
+  const zeigePruefer = (c: C, id: string, status: 200 | 422 | 503, meldung?: string) => {
     const v = ladeVorgang(t.db, id);
     const dossier = v ? ladeDossier(t, v.id) : null;
     if (!v || !dossier) return nichtGefunden(c);
@@ -106,6 +158,8 @@ export function haengeDossierAn(app: Hono<Umgebung>, t: AppTeile): void {
         v={v}
         dossier={dossier}
         laeufe={ladeLaeufe(t, v.id)}
+        pruefungen={ladePruefungen(t, v.id)}
+        konto={c.get("konto")!}
         token={token(c)}
         nachbau={nachbau}
         belegt={t.phSperre.aktiv !== null}
@@ -133,6 +187,61 @@ export function haengeDossierAn(app: Hono<Umgebung>, t: AppTeile): void {
     });
   });
 
+  // AK14 und AK15: Vor der Freigabe baut jeder Aufruf die Vorschau neu, danach kommt das abgelegte Dossier.
+  app.get("/pruefer/:id/hausdossier.pdf", async (c) => {
+    const id = c.req.param("id");
+    const v = ladeVorgang(t.db, id);
+    if (!v || !ladeDossier(t, id)) return c.notFound();
+    const fertig = hausdossierPfad(t, id);
+    if (fertig) return c.body(new Uint8Array(readFileSync(fertig)), 200, PDF_KOPF);
+    if (v.zustand !== "dossier_entwurf") return c.notFound();
+    const bau = await baueHausdossier(t, id, { art: "offen" });
+    if (!bau.ok) {
+      return c.html(
+        <Hinweisseite titel="Keine Vorschau" text={BAU_MELDUNG[bau.grund]} link={{ href: `/pruefer/${id}`, text: "Zurück zum Dossier" }} />,
+        bau.grund === "pdf_nicht_bereit" ? 503 : 422,
+      );
+    }
+    return c.body(new Uint8Array(bau.pdf), 200, PDF_KOPF);
+  });
+
+  app.post("/pruefer/:id/freigeben", async (c) => {
+    const body = await c.req.parseBody();
+    if (!tokenStimmt(t.geheimnis, c.get("sitzung"), body._t)) return abgelaufen(c);
+    const id = c.req.param("id");
+    if (!ladeDossier(t, id)) return nichtGefunden(c);
+    const r = await gibFrei(t, id, c.get("konto")!.name, typeof body.stand === "string" ? body.stand : undefined);
+    if (!r.ok) return zeigePruefer(c, id, r.grund === "pdf_nicht_bereit" ? 503 : 422, BAU_MELDUNG[r.grund]);
+    return c.redirect(`/pruefer/${id}`, 303);
+  });
+
+  app.post("/pruefer/:id/zurueckweisen", async (c) => {
+    const body = await c.req.parseBody();
+    if (!tokenStimmt(t.geheimnis, c.get("sitzung"), body._t)) return abgelaufen(c);
+    const id = c.req.param("id");
+    if (!ladeDossier(t, id)) return nichtGefunden(c);
+    const r = weiseZurueck(t, id, c.get("konto")!.name, typeof body.grund === "string" ? body.grund : "");
+    if (!r.ok) {
+      return zeigePruefer(c, id, 422, r.grund === "grund" ? "Bitte einen Grund angeben, mindestens ein paar Worte." : "In diesem Stand lässt sich nichts zurückweisen.");
+    }
+    return c.redirect(`/pruefer/${id}`, 303);
+  });
+
+  app.post("/pruefer/:id/senden", async (c) => {
+    const body = await c.req.parseBody();
+    if (!tokenStimmt(t.geheimnis, c.get("sitzung"), body._t)) return abgelaufen(c);
+    const id = c.req.param("id");
+    if (!ladeDossier(t, id)) return nichtGefunden(c);
+    try {
+      const r = await sendeDossier(t, id);
+      if (!r.ok) return zeigePruefer(c, id, 422, "In diesem Stand gibt es nichts zu senden.");
+    } catch (fehler) {
+      t.log("mail_fehler", { vorgang: id, art: "dossier", fehler: String(fehler).split("\n")[0] });
+      return zeigePruefer(c, id, 503, "Der Versand hat wieder nicht geklappt. Bitte später noch einmal versuchen.");
+    }
+    return c.redirect(`/pruefer/${id}`, 303);
+  });
+
   app.post(
     "/pruefer/:id/hand-upload",
     bodyLimit({
@@ -146,7 +255,7 @@ export function haengeDossierAn(app: Hono<Umgebung>, t: AppTeile): void {
       if (!ladeDossier(t, id)) return nichtGefunden(c);
       const datei = body.pdf;
       if (!(datei instanceof File)) return zeigePruefer(c, id, 422, UPLOAD_MELDUNG.kein_pdf);
-      const r = nimmHandPdf(t, id, Buffer.from(await datei.arrayBuffer()));
+      const r = await nimmHandPdf(t, id, Buffer.from(await datei.arrayBuffer()));
       if (!r.ok) return zeigePruefer(c, id, 422, UPLOAD_MELDUNG[r.grund]);
       return c.redirect(`/pruefer/${id}`, 303);
     },

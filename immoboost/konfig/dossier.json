@@ -1,0 +1,4 @@
+{
+  "hinweis": "Rechenannahmen für den Befund im Hausdossier. Die Kapitalbindung folgt der Methodik Immo-Wizard: 4 % pro Jahr auf den Angebotspreis, als Untergrenze der Kosten des Wartens.",
+  "kapitalbindung_prozent_pa": 4
+}

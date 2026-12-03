@@ -6,7 +6,9 @@ import type { AppTeile } from "../src/app-typen.js";
 import type { AbrufErgebnis, AnzeigenAbrufer } from "../src/anzeige/abruf.js";
 import { ladeDemoAnzeige } from "../src/anzeige/demo.js";
 import { ladeGewichte, ladePhKonfig, type Konfig, type PhKonfig } from "../src/config.js";
-import { holeGeheimnis, oeffneDb, saeeDemoDaten } from "../src/db.js";
+import { holeGeheimnis, oeffneDb, saeeDemoDaten, type DemoZugaenge } from "../src/db.js";
+import { ANMELDE_COOKIE, type Rolle } from "../src/konto/anmeldung.js";
+import type { ScryptKosten } from "../src/konto/passwort.js";
 import { pruefeGewichte, type Gewichte } from "../src/domain/score.js";
 import { erstelleAttrappe, erstelleSchreibAttrappe } from "../src/ki/attrappe.js";
 import type { AnzeigenPruefer, AnzeigenSchreiber, PruefErgebnis } from "../src/ki/pruefer.js";
@@ -15,9 +17,23 @@ import { erstellePostfachMailer } from "../src/mail/mailer.js";
 import type { PdfErzeuger } from "../src/pdf/erzeuger.js";
 import type { PhAuftrag, PhErgebnis, PhSchritt, PhTreiber } from "../src/ph/treiber.js";
 import { Mengenbegrenzer } from "../src/sitzung.js";
+import { kaufeDossier, starteLauf } from "../src/vorgang/dossier.js";
+import { kaufeAnzeige } from "../src/vorgang/kauf.js";
+import { bestaetige, fordereReportAn } from "../src/vorgang/kontakt.js";
+import { listeMails } from "../src/mail/mailer.js";
+import { PDFDocument } from "pdf-lib";
 
 export const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const DEMO = path.join(WURZEL, "demo");
+
+/** Billige Kosten für den Passwort-Hash, damit die Tests schnell bleiben. Im Betrieb gilt STANDARD_KOSTEN. */
+export const TEST_KOSTEN: ScryptKosten = { N: 1024, r: 8, p: 1 };
+
+/** Zugänge nur für Tests. Die Werte gibt es in keiner echten Umgebung. */
+export const TEST_ZUGAENGE: DemoZugaenge = {
+  makler: { login: "makler-test", passwort: "nur-im-test-makler-4711" },
+  pruefer: { login: "pruefer-test", passwort: "nur-im-test-pruefer-4711" },
+};
 
 export function gleicheGewichte(): Gewichte {
   return pruefeGewichte(JSON.parse(readFileSync(path.join(WURZEL, "konfig", "gewichte.json"), "utf8")));
@@ -55,14 +71,21 @@ export function falscherAbrufer(antwort?: AbrufErgebnis): AnzeigenAbrufer & { au
   };
 }
 
-/** PDF-Erzeuger für Tests: merkt sich das HTML und liefert ein paar Bytes mit PDF-Kopf. */
+/** Ein echtes, leeres PDF mit so vielen Seiten wie gewünscht. */
+export async function testPdf(seiten = 1): Promise<Buffer> {
+  const doc = await PDFDocument.create();
+  for (let i = 0; i < seiten; i++) doc.addPage([595, 842]);
+  return Buffer.from(await doc.save());
+}
+
+/** PDF-Erzeuger für Tests: merkt sich das HTML und liefert ein echtes PDF mit zwei leeren Seiten. */
 export function falschesPdf(): PdfErzeuger & { seiten: string[] } {
   const seiten: string[] = [];
   return {
     seiten,
     async ausHtml(html: string): Promise<Buffer> {
       seiten.push(html);
-      return Buffer.from("%PDF-1.7 Test");
+      return testPdf(2);
     },
     async schliesse(): Promise<void> {},
   };
@@ -70,7 +93,7 @@ export function falschesPdf(): PdfErzeuger & { seiten: string[] } {
 
 /**
  * PriceHubble-Treiber für Tests: öffnet keinen Browser. Ohne Vorgabe gelingt der Lauf und
- * hinterlässt ein kleines PDF. Mit Vorgabe liefert er genau dieses Ergebnis.
+ * hinterlässt ein echtes PDF mit drei leeren Seiten. Mit Vorgabe liefert er genau dieses Ergebnis.
  */
 export function falscherTreiber(
   ergebnis?: PhErgebnis,
@@ -105,7 +128,7 @@ export function falscherTreiber(
       }
       if (r.ok) {
         mkdirSync(path.dirname(a.pdfZiel), { recursive: true });
-        writeFileSync(a.pdfZiel, "%PDF-1.7 Test " + "x".repeat(200));
+        writeFileSync(a.pdfZiel, await testPdf(3));
       }
       melde({ name: r.ok ? "export" : "abbruch", ok: r.ok, text: r.ok ? "Das PDF ist gespeichert." : r.detail, screenshot: null, zeit: new Date().toISOString() });
       return r;
@@ -142,6 +165,9 @@ export interface BauOptionen {
   pdf?: PdfErzeuger;
   ph?: Partial<PhKonfig>;
   treiber?: PhTreiber;
+  /** Zugänge für Makler und Prüfer. Standard: die Test-Zugänge. */
+  zugaenge?: DemoZugaenge;
+  anmeldeBegrenzer?: Mengenbegrenzer;
 }
 
 /** Baut die App mit einer Datenbank im Arbeitsspeicher und Attrappen für alles, was nach außen ginge. */
@@ -160,10 +186,11 @@ export function baueApp(o: BauOptionen) {
     abrufeProStunde,
     exposePreisEur: o.exposePreisEur ?? 0,
     gewichte: ladeGewichte(),
+    kapitalbindungProzentPa: 4,
     ph: { ...ladePhKonfig({}, 8810), profilOrdner: path.join(o.ordner, "pw-profil"), ...o.ph },
   };
   const db = oeffneDb(":memory:");
-  saeeDemoDaten(db);
+  saeeDemoDaten(db, o.zugaenge ?? TEST_ZUGAENGE, TEST_KOSTEN);
   const ereignisse: { ereignis: string; daten?: Record<string, unknown> }[] = [];
   const pdf = o.pdf ?? falschesPdf();
   const teile: AppTeile = {
@@ -182,6 +209,7 @@ export function baueApp(o: BauOptionen) {
     begrenzer: new Mengenbegrenzer(checksProStunde, 3_600_000),
     abrufer: o.abrufer ?? falscherAbrufer(),
     abrufBegrenzer: new Mengenbegrenzer(abrufeProStunde, 3_600_000),
+    anmeldeBegrenzer: o.anmeldeBegrenzer ?? new Mengenbegrenzer(1000, 3_600_000),
   };
   return { app: erstelleApp(teile), db, ereignisse, konfig, teile };
 }
@@ -201,6 +229,22 @@ export async function besuche(app: TestApp, pfad = "/", cookie?: string) {
   return { res, html, cookies, token };
 }
 
+/** Meldet sich mit einem Test-Zugang an und liefert die Cookies der Sitzung. */
+export async function meldeAn(app: TestApp, rolle: Rolle, zugaenge: DemoZugaenge = TEST_ZUGAENGE): Promise<string> {
+  const z = zugaenge[rolle];
+  if (!z) throw new Error(`Kein Test-Zugang für ${rolle}`);
+  const { cookies, token } = await besuche(app, "/anmelden");
+  const res = await app.request("/anmelden", {
+    method: "POST",
+    headers: { cookie: cookies },
+    body: formular({ _t: token, login: z.login, passwort: z.passwort }),
+  });
+  if (res.status !== 303) throw new Error(`Anmeldung gescheitert: ${res.status}`);
+  const neu = res.headers.getSetCookie().map((c) => c.split(";")[0]!);
+  if (!neu.some((c) => c.startsWith(`${ANMELDE_COOKIE}=`))) throw new Error("Kein Sitzungs-Cookie gesetzt");
+  return neu.join("; ");
+}
+
 export function formular(
   felder: Record<string, string>,
   bilder: { name: string; daten: Buffer; typ: string }[] = [],
@@ -209,4 +253,37 @@ export function formular(
   for (const [k, v] of Object.entries(felder)) f.set(k, v);
   for (const b of bilder) f.append("bilder", new File([new Uint8Array(b.daten)], b.name, { type: b.typ }));
   return f;
+}
+
+type Aufbau = ReturnType<typeof baueApp>;
+
+/**
+ * S1 bis S3 im Schnelldurchlauf: Beispiel-Anzeige prüfen, E-Mail bestätigen. Mit Makler kommt der
+ * Besucher über dessen Link. Der Vorgang steht danach auf "report_fertig".
+ */
+export async function bisReport(a: Aufbau, o: { makler?: string; email?: string } = {}): Promise<{ id: string; cookies: string }> {
+  const { cookies, token } = await besuche(a.app, o.makler ? `/?m=${o.makler}` : "/");
+  const res = await a.app.request("/pruefen", {
+    method: "POST",
+    headers: { cookie: cookies },
+    body: formular({ _t: token, link: demo.link, text: "" }),
+  });
+  const id = res.headers.get("location")!.slice(3);
+  const r = await fordereReportAn(a.teile, id, o.email ?? "herr.k@beispiel.example");
+  if (!r.ok) throw new Error(`Report nicht angefordert: ${r.grund}`);
+  const mail = listeMails(a.db).find((m) => m.art === "bestaetigung" && m.vorgangId === id)!;
+  const klick = await bestaetige(a.teile, /\/bestaetigen\/([A-Za-z0-9_-]+)/.exec(mail.text)![1]!);
+  if (!klick.ok) throw new Error(`Nicht bestätigt: ${klick.grund}`);
+  return { id, cookies };
+}
+
+/** S1 bis S6: Der Vorgang steht danach auf "dossier_entwurf", das PriceHubble-PDF der Attrappe liegt vor. */
+export async function bisDossierEntwurf(a: Aufbau, o: { makler?: string; email?: string } = {}): Promise<{ id: string; cookies: string }> {
+  const s = await bisReport(a, o);
+  if (!(await kaufeAnzeige(a.teile, s.id)).ok) throw new Error("Anzeige nicht gekauft");
+  if (!kaufeDossier(a.teile, s.id, "").ok) throw new Error("Dossier nicht gekauft");
+  const lauf = starteLauf(a.teile, s.id);
+  if (!lauf.ok) throw new Error(`Lauf nicht gestartet: ${lauf.grund}`);
+  await lauf.fertig;
+  return s;
 }

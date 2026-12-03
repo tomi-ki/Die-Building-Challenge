@@ -4,6 +4,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { jetzt } from "../db.js";
 import type { Zustand } from "../domain/zustand.js";
 import type { Eckdaten } from "../ki/schema.js";
+import { PdfUnlesbar, zaehleSeiten } from "../pdf/zusammen.js";
 import {
   baueDossierEingabe,
   dossierTitel,
@@ -38,7 +39,13 @@ export interface DossierAnsicht {
   phPdf: string | null;
   phPdfQuelle: "skript" | "hand" | null;
   phUrl: string | null;
+  /** Dateiname des freigegebenen Hausdossiers. null vor der Freigabe. */
+  hausdossierPdf: string | null;
+  freigabeDurch: string | null;
+  freigabeAm: string | null;
+  gesendetAm: string | null;
   erstelltAm: string;
+  geaendertAm: string;
 }
 
 export interface LaufAnsicht {
@@ -114,7 +121,12 @@ export function ladeDossier(d: Pick<Abhaengigkeiten, "db">, id: string): Dossier
         ph_pdf: string | null;
         ph_pdf_quelle: "skript" | "hand" | null;
         ph_url: string | null;
+        hausdossier_pdf: string | null;
+        freigabe_durch: string | null;
+        freigabe_am: string | null;
+        gesendet_am: string | null;
         erstellt_am: string;
+        geaendert_am: string;
       }
     | undefined;
   if (!z) return null;
@@ -124,7 +136,12 @@ export function ladeDossier(d: Pick<Abhaengigkeiten, "db">, id: string): Dossier
     phPdf: z.ph_pdf,
     phPdfQuelle: z.ph_pdf_quelle,
     phUrl: z.ph_url,
+    hausdossierPdf: z.hausdossier_pdf,
+    freigabeDurch: z.freigabe_durch,
+    freigabeAm: z.freigabe_am,
+    gesendetAm: z.gesendet_am,
     erstelltAm: z.erstellt_am,
+    geaendertAm: z.geaendert_am,
   };
 }
 
@@ -397,17 +414,26 @@ export function screenshotPfad(d: Pick<Abhaengigkeiten, "db" | "konfig">, id: st
   return existsSync(pfad) ? pfad : null;
 }
 
-export type HandUpload = { ok: true } | { ok: false; grund: "zustand" | "kein_pdf" | "zu_gross" };
+export type HandUpload = { ok: true } | { ok: false; grund: "zustand" | "kein_pdf" | "zu_gross" | "unlesbar" };
 
 /**
  * Ausweg ohne Skript: Der Prüfer lädt ein von Hand exportiertes PriceHubble-PDF hoch.
  * Erlaubt, wenn ein Mensch übernommen hat, und zum Ersetzen, solange das Dossier ein Entwurf ist.
  */
-export function nimmHandPdf(d: Abhaengigkeiten, id: string, daten: Buffer): HandUpload {
-  const zustand = leseZustand(d.db, id);
-  if (zustand !== "mensch_uebernimmt" && zustand !== "dossier_entwurf") return { ok: false, grund: "zustand" };
+export async function nimmHandPdf(d: Abhaengigkeiten, id: string, daten: Buffer): Promise<HandUpload> {
+  const vorher = leseZustand(d.db, id);
+  if (vorher !== "mensch_uebernimmt" && vorher !== "dossier_entwurf") return { ok: false, grund: "zustand" };
   if (daten.length > MAX_PDF_BYTES) return { ok: false, grund: "zu_gross" };
   if (daten.length < 100 || daten.subarray(0, 5).toString("latin1") !== "%PDF-") return { ok: false, grund: "kein_pdf" };
+  // Das PDF wird später Teil des Hausdossiers. Lässt es sich nicht lesen (kaputt, verschlüsselt), fällt das hier auf.
+  try {
+    await zaehleSeiten(daten);
+  } catch (fehler) {
+    if (fehler instanceof PdfUnlesbar) return { ok: false, grund: "unlesbar" };
+    throw fehler;
+  }
+  const zustand = leseZustand(d.db, id);
+  if (zustand !== "mensch_uebernimmt" && zustand !== "dossier_entwurf") return { ok: false, grund: "zustand" };
   const ordner = dossierOrdner(d.konfig.datenOrdner, id);
   mkdirSync(ordner, { recursive: true });
   writeFileSync(path.join(ordner, "pricehubble-hand.pdf"), daten);

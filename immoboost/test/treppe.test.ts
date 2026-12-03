@@ -526,6 +526,7 @@ describe("Datenbank", () => {
     const datei = path.join(ordner, "alt.sqlite");
     // Stand nach Migration 1: eine Bewertung ohne die neuen Spalten.
     const neu = oeffneDb(datei);
+    neu.exec("DROP TABLE lead; DROP TABLE dossier_pruefung; DROP TABLE pruefer;");
     neu.exec("DROP TABLE ph_lauf; DROP TABLE dossier;");
     neu.exec("DROP TABLE kontakt; DROP TABLE einwilligung; DROP TABLE zahlung; DROP TABLE mail; DROP TABLE dokument;");
     neu.exec("ALTER TABLE bewertung DROP COLUMN fragen_json; ALTER TABLE bewertung DROP COLUMN bilder_json;");
@@ -536,7 +537,7 @@ describe("Datenbank", () => {
     neu.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 3 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 5 });
     expect(db.prepare("SELECT score, fragen_json, bilder_json FROM bewertung").get()).toEqual({ score: 48, fragen_json: "[]", bilder_json: "[]" });
     db.close();
   });
@@ -544,17 +545,50 @@ describe("Datenbank", () => {
   it("zieht eine Datenbank aus Phase 2 auf den Stand mit Hausdossier, ohne etwas zu verlieren", async () => {
     const datei = path.join(ordner, "p2.sqlite");
     const alt = oeffneDb(datei);
-    alt.exec("DROP TABLE ph_lauf; DROP TABLE dossier; DELETE FROM schema_version WHERE version = 3");
+    alt.exec("DROP TABLE lead; DROP TABLE dossier_pruefung; DROP TABLE pruefer;");
+    alt.exec("DROP TABLE ph_lauf; DROP TABLE dossier; DELETE FROM schema_version WHERE version >= 3");
     alt.exec("INSERT INTO vorgang (id, zustand, erstellt_am, geaendert_am) VALUES ('BBBBBBBBBBBBBBBBBBBBBB', 'anzeige_fertig', 'x', 'x')");
     alt.exec("INSERT INTO zahlung (vorgang_id, stufe, betrag_eur, erstellt_am) VALUES ('BBBBBBBBBBBBBBBBBBBBBB', 'anzeige', 15, 'x')");
     alt.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 3 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 5 });
     expect(db.prepare("SELECT zustand FROM vorgang").get()).toEqual({ zustand: "anzeige_fertig" });
     expect(db.prepare("SELECT stufe, betrag_eur FROM zahlung").get()).toEqual({ stufe: "anzeige", betrag_eur: 15 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM dossier").get()).toEqual({ n: 0 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM ph_lauf").get()).toEqual({ n: 0 });
+    db.close();
+  });
+
+  it("zieht eine Datenbank aus Phase 3 auf den Stand mit Freigabe und Leads: Der Entwurf bleibt, wie er ist", async () => {
+    const datei = path.join(ordner, "p3.sqlite");
+    const alt = oeffneDb(datei);
+    // Stand nach Migration 3: Hausdossier ohne die Spalten der Freigabe, keine Anmeldung, keine Leads.
+    alt.exec("DROP TABLE lead; DROP TABLE dossier_pruefung; DROP TABLE pruefer;");
+    alt.exec("ALTER TABLE dossier DROP COLUMN hausdossier_pdf; ALTER TABLE dossier DROP COLUMN gesendet_am;");
+    alt.exec("DELETE FROM schema_version WHERE version >= 4");
+    // (Die Spalte lead.kennung aus Migration 5 ist mit der Tabelle verschwunden.)
+    alt.exec("INSERT INTO makler (kennung, name, firma) VALUES ('demo-makler', 'Maria Beispiel', 'Beispiel Immobilien Erfurt')");
+    alt.exec("INSERT INTO vorgang (id, zustand, makler_kennung, erstellt_am, geaendert_am) VALUES ('CCCCCCCCCCCCCCCCCCCCCC', 'dossier_entwurf', 'demo-makler', 'x', 'x')");
+    alt.exec(`INSERT INTO dossier (vorgang_id, titel, eingabe_json, ph_pdf, ph_pdf_quelle, erstellt_am, geaendert_am)
+              VALUES ('CCCCCCCCCCCCCCCCCCCCCC', 'ImmoBoost-Demo CCCCCCCC', '{"felder":[],"hindernisse":[]}', 'pricehubble-lauf-9.pdf', 'skript', 'x', 'x')`);
+    alt.close();
+
+    const db = oeffneDb(datei);
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 5 });
+    expect(db.prepare("SELECT zustand FROM vorgang").get()).toEqual({ zustand: "dossier_entwurf" });
+    expect(db.prepare("SELECT ph_pdf, hausdossier_pdf, freigabe_am, gesendet_am FROM dossier").get()).toEqual({
+      ph_pdf: "pricehubble-lauf-9.pdf",
+      hausdossier_pdf: null,
+      freigabe_am: null,
+      gesendet_am: null,
+    });
+    for (const tabelle of ["pruefer", "lead", "dossier_pruefung"]) {
+      expect(db.prepare(`SELECT COUNT(*) AS n FROM ${tabelle}`).get()).toEqual({ n: 0 });
+    }
+    expect(() => db.prepare("SELECT kennung FROM lead").all()).not.toThrow();
+    // Der Makler aus der alten Datenbank bleibt, ein Zugang kommt erst aus der Umgebung.
+    expect(db.prepare("SELECT login, passwort_hash FROM makler").get()).toEqual({ login: null, passwort_hash: null });
     db.close();
   });
 });

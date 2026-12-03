@@ -1,6 +1,6 @@
 # ImmoBoost - Spezifikation
 
-**Stand:** 03.12.2026 · **Status:** Go für P1 am 02.12.2026, P1 bis P3 gebaut · **Branch:** `immoboost-bau` · **Phase:** Halt vor dem ersten echten PriceHubble-Lauf
+**Stand:** 03.12.2026 · **Status:** Go für P1 am 02.12.2026, P1 bis P4 gebaut · **Branch:** `immoboost-bau` · **Phase:** Halt nach P4, vor dem Demo-Durchlauf (P5)
 
 > **TL;DR:** ImmoBoost prüft die Kleinanzeige eines Privatverkäufers kostenlos, liefert gegen bestätigte E-Mail einen Report und verkauft danach eine neue Anzeige (15 €) und ein Hausdossier (300 €). Der Makler, der ImmoBoost bewirbt, bekommt den Kontakt nur mit eigener Einwilligung des Verkäufers. Gebaut wird eine lokale Demo der ganzen Treppe für das Abgabe-Video am 13.12.2026. Zahlung und E-Mail-Versand sind simuliert.
 
@@ -56,13 +56,13 @@ Ein Durchlauf mit der Beispiel-Anzeige läuft auf einem Rechner von der Eingabe 
 **S6 Hausdossier**
 - **AK12:** Nach dem simulierten Bezahlknopf legt ein Browser-Skript im PriceHubble-Dash ein Dossier aus den Anzeigedaten an, lädt die Fotos hoch, exportiert das PDF und speichert es zum Vorgang (siehe ADR 0002).
 - **AK13:** Felder, die die Anzeige nicht hergibt, werden realistisch ergänzt. Jede ergänzte Angabe steht im Dossier in der Liste „Annahmen“ mit Grund. Qualität und Zustand werden nie pauschal auf die höchste Stufe gesetzt. Pflichtangaben (Objektart, Baujahr, Wohnfläche) werden nie geraten: Fehlen sie, übernimmt ein Mensch. Sanierungsjahre und Energie-Label bleiben leer und stehen so in der Liste, statt erfunden zu werden.
-- **AK14:** Das Hausdossier ist ein PDF aus zwei Teilen: eigener Befund (8 Bereiche vollständig, 3 Verkaufskiller, Marktband in €/m², Kapitalbindung als Untergrenze, Fragen, Annahmenliste) und PriceHubble-PDF. Auf dem Deckblatt steht „Marktwertschätzung, kein Verkehrswertgutachten“.
-- **AK15:** Kein Dossier geht ohne Freigabe raus. Die Freigabeseite zeigt Vorschau, Annahmenliste und den Knopf „Freigeben und senden“. Scheitert das Skript, kann der Prüfer das PriceHubble-PDF von Hand hochladen.
+- **AK14:** Das Hausdossier ist ein PDF aus zwei Teilen: eigener Befund (8 Bereiche vollständig, 3 Verkaufskiller, Marktband in €/m², Kapitalbindung als Untergrenze, Fragen, Annahmenliste) und PriceHubble-PDF. Auf dem Deckblatt steht „Marktwertschätzung, kein Verkehrswertgutachten“. Der Befund entsteht im Code aus den gespeicherten Daten, ohne weiteren KI-Aufruf. Verkaufskiller sind die höchstens drei schwächsten Bereiche unter 7 Punkten, in der Reihenfolge der Hebel. Die Kapitalbindung rechnet mit dem Zinssatz aus `konfig/dossier.json` (Standard 4 % pro Jahr auf den Angebotspreis). Lässt sich das PriceHubble-PDF nicht lesen, entsteht kein Dossier.
+- **AK15:** Kein Dossier geht ohne Freigabe raus. Die Freigabeseite zeigt Vorschau, Annahmenliste und den Knopf „Freigeben und senden“. Scheitert das Skript, kann der Prüfer das PriceHubble-PDF von Hand hochladen. Der Prüfer kann den Entwurf mit einem Grund zurückweisen: Dann übernimmt wieder ein Mensch, und der Verkäufer bekommt nichts. Die Vorschau trägt den Vermerk „Entwurf zur Prüfung“, das fertige Dossier „Geprüft und freigegeben am …“. Das fertige PDF wird erst mit der Freigabe abgelegt und ändert sich danach nicht mehr. Scheitert nur der Versand, bleibt der Vorgang auf „freigegeben“ und der Prüfer sendet nach.
 
 **S7 Makler-Dashboard**
-- **AK16:** Eine eigene, freiwillige Checkbox fragt, ob der Kontakt an den namentlich genannten Makler gehen darf. Report und Dossier hängen nicht davon ab.
-- **AK17:** Der Makler meldet sich an (Demo-Konten per Seed, Passwörter nur gehasht) und sieht seine Leads: Objekt, Score, Stufe, Kontakt, Zeitpunkt und Text der Einwilligung, Status (neu, kontaktiert, Termin, kein Interesse), Notiz.
-- **AK18:** Ein Widerruf entfernt den Kontakt aus dem Dashboard und löscht die Kontaktdaten beim Lead. Der Nachweis der früheren Einwilligung (Zeitpunkt, Textfassung) bleibt.
+- **AK16:** Eine eigene, freiwillige Checkbox fragt, ob der Kontakt an den namentlich genannten Makler gehen darf. Report und Dossier hängen nicht davon ab. Die Frage steht als eigene Karte mit eigenem Formular auf der Seite des Reports und auf der Seite des Hausdossiers, die Checkbox ist nicht vorangekreuzt. Weitergegeben wird die bestätigte E-Mail-Adresse, dazu Name und Telefon, wenn der Verkäufer sie freiwillig angibt. Der Verkäufer bekommt eine Bestätigung per Mail mit dem Link zum Widerruf.
+- **AK17:** Der Makler meldet sich an (Demo-Konten per Seed, Passwörter nur gehasht) und sieht seine Leads: Objekt, Score, Stufe, Kontakt, Zeitpunkt und Text der Einwilligung, Status (neu, kontaktiert, Termin, kein Interesse), Notiz. Er sieht nur Kontakte, die über seine Kennung gekommen sind und deren Einwilligung gilt. Von Vorgängen ohne Einwilligung sieht er nichts, auch nicht das Objekt.
+- **AK18:** Ein Widerruf entfernt den Kontakt aus dem Dashboard und löscht die Kontaktdaten beim Lead. Der Nachweis der früheren Einwilligung (Zeitpunkt, Textfassung) bleibt. Widerrufen wird auf der Seite des Verkäufers oder über den Link aus der Mail. Auch die Notiz des Maklers wird gelöscht. Danach kann der Verkäufer neu einwilligen.
 
 **Querschnitt**
 - **AK19:** Eine Postfach-Ansicht zeigt jede versandte Mail.
@@ -76,6 +76,7 @@ Ein Durchlauf mit der Beispiel-Anzeige läuft auf einem Rechner von der Eingabe 
 | 1 | Link wird einzeln automatisch abgerufen | **keine Abweichung mehr.** Einzelabruf nur der eigenen Anzeige, mit Leitplanken | Am 02.12.2026 von Christian entschieden, nachdem ein Testabruf ohne Umgehung gelang. Vorher stand hier „kein Abruf“ wegen § 5 der Nutzungsbedingungen. ADR 0005 ersetzt ADR 0003. |
 | 2 | Demo-Fall ist die echte Erfurter Anzeige, anonymisiert | erfundene Beispiel-Anzeige | Texte und Fotos einer fremden Anzeige dürfen ohne Einwilligung nicht kopiert oder gezeigt werden (derselbe § 5, dazu Urheberrecht an den Fotos). Das Team-Video nutzt schon eine Beispiel-Anzeige. |
 | 3 | Kit anbinden, wenn unter einem halben Tag | Versand simuliert | Ein echter Ablauf braucht eine öffentlich erreichbare Adresse für Bestätigungslink, Report-Link und Webhooks. Die Demo läuft lokal. ADR 0004. |
+| 4 | Befund fürs Hausdossier mit eigenem KI-Aufruf (so in dieser Spezifikation bis P3 geschätzt) | Befund im Code, ohne KI-Aufruf | Alles, was der Befund zeigt, liegt seit dem Gratis-Check vor (ADR 0006). Ein weiterer Aufruf wäre eine weitere Stelle, an der etwas erfunden werden kann, und kostete 0,15-0,27 $ je Dossier. |
 
 ## 6. Out of Scope
 
@@ -103,6 +104,7 @@ Start: `npm install`, einmal `npm run einrichten` (Browser für die PDF-Erzeugun
 | Tabelle | Inhalt |
 |---|---|
 | `makler` | Kennung, Name, Firma, Login, Passwort-Hash |
+| `pruefer` | Kennung, Name, Login, Passwort-Hash |
 | `vorgang` | Zustand, Makler-Kennung, Zeitstempel je Stufe |
 | `anzeige` | Rohtext, erkannte Eckdaten, Quelle (Text, Link oder Demo) |
 | `bild` | Datei, Reihenfolge, Maße |
@@ -112,16 +114,17 @@ Start: `npm install`, einmal `npm run einrichten` (Browser für die PDF-Erzeugun
 | `zahlung` | Stufe, Betrag, Zeitpunkt, Kennzeichen „simuliert“ (die Datenbank lässt nur simulierte Zahlungen zu) |
 | `mail` | Empfänger, Betreff, Inhalt, Zeitpunkt (Postfach-Ansicht) |
 | `dokument` | erzeugte Inhalte je Vorgang, bisher die neue Anzeige mit Nachher-Bewertung |
-| `dossier` | Titel, Eingabe für PriceHubble mit Herkunft je Feld, PDF von PriceHubble (vom Skript oder von Hand), Link ins Dash, Freigabe durch, Freigabe am |
+| `dossier` | Titel, Eingabe für PriceHubble mit Herkunft je Feld, PDF von PriceHubble (vom Skript oder von Hand), Link ins Dash, Freigabe durch, Freigabe am, fertiges Hausdossier, gesendet am |
+| `dossier_pruefung` | jede Entscheidung des Prüfers: freigegeben oder zurückgewiesen, Grund, durch wen, wann |
 | `ph_lauf` | Ziel (nachgebaute Seite oder echtes Dash), Status, Grund, Schritte mit Screenshot, Link ins Dash |
-| `lead` | Makler, Vorgang, Status, Notiz |
+| `lead` | eigene Kennung für den Makler, Makler, Vorgang, Einwilligung, Status, Notiz, Kopie der Kontaktdaten (E-Mail, Name, Telefon), widerrufen am |
 | `ki_lauf` | Zweck, Modell, Tokens (Eingabe, Ausgabe, Cache), Kosten, Dauer |
 
 ## 9. Zustände eines Vorgangs
 
 `eingegeben` → `geprueft` → `mail_offen` → `bestaetigt` → `report_fertig` → `anzeige_bezahlt` → `anzeige_fertig` → `dossier_bezahlt` → `ph_laeuft` → (`mensch_uebernimmt`) → `dossier_entwurf` → `freigegeben` → `gesendet`
 
-Dazu der Zweig `eingegeben` → `kein_ergebnis`, wenn die Prüfung nichts Verlässliches liefert. Von `mensch_uebernimmt` führen zwei Wege weiter: Der Prüfer lädt das PDF von Hand hoch (`dossier_entwurf`) oder startet den Lauf noch einmal (`ph_laeuft`). Jeder Übergang ist eine Funktion mit Test. Ein Zustand wird nie übersprungen.
+Dazu der Zweig `eingegeben` → `kein_ergebnis`, wenn die Prüfung nichts Verlässliches liefert. Von `mensch_uebernimmt` führen zwei Wege weiter: Der Prüfer lädt das PDF von Hand hoch (`dossier_entwurf`) oder startet den Lauf noch einmal (`ph_laeuft`). Weist der Prüfer einen Entwurf zurück, geht es von `dossier_entwurf` zurück zu `mensch_uebernimmt`. Nach `freigegeben` gibt es kein Zurück. Jeder Übergang ist eine Funktion mit Test. Ein Zustand wird nie übersprungen.
 
 ## 10. KI-Bewertung
 
@@ -141,8 +144,8 @@ Dazu der Zweig `eingegeben` → `kein_ergebnis`, wenn die Prüfung nichts Verlä
 | Report | kein KI-Aufruf | | 0 $ |
 | Neue Anzeige schreiben | rund 3.000 | rund 1.500 | rund 0,04 $ |
 | Nachher-Prüfung (nur Text) | rund 3.000 | rund 4.000 | rund 0,09 $ |
-| Befund fürs Hausdossier (P4) | offen | rund 7.000 | 0,15-0,27 $ |
-| **Ganze Treppe** | | | **rund 0,50-0,60 $** |
+| Befund fürs Hausdossier | kein KI-Aufruf | | 0 $ |
+| **Ganze Treppe** | | | **rund 0,33 $** |
 
 Grundlage: 4 $ je Million Eingabe-Tokens, 20 $ je Million Ausgabe-Tokens (Preisliste vom 03.11.2026). Mit `claude-haiku-5-5` läge die Treppe bei rund 0,02 $, die Qualität ist ungeprüft. Automatische Tests laufen mit aufgezeichneten Antworten und kosten nichts.
 
@@ -150,11 +153,14 @@ Grundlage: 4 $ je Million Eingabe-Tokens, 20 $ je Million Ausgabe-Tokens (Preisl
 
 - **Zwei getrennte Einwilligungen:** (1) Report und Mails per Double-Opt-in, (2) Weitergabe an den Makler. Jede mit Textfassung und Zeitpunkt gespeichert, jede einzeln widerrufbar über einen Link in jeder Mail.
 - **Bestätigungslink:** Zufallswert mit 32 Bytes, in der Datenbank nur als Hash, 24 Stunden gültig (so lange wie die Löschfrist). Ein zweiter Klick führt nur noch zum Report.
-- **Widerruf:** Link in der Report-Mail mit einer Signatur über den Vorgang. Der Widerruf löscht Adresse und gespeicherte Mails. Der Nachweis der Einwilligung (Wortlaut, Zeitpunkte) bleibt ohne Adresse.
+- **Widerruf:** Link in der Report-Mail mit einer Signatur über den Vorgang. Der Widerruf löscht Adresse und gespeicherte Mails. Der Nachweis der Einwilligung (Wortlaut, Zeitpunkte) bleibt ohne Adresse. Hat der Verkäufer zusätzlich der Weitergabe an den Makler zugestimmt, bleibt die Kopie der Kontaktdaten beim Lead, bis er auch diese Einwilligung widerruft. Die Seite des Widerrufs sagt ihm das.
 - **Postfach-Ansicht:** zeigt alle Mails mit Adressen und Links. Es gibt sie nur, weil der Versand simuliert ist. Mit einem echten Versender muss sie weg (ADR 0004).
 - **PDF:** Die Druckseite läuft im Browser ohne JavaScript und ohne Netz, weil der Anzeigentext von außen kommt.
 - **Log:** E-Mail-Adressen stehen nie im Log.
-- **Anmeldung Makler und Prüfer:** Passwort-Hash mit scrypt, Sitzungs-Cookie `HttpOnly`, `SameSite=Lax`. Demo-Passwörter stehen nur in `.env.example` als Platzhalter.
+- **Anmeldung Makler und Prüfer (ADR 0007):** Passwort-Hash mit scrypt und eigenem Salz, Sitzungs-Cookie signiert, `HttpOnly`, `SameSite=Lax`, 8 Stunden gültig. Zwei getrennte Rollen: `/pruefer…` nur für Prüfer, `/makler…` nur für Makler. Höchstens 5 Anmeldeversuche je Login in 15 Minuten, eine Fehlermeldung für alle Fälle. Die Zugänge kommen aus der `.env`, in `.env.example` stehen nur die Namen der Variablen. Im Log steht nie ein Login oder Passwort.
+- **Vorgangs-ID:** Sie ist der Schlüssel des Verkäufers zu seinen Seiten. Das Makler-Dashboard zeigt sie nie, der Makler arbeitet mit einer eigenen, zufälligen Kennung des Leads. Sonst könnte er Report und Dossier öffnen und eine Einwilligung selbst setzen. Grenze der Demo: Das offene Demo-Postfach zeigt jede Mail mit ihren Links und damit die Vorgangs-ID. Mit einem echten Versender entfällt es (ADR 0004).
+- **Weitergabe an den Makler:** Die Kennung des Maklers kommt aus der Sitzung, nie aus der Anfrage. Der Widerrufs-Link in Mails trägt eine eigene Signatur über den Vorgang. Der Aufruf des Links allein widerruft nichts, erst der Knopf auf der Seite.
+- **Hausdossier:** Das Druckdokument läuft wie der Report ohne JavaScript und ohne Netz. Der Verkäufer bekommt das PDF nur über eine Funktion, die die Freigabe prüft.
 - **Abruf:** nur Links auf einzelne Anzeigen bei kleinanzeigen.de, geprüft vor jeder Anfrage. Der Server ruft nie eine frei wählbare Adresse ab.
 - **Eingaben:** Anzeigentext wird überall maskiert ausgegeben. Uploads werden nach Typ und Größe geprüft und unter Zufallsnamen außerhalb des Web-Ordners abgelegt. Formulare tragen ein Token gegen fremde Aufrufe. Je Absender höchstens 5 Checks pro Stunde.
 - **Geheimnisse:** nur in Umgebungsvariablen oder `.env` (nicht im Repo).
@@ -179,9 +185,9 @@ Regeln und Prüfung der Nutzungsbedingungen in ADR 0002. Ablauf:
 
 **Vor dem ersten echten Lauf:** Mit `PH_TROCKEN=ja` füllt das Skript das Formular aus und hält vor „Dossier anlegen“ an. `npm run ph:vermessen` liest die Bauart noch einmal, falls PriceHubble das Formular ändert.
 
-**Ansicht des Prüfers:** `/pruefer` zeigt Eingabe, Herkunft, Läufe und Screenshots. Sie ist in dieser Fassung ohne Anmeldung. Die Anmeldung für Prüfer und Makler kommt mit P4.
+**Ansicht des Prüfers:** `/pruefer` zeigt Freigabe, Eingabe, Herkunft, Läufe und Screenshots. Seit P4 nur nach Anmeldung als Prüfer.
 
-**Stand 03.12.2026:** Gegen die nachgebaute Seite läuft das Skript, mit Tests. Das echte Formular ist vermessen. Gegen das echte Dash ist das Skript noch nie gelaufen.
+**Stand 03.12.2026:** Gegen die nachgebaute Seite läuft das Skript, mit Tests. Das echte Formular ist vermessen. Am echten Dash hat das Skript mit dem Konto-Inhaber ein Dossier angelegt und in einem zweiten Lauf exportiert. Ein Lauf, der Anlegen und Export in einem Zug schafft, steht aus.
 
 ## 13. Tests und Definition of Done
 
@@ -203,7 +209,7 @@ Regeln und Prüfung der Nutzungsbedingungen in ADR 0002. Ablauf:
 | P4 | Hausdossier, Freigabe, Makler-Dashboard, Einwilligungen | | kurzer Stand |
 | P5 | Demo-Durchlauf, Tests, README, Drehbuch | Do 10.12. | Abnahme |
 
-**Stand 03.12.2026:** P0 bis P3 sind gebaut, P3 bis vor den ersten echten Lauf. Offen aus P1: der Lauf mit echtem API-Schlüssel und die Kostenmessung. Offen aus P3: Vermessung des echten Formulars und der erste echte Lauf, beides nur mit dem Konto-Inhaber.
+**Stand 03.12.2026:** P0 bis P4 sind gebaut. AK14 bis AK18 sind je durch Tests belegt, ein Durchlauf im Browser hat die Treppe bis zum freigegebenen Hausdossier und zum Makler-Dashboard gezeigt. Offen aus P1: der Lauf mit echtem API-Schlüssel und die Kostenmessung. Offen aus P3: ein echter PriceHubble-Lauf, der Anlegen und Export in einem Zug schafft, nur mit dem Konto-Inhaber. Offen für P5: Demo-Durchlauf, Drehbuch, neuer Look.
 
 ## 15. Was der Konto-Inhaber liefern muss
 
@@ -226,3 +232,9 @@ Regeln und Prüfung der Nutzungsbedingungen in ADR 0002. Ablauf:
 8. Demo-Fotos: Die Bilder der Beispiel-Anzeige und des Musterexposés sind beschriftete Platzhalter. Für das Video braucht es erzeugte Beispielbilder.
 9. Adresse beim Hausdossier: Heute ist die Straße freiwillig, ohne sie gilt eine Näherung als Annahme. Die Lage bestimmt den Wert am stärksten. Soll die Straße Pflicht werden?
 10. Qualität und Zustand: Heute steht alles auf Stufe 2 von 4 als Annahme. Soll der Prüfer die Stufen vor dem Lauf setzen, oder schätzt die KI sie aus den Fotos (dann mit Herkunft `foto`)?
+11. Weitergabe des PriceHubble-PDF: Das Hausdossier gibt den Export unverändert an den Verkäufer weiter. Der Export aus dem echten Dash trägt die Kontaktangaben des Konto-Inhabers. Ob der Vertrag des Kontos die Weitergabe und die gewerbliche Nutzung erlaubt, ist offen (ADR 0002). Vor dem ersten echten Dossier an einen Kunden klären.
+12. Kapitalbindung: Der Befund rechnet mit 4 % pro Jahr auf den Angebotspreis (`konfig/dossier.json`). Bitte vom Team bestätigen oder ändern.
+13. Kontaktdaten für den Makler: Heute geht die E-Mail-Adresse weiter, Name und Telefon nur freiwillig. Reicht das für einen warmen Kontakt, oder soll das Telefon Pflicht sein, wenn jemand einwilligt?
+14. Aufbewahrung der Leads: Wie lange bleibt ein Kontakt ohne Widerruf beim Makler sichtbar?
+15. Widerruf für Mails und Lead: Widerruft der Verkäufer nur die Mails, behält der Makler den Kontakt (zwei getrennte Einwilligungen). Soll der Widerruf für Mails den Kontakt beim Makler mit löschen?
+16. Konten: Makler und Prüfer entstehen heute nur über die `.env`. Für mehr als die zwei Demo-Konten braucht es eine Verwaltung (ADR 0007).

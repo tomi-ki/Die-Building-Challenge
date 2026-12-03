@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ladePhKonfig } from "../src/config.js";
 import { listeMails } from "../src/mail/mailer.js";
 import { TITEL_PRAEFIX } from "../src/ph/felder.js";
@@ -16,10 +16,13 @@ import {
 } from "../src/vorgang/dossier.js";
 import { kaufeAnzeige } from "../src/vorgang/kauf.js";
 import { bestaetige, fordereReportAn } from "../src/vorgang/kontakt.js";
-import { baueApp, besuche, demo, demoAntwort, falscherTreiber, festerPruefer, formular, type BauOptionen } from "./hilfe.js";
+import { baueApp, besuche, demo, demoAntwort, falscherTreiber, festerPruefer, formular, meldeAn, testPdf, type BauOptionen } from "./hilfe.js";
 
 const EMAIL = "herr.k@beispiel.example";
-const PDF = Buffer.from("%PDF-1.7\n" + "x".repeat(300));
+let PDF: Buffer;
+beforeAll(async () => {
+  PDF = await testPdf(2);
+});
 const ADRESSE_SCHEITERT: PhErgebnis = {
   ok: false,
   grund: "adresse",
@@ -87,8 +90,14 @@ async function kaufe(a: Aufbau, id: string, cookies: string, felder: Record<stri
   });
 }
 
+/** Ruft eine Seite als angemeldeter Prüfer auf. */
+async function alsPruefer(a: Aufbau, pfad: string): Promise<Response> {
+  return a.app.request(pfad, { headers: { cookie: await meldeAn(a.app, "pruefer") } });
+}
+
 async function sendeAlsPruefer(a: Aufbau, id: string, pfad: string, body: (token: string) => FormData) {
-  const { cookies, token } = await besuche(a.app, `/pruefer/${id}`);
+  const cookies = await meldeAn(a.app, "pruefer");
+  const { token } = await besuche(a.app, `/pruefer/${id}`, cookies);
   return a.app.request(`/pruefer/${id}/${pfad}`, { method: "POST", headers: { cookie: cookies }, body: body(token) });
 }
 
@@ -234,7 +243,7 @@ describe("Ausweg: Mensch übernimmt", () => {
     expect(verkaeufer).toContain("Ein Mensch aus unserem Team übernimmt");
     expect(verkaeufer).not.toContain("nicht spezifisch genug");
 
-    const pruefer = await (await a.app.request(`/pruefer/${id}`)).text();
+    const pruefer = await (await alsPruefer(a, `/pruefer/${id}`)).text();
     expect(pruefer).toContain("PriceHubble nimmt die Adresse nicht an.");
     expect(pruefer).toContain("nicht spezifisch genug");
     expect(pruefer).toContain(`action="/pruefer/${id}/hand-upload"`);
@@ -266,12 +275,18 @@ describe("Ausweg: Mensch übernimmt", () => {
     expect(await keinPdf.text()).toContain("Die Datei ist kein PDF.");
     expect(zustand(a, id)).toBe("mensch_uebernimmt");
 
+    // Sieht aus wie ein PDF, lässt sich aber nicht lesen: Das fiele sonst erst beim Zusammenführen auf.
+    const kaputt = await sendeAlsPruefer(a, id, "hand-upload", mitPdf(Buffer.from("%PDF-1.7\n" + "x".repeat(300))));
+    expect(kaputt.status).toBe(422);
+    expect(await kaputt.text()).toContain("lässt sich nicht als PDF lesen");
+    expect(zustand(a, id)).toBe("mensch_uebernimmt");
+
     const res = await sendeAlsPruefer(a, id, "hand-upload", mitPdf(PDF));
     expect(res.status).toBe(303);
     expect(zustand(a, id)).toBe("dossier_entwurf");
     expect(ladeDossier(a.teile, id)).toMatchObject({ phPdf: "pricehubble-hand.pdf", phPdfQuelle: "hand" });
 
-    const pdf = await a.app.request(`/pruefer/${id}/pricehubble.pdf`);
+    const pdf = await alsPruefer(a, `/pruefer/${id}/pricehubble.pdf`);
     expect(pdf.status).toBe(200);
     expect(pdf.headers.get("content-type")).toBe("application/pdf");
     expect(Buffer.from(await pdf.arrayBuffer()).equals(PDF)).toBe(true);
@@ -279,14 +294,22 @@ describe("Ausweg: Mensch übernimmt", () => {
 
   it("nimmt kein PDF an, bevor ein Lauf gescheitert oder fertig ist, und nie ohne Token", async () => {
     const { a, id, cookies, treiber } = await start();
-    expect(nimmHandPdf(a.teile, id, PDF)).toEqual({ ok: false, grund: "zustand" });
+    expect(await nimmHandPdf(a.teile, id, PDF)).toEqual({ ok: false, grund: "zustand" });
     const weiter = treiber.halteAn();
     await kaufe(a, id, cookies);
-    expect(nimmHandPdf(a.teile, id, PDF)).toEqual({ ok: false, grund: "zustand" });
+    expect(await nimmHandPdf(a.teile, id, PDF)).toEqual({ ok: false, grund: "zustand" });
     weiter();
     await lauffertig(a);
-    const ohneToken = await a.app.request(`/pruefer/${id}/hand-upload`, { method: "POST", body: mitPdf(PDF)("") });
+    const ohneToken = await a.app.request(`/pruefer/${id}/hand-upload`, {
+      method: "POST",
+      headers: { cookie: await meldeAn(a.app, "pruefer") },
+      body: mitPdf(PDF)(""),
+    });
     expect(ohneToken.status).toBe(403);
+    // Ohne Anmeldung kommt die Anfrage gar nicht bis zum Formular.
+    const ohneAnmeldung = await a.app.request(`/pruefer/${id}/hand-upload`, { method: "POST", body: mitPdf(PDF)("") });
+    expect(ohneAnmeldung.status).toBe(303);
+    expect(ohneAnmeldung.headers.get("location")).toBe("/anmelden");
     expect(ladeDossier(a.teile, id)!.phPdfQuelle).toBe("skript");
   });
 
@@ -340,7 +363,7 @@ describe("ADR 0002 Grenzen des Laufs", () => {
     expect(zustand(a, eins.id)).toBe("ph_laeuft");
     expect(zustand(a, zwei.id)).toBe("dossier_bezahlt");
     expect(starteLauf(a.teile, zwei.id)).toEqual({ ok: false, grund: "belegt" });
-    const pruefer = await (await a.app.request(`/pruefer/${zwei.id}`)).text();
+    const pruefer = await (await alsPruefer(a, `/pruefer/${zwei.id}`)).text();
     expect(pruefer).toContain("Es läuft immer nur einer.");
 
     // Ist der erste Lauf fertig, startet das wartende Dossier von selbst. Niemand muss es anstoßen.
@@ -397,7 +420,7 @@ it("legt am echten Dash kein zweites Dossier an, wenn ein Lauf nach dem Klick au
     await kaufe(a, id, cookies);
     await lauffertig(a);
     expect(ladeLaeufe(a.teile, id)[0]!.dashUrl).toBeNull();
-    expect(await (await a.app.request(`/pruefer/${id}`)).text()).not.toContain("javascript:");
+    expect(await (await alsPruefer(a, `/pruefer/${id}`)).text()).not.toContain("javascript:");
   });
 
   it("geht nur mit beiden Schaltern an das echte Dash", () => {
@@ -430,15 +453,15 @@ it("legt am echten Dash kein zweites Dossier an, wenn ein Lauf nach dem Klick au
 describe("Ansicht des Prüfers", () => {
   it("listet bezahlte Hausdossiers und zeigt Eingabe, Herkunft und Protokoll", async () => {
     const { a, id, cookies } = await start();
-    expect(await (await a.app.request("/pruefer")).text()).toContain("Noch kein Hausdossier bezahlt.");
+    expect(await (await alsPruefer(a, "/pruefer")).text()).toContain("Noch kein Hausdossier bezahlt.");
     await kaufe(a, id, cookies);
     await lauffertig(a);
 
-    const liste = await (await a.app.request("/pruefer")).text();
+    const liste = await (await alsPruefer(a, "/pruefer")).text();
     expect(liste).toContain(`href="/pruefer/${id}"`);
     expect(liste).toContain("Entwurf, wartet auf Freigabe");
 
-    const seite = await (await a.app.request(`/pruefer/${id}`)).text();
+    const seite = await (await alsPruefer(a, `/pruefer/${id}`)).text();
     expect(seite).toContain("Eingabe für PriceHubble");
     expect(seite).toContain("h-annahme");
     expect(seite).toContain("h-anzeige");
@@ -462,20 +485,20 @@ describe("Ansicht des Prüfers", () => {
     mkdirSync(bild, { recursive: true });
     writeFileSync(path.join(bild, "01-formular_offen.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
 
-    const gut = await a.app.request(`/pruefer/${eins.id}/lauf/${lauf}/01-formular_offen.png`);
+    const gut = await alsPruefer(a, `/pruefer/${eins.id}/lauf/${lauf}/01-formular_offen.png`);
     expect(gut.status).toBe(200);
     expect(gut.headers.get("content-type")).toBe("image/png");
     // Derselbe Lauf unter einem fremden Vorgang, ein Pfad nach oben, eine andere Datei: nichts davon.
-    expect((await a.app.request(`/pruefer/${zwei.id}/lauf/${lauf}/01-formular_offen.png`)).status).toBe(404);
-    expect((await a.app.request(`/pruefer/${eins.id}/lauf/${lauf}/..%2Fprotokoll.json`)).status).toBe(404);
-    expect((await a.app.request(`/pruefer/${eins.id}/lauf/${lauf}/protokoll.json`)).status).toBe(404);
-    expect((await a.app.request(`/pruefer/${eins.id}/lauf/${lauf}/02-fehlt.png`)).status).toBe(404);
+    expect((await alsPruefer(a, `/pruefer/${zwei.id}/lauf/${lauf}/01-formular_offen.png`)).status).toBe(404);
+    expect((await alsPruefer(a, `/pruefer/${eins.id}/lauf/${lauf}/..%2Fprotokoll.json`)).status).toBe(404);
+    expect((await alsPruefer(a, `/pruefer/${eins.id}/lauf/${lauf}/protokoll.json`)).status).toBe(404);
+    expect((await alsPruefer(a, `/pruefer/${eins.id}/lauf/${lauf}/02-fehlt.png`)).status).toBe(404);
   });
 
   it("kennt kein Dossier zu einem Vorgang ohne Kauf", async () => {
     const { a, id } = await start();
-    expect((await a.app.request(`/pruefer/${id}`)).status).toBe(404);
-    expect((await a.app.request(`/pruefer/${id}/pricehubble.pdf`)).status).toBe(404);
-    expect((await a.app.request("/pruefer/gibtsnicht")).status).toBe(404);
+    expect((await alsPruefer(a, `/pruefer/${id}`)).status).toBe(404);
+    expect((await alsPruefer(a, `/pruefer/${id}/pricehubble.pdf`)).status).toBe(404);
+    expect((await alsPruefer(a, "/pruefer/gibtsnicht")).status).toBe(404);
   });
 });

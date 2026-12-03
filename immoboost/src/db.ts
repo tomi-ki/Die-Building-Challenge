@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
+import { hashePasswort, pruefePasswort, type ScryptKosten } from "./konto/passwort.js";
 
 // Jede Migration läuft genau einmal, in dieser Reihenfolge. Neue Tabellen kommen als neuer Eintrag ans Ende.
 const MIGRATIONEN: string[] = [
@@ -143,6 +144,46 @@ const MIGRATIONEN: string[] = [
   );
   CREATE INDEX ph_lauf_vorgang ON ph_lauf(vorgang_id);
   `,
+  // 4: Anmeldung für Prüfer, Entscheidungen des Prüfers, fertiges Hausdossier, Leads für den Makler
+  `
+  CREATE TABLE pruefer (
+    kennung TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    login TEXT UNIQUE,
+    passwort_hash TEXT
+  );
+  ALTER TABLE dossier ADD COLUMN hausdossier_pdf TEXT;
+  ALTER TABLE dossier ADD COLUMN gesendet_am TEXT;
+  CREATE TABLE dossier_pruefung (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    vorgang_id TEXT NOT NULL REFERENCES vorgang(id) ON DELETE CASCADE,
+    entscheidung TEXT NOT NULL CHECK (entscheidung IN ('freigegeben', 'zurueckgewiesen')),
+    grund TEXT,
+    durch TEXT NOT NULL,
+    erstellt_am TEXT NOT NULL
+  );
+  CREATE INDEX dossier_pruefung_vorgang ON dossier_pruefung(vorgang_id);
+  CREATE TABLE lead (
+    vorgang_id TEXT PRIMARY KEY REFERENCES vorgang(id) ON DELETE CASCADE,
+    makler_kennung TEXT NOT NULL REFERENCES makler(kennung),
+    einwilligung_id INTEGER NOT NULL REFERENCES einwilligung(id),
+    status TEXT NOT NULL DEFAULT 'neu' CHECK (status IN ('neu', 'kontaktiert', 'termin', 'kein_interesse')),
+    notiz TEXT NOT NULL DEFAULT '',
+    kontakt_email TEXT,
+    kontakt_name TEXT,
+    kontakt_telefon TEXT,
+    erstellt_am TEXT NOT NULL,
+    geaendert_am TEXT NOT NULL,
+    widerrufen_am TEXT
+  );
+  CREATE INDEX lead_makler ON lead(makler_kennung);
+  `,
+  // 5: Der Makler arbeitet mit einer eigenen Kennung des Leads. Die Vorgangs-ID ist der Schlüssel des
+  //    Verkäufers zu seinen Seiten und darf im Dashboard nie auftauchen.
+  `
+  ALTER TABLE lead ADD COLUMN kennung TEXT;
+  CREATE UNIQUE INDEX lead_kennung ON lead(kennung);
+  `,
 ];
 
 export function oeffneDb(pfad: string): DatabaseSync {
@@ -170,13 +211,48 @@ export function jetzt(): string {
   return new Date().toISOString();
 }
 
-/** Legt die Demo-Makler an, falls sie fehlen. Anmeldung und Passwörter kommen mit dem Makler-Dashboard. */
-export function saeeDemoDaten(db: DatabaseSync): void {
+export interface Zugang {
+  login: string;
+  passwort: string;
+}
+
+/** Zugänge für die Demo-Konten. Sie kommen aus der Umgebung (.env), nie aus dem Code. null = kein Zugang. */
+export interface DemoZugaenge {
+  makler: Zugang | null;
+  pruefer: Zugang | null;
+}
+
+export const DEMO_MAKLER = "demo-makler";
+export const DEMO_PRUEFER = "demo-pruefer";
+
+function setzeZugang(db: DatabaseSync, tabelle: "makler" | "pruefer", kennung: string, z: Zugang | null, kosten?: ScryptKosten): void {
+  if (!z) {
+    db.prepare(`UPDATE ${tabelle} SET login = NULL, passwort_hash = NULL WHERE kennung = ?`).run(kennung);
+    return;
+  }
+  const alt = db.prepare(`SELECT login, passwort_hash FROM ${tabelle} WHERE kennung = ?`).get(kennung) as
+    | { login: string | null; passwort_hash: string | null }
+    | undefined;
+  // Stimmt alles schon, bleibt der Hash, wie er ist. Sonst gilt, was in der Umgebung steht.
+  if (alt?.login === z.login && alt.passwort_hash && pruefePasswort(z.passwort, alt.passwort_hash)) return;
+  db.prepare(`UPDATE ${tabelle} SET login = ?, passwort_hash = ? WHERE kennung = ?`).run(z.login, hashePasswort(z.passwort, kosten), kennung);
+}
+
+/**
+ * Legt die Demo-Konten an, falls sie fehlen. Mit Zugängen setzt die Saat Login und Passwort-Hash
+ * so, wie die Umgebung sie vorgibt: Ein neues Passwort ersetzt das alte, ein fehlender Zugang sperrt
+ * das Konto. Ohne das Argument bleiben vorhandene Zugänge unberührt.
+ */
+export function saeeDemoDaten(db: DatabaseSync, zugaenge?: DemoZugaenge, kosten?: ScryptKosten): void {
   db.prepare("INSERT OR IGNORE INTO makler (kennung, name, firma) VALUES (?, ?, ?)").run(
-    "demo-makler",
+    DEMO_MAKLER,
     "Maria Beispiel",
     "Beispiel Immobilien Erfurt",
   );
+  db.prepare("INSERT OR IGNORE INTO pruefer (kennung, name) VALUES (?, ?)").run(DEMO_PRUEFER, "Prüfer im Team");
+  if (!zugaenge) return;
+  setzeZugang(db, "makler", DEMO_MAKLER, zugaenge.makler, kosten);
+  setzeZugang(db, "pruefer", DEMO_PRUEFER, zugaenge.pruefer, kosten);
 }
 
 /** Geheimnis für Formular-Token. Wird beim ersten Start erzeugt und in der Datenbank gehalten. */

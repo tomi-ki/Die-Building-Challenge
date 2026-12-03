@@ -17,6 +17,7 @@ import { ReportDruck, ReportSeite } from "../views/report.js";
 import { ladeVorgang, leseZustand, type VorgangAnsicht } from "../vorgang/dienst.js";
 import { erzeugeAnzeige, exposeFrei, kaufeAnzeige, kaufeExpose, ladeNeueAnzeige, type KaufErgebnis } from "../vorgang/kauf.js";
 import { bestaetige, fordereReportAn, ladeKontakt, signaturStimmt, widerrufe } from "../vorgang/kontakt.js";
+import { ladeWeitergabe } from "../vorgang/weitergabe.js";
 
 const DRUCK_CSS = readFileSync(
   path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "druck.css"),
@@ -32,6 +33,20 @@ const EMAIL_MELDUNG: Record<string, string> = {
   email: "Das ist keine gültige E-Mail-Adresse. Bitte prüfen Sie die Schreibweise.",
   zu_oft: "Sie haben die Mail schon mehrmals angefordert. Bitte sehen Sie in Ihrem Postfach nach.",
 };
+
+/** Der Report als Seite. Auch die Einwilligung zur Weitergabe zeigt ihn, mit Meldung. */
+export function zeigeReport(c: C, t: AppTeile, v: VorgangAnsicht, status: 200 | 422 = 200, meldung?: string): Antwort {
+  return c.html(
+    <ReportSeite
+      v={v}
+      r={baueReport(v.eckdaten, v.bewertung!)}
+      token={formularToken(t.geheimnis, c.get("sitzung"))}
+      weitergabe={ladeWeitergabe(t, v.id)}
+      meldung={meldung}
+    />,
+    status,
+  );
+}
 
 /** Hängt alle Stufen nach dem Gratis-Check an die App: Report, Postfach, neue Anzeige, Musterexposé. */
 export function haengeTreppeAn(app: Hono<Umgebung>, t: AppTeile): void {
@@ -119,7 +134,7 @@ export function haengeTreppeAn(app: Hono<Umgebung>, t: AppTeile): void {
   app.get("/v/:id/report", (c) => {
     const z = zugang(c, "report_fertig");
     if (!z.ok) return z.antwort;
-    return c.html(<ReportSeite v={z.v} r={baueReport(z.v.eckdaten, z.v.bewertung!)} />);
+    return zeigeReport(c, t, z.v);
   });
 
   app.get("/v/:id/report.pdf", async (c) => {
@@ -160,14 +175,14 @@ export function haengeTreppeAn(app: Hono<Umgebung>, t: AppTeile): void {
   app.get("/abmelden/:id/:signatur", (c) => {
     const { id, signatur } = c.req.param();
     if (!leseZustand(t.db, id) || !signaturStimmt(t.geheimnis, id, signatur)) return nichtGefunden(c);
-    return c.html(<Abmelden id={id} signatur={signatur} token={token(c)} erledigt={false} />);
+    return c.html(<Abmelden id={id} signatur={signatur} token={token(c)} erledigt={false} weitergabe={Boolean(ladeWeitergabe(t, id)?.aktiv)} />);
   });
 
   app.post("/abmelden/:id/:signatur", async (c) => {
     if (!(await formular(c))) return abgelaufen(c);
     const { id, signatur } = c.req.param();
     if (!widerrufe(t, id, signatur)) return nichtGefunden(c);
-    return c.html(<Abmelden id={id} signatur={signatur} token={token(c)} erledigt />);
+    return c.html(<Abmelden id={id} signatur={signatur} token={token(c)} erledigt weitergabe={Boolean(ladeWeitergabe(t, id)?.aktiv)} />);
   });
 
   // ---- Postfach der Demo: zeigt jede Mail, die verschickt worden wäre ----

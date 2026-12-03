@@ -473,3 +473,36 @@ input[type="text"] {
 @media (max-width: 640px) {
   .protokoll li { grid-template-columns: 1fr; }
 }
+
+/* Anmeldung, Freigabe, Makler-Dashboard */
+.konto-leiste {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 14px 0 0;
+  padding: 8px 14px;
+  background: #eef2ee;
+  border: 1px solid #cfd9d1;
+  border-radius: 10px;
+  font-size: 15px;
+}
+.konto-leiste form { margin: 0; }
+input[type="password"], select, textarea.notiz {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--linie);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--tinte);
+  font: inherit;
+}
+textarea.notiz { min-height: 84px; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; overflow-wrap: anywhere; }
+.lead { margin-top: 18px; }
+.lead .formular { margin-top: 14px; }
+.lead .selbst { margin-top: 6px; }
+.werbelink { overflow-wrap: anywhere; font-family: Consolas, "Courier New", monospace; font-size: 15px; }
+#freigabe form { margin-top: 12px; }

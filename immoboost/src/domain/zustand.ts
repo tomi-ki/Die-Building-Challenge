@@ -31,7 +31,8 @@ const ERLAUBT: Record<Zustand, readonly Zustand[]> = {
   ph_laeuft: ["dossier_entwurf", "mensch_uebernimmt"],
   // Der Prüfer lädt das PDF von Hand hoch oder startet den Lauf noch einmal.
   mensch_uebernimmt: ["dossier_entwurf", "ph_laeuft"],
-  dossier_entwurf: ["freigegeben"],
+  // Der Prüfer gibt frei oder weist zurück. Nach einer Zurückweisung übernimmt wieder ein Mensch.
+  dossier_entwurf: ["freigegeben", "mensch_uebernimmt"],
   freigegeben: ["gesendet"],
   gesendet: [],
 };

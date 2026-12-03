@@ -76,7 +76,15 @@ export function PostfachMail(p: { mail: GespeicherteMail; basisUrl: string }) {
   );
 }
 
-export function Abmelden(p: { id: string; signatur: string; token: string; erledigt: boolean }) {
+export function Abmelden(p: { id: string; signatur: string; token: string; erledigt: boolean; weitergabe?: boolean }) {
+  // Die Weitergabe an den Makler ist eine eigene Einwilligung. Der Widerruf für Mails berührt sie nicht.
+  const weitergabe = p.weitergabe ? (
+    <p class="hinweisbox">
+      Die Weitergabe Ihres Kontakts an Ihren Makler ist eine eigene Einwilligung und gilt weiter: Ihr Makler behält
+      Ihre Kontaktdaten, bis Sie auch diese Einwilligung widerrufen. Das geht auf{" "}
+      <a href={`/v/${p.id}/report#makler`}>der Seite Ihres Reports</a>.
+    </p>
+  ) : null;
   return (
     <Seite titel="ImmoBoost: Einwilligung widerrufen">
       <main class="blatt">
@@ -88,6 +96,7 @@ export function Abmelden(p: { id: string; signatur: string; token: string; erled
                 Wir schicken Ihnen keine Mails mehr. Ihre E-Mail-Adresse und die an Sie gesendeten Mails haben wir
                 gelöscht. Ihr Report bleibt über seinen Link erreichbar.
               </p>
+              {weitergabe}
               <p>
                 <a class="knopf" href={`/v/${p.id}`}>
                   Zum Ergebnis
@@ -101,6 +110,7 @@ export function Abmelden(p: { id: string; signatur: string; token: string; erled
                 Mit dem Knopf widerrufen Sie Ihre Einwilligung für Mails von ImmoBoost. Wir löschen dann Ihre
                 E-Mail-Adresse und die an Sie gesendeten Mails.
               </p>
+              {weitergabe}
               <form method="post" action={`/abmelden/${p.id}/${p.signatur}`}>
                 <input type="hidden" name="_t" value={p.token} />
                 <button type="submit" class="haupt">

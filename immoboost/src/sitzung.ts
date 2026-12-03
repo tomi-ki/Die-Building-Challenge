@@ -28,6 +28,12 @@ export class Mengenbegrenzer {
     private readonly fensterMs: number,
   ) {}
 
+  /** Ist das Fenster für diesen Absender voll? Zählt selbst nichts. */
+  voll(absender: string, jetztMs: number = Date.now()): boolean {
+    const grenze = jetztMs - this.fensterMs;
+    return (this.zeiten.get(absender) ?? []).filter((t) => t > grenze).length >= this.max;
+  }
+
   erlaube(absender: string, jetztMs: number = Date.now()): boolean {
     const grenze = jetztMs - this.fensterMs;
     const liste = (this.zeiten.get(absender) ?? []).filter((t) => t > grenze);

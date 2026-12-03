@@ -2,7 +2,9 @@ import { istMindestens } from "../domain/zustand.js";
 import { preisSaetze, type ReportInhalt } from "../report/report.js";
 import type { VorgangAnsicht } from "../vorgang/dienst.js";
 import { PREIS_ANZEIGE_EUR } from "../vorgang/kontakt.js";
+import type { WeitergabeAnsicht } from "../vorgang/weitergabe.js";
 import { datum, euro, Seite } from "./layout.js";
+import { WeitergabeKarte } from "./makler.js";
 import { Balkenliste, belegText, BereichKarte, DemoBanner, ScoreRing } from "./teile.js";
 
 /** Der Inhalt des Reports. Dieselben Bausteine für die Webseite und für das PDF. */
@@ -98,7 +100,14 @@ function ReportKoerper(p: { r: ReportInhalt }) {
   );
 }
 
-export function ReportSeite(p: { v: VorgangAnsicht; r: ReportInhalt }) {
+export function ReportSeite(p: {
+  v: VorgangAnsicht;
+  r: ReportInhalt;
+  token: string;
+  /** null = Kein Makler hat ImmoBoost empfohlen. Dann gibt es keine Frage nach der Weitergabe. */
+  weitergabe: WeitergabeAnsicht | null;
+  meldung?: string;
+}) {
   const { v, r } = p;
   const bw = v.bewertung!;
   const hatAnzeige = istMindestens(v.zustand, "anzeige_fertig");
@@ -145,6 +154,8 @@ export function ReportSeite(p: { v: VorgangAnsicht; r: ReportInhalt }) {
             </>
           )}
         </section>
+
+        {p.weitergabe && <WeitergabeKarte id={v.id} w={p.weitergabe} token={p.token} zurueck="report" meldung={p.meldung} />}
 
         <p class="mitte">
           <a href={`/v/${v.id}`}>Zurück zum Ergebnis</a>

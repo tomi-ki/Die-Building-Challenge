@@ -1,4 +1,5 @@
 import type { AnzeigenAbrufer } from "./anzeige/abruf.js";
+import type { Konto } from "./konto/anmeldung.js";
 import type { PdfErzeuger } from "./pdf/erzeuger.js";
 import type { PhTreiber } from "./ph/treiber.js";
 import type { Mengenbegrenzer } from "./sitzung.js";
@@ -11,6 +12,8 @@ export interface AppTeile extends Abhaengigkeiten {
   abrufer: AnzeigenAbrufer;
   /** Zählt Abrufe über alle Nutzer, damit aus dem Einzelabruf nie ein Massenabruf wird. */
   abrufBegrenzer: Mengenbegrenzer;
+  /** Bremst Anmeldeversuche je Login. */
+  anmeldeBegrenzer: Mengenbegrenzer;
   pdf: PdfErzeuger;
   /** Legt das Dossier bei PriceHubble an: echter Browser oder Attrappe im Test. */
   ph: PhTreiber;
@@ -18,4 +21,4 @@ export interface AppTeile extends Abhaengigkeiten {
   phSperre: LaufSperre;
 }
 
-export type Umgebung = { Variables: { sitzung: string } };
+export type Umgebung = { Variables: { sitzung: string; konto: Konto | null } };

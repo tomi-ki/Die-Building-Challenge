@@ -2,10 +2,16 @@ import { istMindestens, type Zustand } from "../domain/zustand.js";
 import { annahmenListe, type DossierEingabe, type Herkunft } from "../ph/felder.js";
 import type { PhGrund } from "../ph/treiber.js";
 import type { VorgangAnsicht } from "../vorgang/dienst.js";
+import type { Konto } from "../konto/anmeldung.js";
 import { PREIS_DOSSIER_EUR, type DossierAnsicht, type DossierZeile, type LaufAnsicht } from "../vorgang/dossier.js";
-import { datumZeit, euro, Seite } from "./layout.js";
+import { MAX_GRUND, MIN_GRUND, type PruefungAnsicht } from "../vorgang/freigabe.js";
+import type { WeitergabeAnsicht } from "../vorgang/weitergabe.js";
+import { EHRLICH_DOSSIER } from "./hausdossier.js";
+import { KontoLeiste } from "./konto.js";
+import { datum, datumZeit, euro, Seite } from "./layout.js";
+import { WeitergabeKarte } from "./makler.js";
 
-const EHRLICH = "Marktwertschätzung, kein Verkehrswertgutachten.";
+const EHRLICH = `${EHRLICH_DOSSIER}.`;
 
 const HERKUNFT_TEXT: Record<Herkunft, string> = {
   anzeige: "aus der Anzeige",
@@ -195,24 +201,49 @@ export function DossierAngebot(p: {
 }
 
 /** Die Seite des Verkäufers nach dem Kauf: Stand des Dossiers ohne technische Einzelheiten. */
-export function DossierStatus(p: { v: VorgangAnsicht; dossier: DossierAnsicht; lauf: LaufAnsicht | null; nachbau: boolean }) {
+export function DossierStatus(p: {
+  v: VorgangAnsicht;
+  dossier: DossierAnsicht;
+  lauf: LaufAnsicht | null;
+  nachbau: boolean;
+  token: string;
+  /** null = Kein Makler hat ImmoBoost empfohlen. Dann gibt es keine Frage nach der Weitergabe. */
+  weitergabe: WeitergabeAnsicht | null;
+  meldung?: string;
+}) {
   const { v, dossier, lauf } = p;
   const arbeitet = v.zustand === "dossier_bezahlt" || v.zustand === "ph_laeuft";
-  const fertig = istMindestens(v.zustand, "dossier_entwurf");
+  const inPruefung = v.zustand === "dossier_entwurf";
+  // Erst die Freigabe durch einen Menschen macht das Dossier für den Verkäufer sichtbar.
+  const fertig = istMindestens(v.zustand, "freigegeben") && dossier.freigabeAm !== null;
+  const zurueck = v.zustand === "mensch_uebernimmt" && v.fehler === "zurueckgewiesen";
   return (
     <Seite titel="ImmoBoost: Ihr Hausdossier" neuLadenSek={arbeitet ? 3 : undefined}>
       <main class="blatt">
         <section class="held">
           <p class="ueber">Ihr Hausdossier</p>
           {arbeitet && <h1>Ihr Hausdossier wird erstellt</h1>}
-          {v.zustand === "mensch_uebernimmt" && <h1>Ein Mensch aus unserem Team übernimmt</h1>}
-          {fertig && <h1>Ihr Hausdossier liegt zur Prüfung bei uns</h1>}
+          {v.zustand === "mensch_uebernimmt" && !zurueck && <h1>Ein Mensch aus unserem Team übernimmt</h1>}
+          {zurueck && <h1>Wir überarbeiten Ihr Hausdossier</h1>}
+          {inPruefung && <h1>Ihr Hausdossier liegt zur Prüfung bei uns</h1>}
+          {fertig && <h1>Ihr Hausdossier ist fertig</h1>}
           <p class="vorspann">
             {arbeitet && "Wir tragen die Angaben aus Ihrer Anzeige zusammen und lassen den Marktwert schätzen. Diese Seite lädt sich selbst neu."}
             {v.zustand === "mensch_uebernimmt" &&
+              !zurueck &&
               "Die automatische Erstellung ist an einer Stelle nicht weitergekommen. Sie müssen nichts tun: Wir erstellen Ihr Dossier von Hand."}
-            {fertig && "Kein Dossier geht ohne Prüfung durch einen Menschen raus. Sie bekommen es per E-Mail, sobald es freigegeben ist."}
+            {zurueck &&
+              "Bei der Prüfung ist unserem Team etwas aufgefallen. Wir bessern nach, bevor das Dossier zu Ihnen geht. Sie müssen nichts tun."}
+            {inPruefung && "Kein Dossier geht ohne Prüfung durch einen Menschen raus. Sie bekommen es per E-Mail, sobald es freigegeben ist."}
+            {fertig && `Ein Mensch aus unserem Team hat es am ${datum(dossier.freigabeAm!)} geprüft und freigegeben.`}
           </p>
+          {fertig && (
+            <p>
+              <a class="knopf" href={`/v/${v.id}/hausdossier.pdf`}>
+                Hausdossier als PDF öffnen
+              </a>
+            </p>
+          )}
           {p.nachbau && (
             <p class="banner" role="note">
               {NACHBAU_HINWEIS}
@@ -237,10 +268,12 @@ export function DossierStatus(p: { v: VorgangAnsicht; dossier: DossierAnsicht; l
 
         <section>
           <h2>Damit rechnen wir</h2>
-          <p>Diese Liste steht später auch in Ihrem Dossier.</p>
+          <p>{fertig ? "Diese Liste steht auch in Ihrem Dossier." : "Diese Liste steht später auch in Ihrem Dossier."}</p>
           <Hindernisse e={dossier.eingabe} />
           <Annahmen e={dossier.eingabe} />
         </section>
+
+        {p.weitergabe && <WeitergabeKarte id={v.id} w={p.weitergabe} token={p.token} zurueck="dossier" meldung={p.meldung} />}
 
         <p class="ehrlich">{EHRLICH}</p>
         <p class="mitte">
@@ -251,16 +284,20 @@ export function DossierStatus(p: { v: VorgangAnsicht; dossier: DossierAnsicht; l
   );
 }
 
-const PRUEFER_HINWEIS =
-  "Ansicht des Prüfers. In dieser Fassung noch ohne Anmeldung: Die Anmeldung für Prüfer und Makler kommt im nächsten Bauabschnitt.";
+const PRUEFER_HINWEIS = "Ansicht des Prüfers. Kein Hausdossier geht ohne Freigabe durch einen Menschen an den Verkäufer.";
 
-export function PrueferListe(p: { zeilen: DossierZeile[]; nachbau: boolean }) {
+export function PrueferListe(p: { zeilen: DossierZeile[]; nachbau: boolean; konto: Konto; token: string }) {
+  const offen = p.zeilen.filter((z) => z.zustand === "dossier_entwurf").length;
   return (
     <Seite titel="ImmoBoost: Hausdossiers prüfen">
       <main class="blatt">
+        <KontoLeiste konto={p.konto} token={p.token} />
         <section class="held">
           <p class="ueber">Prüfer</p>
           <h1>Hausdossiers</h1>
+          <p class="vorspann">
+            {offen === 0 ? "Kein Entwurf wartet auf Freigabe." : `${offen} ${offen === 1 ? "Entwurf wartet" : "Entwürfe warten"} auf Freigabe.`}
+          </p>
           <p class="banner banner-leise" role="note">
             {PRUEFER_HINWEIS}
           </p>
@@ -338,10 +375,98 @@ function Lauf(p: { id: string; l: LaufAnsicht }) {
   );
 }
 
+/** AK15: Vorschau, Annahmenliste und der Knopf "Freigeben und senden". Dazu der Weg zurück und der Verlauf. */
+function Freigabe(p: { v: VorgangAnsicht; dossier: DossierAnsicht; pruefungen: PruefungAnsicht[]; token: string }) {
+  const { v, dossier } = p;
+  const entwurf = v.zustand === "dossier_entwurf";
+  const freigegeben = istMindestens(v.zustand, "freigegeben") && dossier.freigabeAm !== null;
+  if (!entwurf && !freigegeben && p.pruefungen.length === 0) return null;
+  return (
+    <section class="karte angebot" id="freigabe">
+      <h2 class="ohne-abstand">Freigabe</h2>
+      {entwurf && (
+        <>
+          <p>
+            Bitte die Vorschau lesen und die Annahmen prüfen. Erst mit Ihrer Freigabe bekommt der Verkäufer das Dossier,
+            per E-Mail und auf seiner Seite.
+          </p>
+          <p>
+            <a class="knopf leise" href={`/pruefer/${v.id}/hausdossier.pdf`} target="_blank" rel="noopener">
+              Vorschau des Hausdossiers öffnen
+            </a>
+          </p>
+          <Hindernisse e={dossier.eingabe} />
+          <Annahmen e={dossier.eingabe} />
+          <form method="post" action={`/pruefer/${v.id}/freigeben`} data-wartet>
+            <input type="hidden" name="_t" value={p.token} />
+            <input type="hidden" name="stand" value={dossier.geaendertAm} />
+            <button type="submit" class="haupt">
+              Freigeben und senden
+            </button>
+          </form>
+          <details class="selbst">
+            <summary>Nicht in Ordnung? Zurückweisen</summary>
+            <form class="formular" method="post" action={`/pruefer/${v.id}/zurueckweisen`}>
+              <input type="hidden" name="_t" value={p.token} />
+              <label for="grund">Grund</label>
+              <p class="hilfe">
+                Der Verkäufer bekommt nichts. Danach laden Sie ein neues PDF von Hand hoch oder starten den Lauf noch einmal.
+              </p>
+              <textarea id="grund" name="grund" class="notiz" required minlength={MIN_GRUND} maxlength={MAX_GRUND} rows={3}></textarea>
+              <button type="submit" class="leise">
+                Zurückweisen
+              </button>
+            </form>
+          </details>
+        </>
+      )}
+      {freigegeben && (
+        <>
+          <p class="hinweisbox" role="status">
+            <strong>Freigegeben am {datumZeit(dossier.freigabeAm!)}</strong> durch {dossier.freigabeDurch}.{" "}
+            {dossier.gesendetAm ? `Gesendet am ${datumZeit(dossier.gesendetAm)}.` : "Noch nicht gesendet."}
+          </p>
+          <p>
+            <a class="knopf leise" href={`/pruefer/${v.id}/hausdossier.pdf`} target="_blank" rel="noopener">
+              Hausdossier öffnen
+            </a>
+          </p>
+          {v.zustand === "freigegeben" && (
+            <form method="post" action={`/pruefer/${v.id}/senden`}>
+              <input type="hidden" name="_t" value={p.token} />
+              <p class="meldung" role="note">
+                Der Versand an den Verkäufer hat nicht geklappt. Das Dossier liegt schon auf seiner Seite.
+              </p>
+              <button type="submit" class="haupt">
+                Noch einmal senden
+              </button>
+            </form>
+          )}
+        </>
+      )}
+      {p.pruefungen.length > 0 && (
+        <>
+          <h3>Verlauf</h3>
+          <ul class="grenzen">
+            {p.pruefungen.map((x) => (
+              <li>
+                {datumZeit(x.erstelltAm)}: {x.entscheidung === "freigegeben" ? "freigegeben" : "zurückgewiesen"} durch {x.durch}
+                {x.grund ? `. Grund: ${x.grund}` : ""}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
 export function PrueferVorgang(p: {
   v: VorgangAnsicht;
   dossier: DossierAnsicht;
   laeufe: LaufAnsicht[];
+  pruefungen: PruefungAnsicht[];
+  konto: Konto;
   token: string;
   nachbau: boolean;
   belegt: boolean;
@@ -353,6 +478,7 @@ export function PrueferVorgang(p: {
   return (
     <Seite titel={`ImmoBoost Prüfer: ${dossier.titel}`} neuLadenSek={v.zustand === "ph_laeuft" ? 3 : undefined}>
       <main class="blatt">
+        <KontoLeiste konto={p.konto} token={p.token} />
         <p class="zurueck">
           <a href="/pruefer">Alle Hausdossiers</a>
         </p>
@@ -374,6 +500,8 @@ export function PrueferVorgang(p: {
             </p>
           )}
         </section>
+
+        <Freigabe v={v} dossier={dossier} pruefungen={p.pruefungen} token={p.token} />
 
         <section class="karte">
           <h2 class="ohne-abstand">PriceHubble-PDF</h2>

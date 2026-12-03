@@ -25,6 +25,9 @@ Ergänzt die `CLAUDE.md` im Repo-Wurzelordner. Hier steht nur, was für den Ordn
 - Der Server hört nur auf `127.0.0.1`.
 - PriceHubble (ADR 0002): Der Lauf geht an die nachgebaute Seite, solange nicht beide Schalter `PH_ZIEL=echt` und `PH_VERTRAG_GEPRUEFT=ja` stehen. Diese Schalter setzt nur der Konto-Inhaber. Kein Test und kein Lauf von Claude geht an das echte Dash. Das Skript tippt nie ein Passwort, öffnet nie die Dossier-Liste und fasst nur Dossiers mit dem Titel `ImmoBoost-Demo …` an.
 - Im Hausdossier wird nichts ohne Marke ergänzt: Jede Annahme braucht einen Grund, Pflichtangaben werden nie geraten.
+- Kein Hausdossier geht ohne Freigabe raus: Das fertige PDF entsteht nur in `gibFrei` (`src/vorgang/freigabe.ts`), der Verkäufer bekommt es nur über `hausdossierPfad`.
+- Anmeldung (ADR 0007): Passwörter nur als scrypt-Hash, Zugänge nur aus der `.env`, nie im Code, im Log oder im Chat. Jede neue Route für Prüfer oder Makler hängt unter `/pruefer` oder `/makler`, sonst greift der Schutz nicht.
+- Der Makler bekommt nur Kontakte mit geltender Einwilligung. Die Kennung des Maklers kommt aus der Sitzung, nie aus der Anfrage.
 
 ## Fallen
 
@@ -36,4 +39,7 @@ Ergänzt die `CLAUDE.md` im Repo-Wurzelordner. Hier steht nur, was für den Ordn
 - Playwright mit `tsx`: an `evaluate` keine Funktion übergeben, sondern einen Text. `tsx` hängt an Funktionen einen Helfer, den es im Browser nicht gibt.
 - Die Tests in `test/ph-treiber.test.ts` starten einen echten Browser und dauern rund 30 Sekunden.
 - Die Browser von Playwright liegen im Projektordner `.pw-browsers/` (`src/pw-pfad.ts`, muss vor `playwright` geladen sein). Aus der Claude-App heraus ist der Benutzerordner umgeleitet, der sichtbare Chromium startet von dort nicht.
+- Tests melden sich mit `meldeAn(app, "pruefer")` oder `"makler"` an (`test/hilfe.ts`). Die Test-Zugänge rechnen den Hash mit kleinen Kosten, im Betrieb gilt `STANDARD_KOSTEN`.
+- Das fertige Hausdossier darf das Wort „Entwurf“ nicht enthalten, auch nicht als Klassenname in `druck.css`. Ein Test prüft das.
+- Skripte, die Dateien mit Rückstrichen schreiben, als Datei anlegen, nicht per Heredoc: Dort kommen doppelte Rückstriche halbiert an.
 - Die Bauart des echten Formulars steht in `docs/pricehubble-formular.md`. Die nachgebaute Seite muss dieselben Kennungen tragen.

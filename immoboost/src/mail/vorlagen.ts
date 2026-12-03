@@ -59,3 +59,61 @@ ${p.abmeldeLink}
 ${GRUSS}`,
   };
 }
+
+/** Bestätigung der Einwilligung zur Weitergabe an den Makler, mit dem Weg zum Widerruf. */
+export function weitergabeMail(p: { makler: { name: string; firma: string }; text: string; widerrufLink: string }): MailText {
+  return {
+    betreff: `Ihre Einwilligung: Kontakt an ${p.makler.name}`,
+    text: `Guten Tag,
+
+Sie haben eingewilligt, dass ImmoBoost Ihren Kontakt an ${p.makler.name}, ${p.makler.firma}, weitergibt.
+
+Der Wortlaut Ihrer Einwilligung:
+„${p.text}“
+
+Die Einwilligung war freiwillig. Report und Hausdossier hängen nicht davon ab.
+
+Sie möchten das nicht mehr? Hier widerrufen Sie die Weitergabe. Ihr Kontakt verschwindet dann beim Makler:
+${p.widerrufLink}
+
+${GRUSS}`,
+  };
+}
+
+/** Das freigegebene Hausdossier geht an den Verkäufer. */
+export function dossierMail(p: {
+  basisUrl: string;
+  id: string;
+  titel: string | null;
+  abmeldeLink: string;
+  /** Nur gesetzt, wenn der Verkäufer der Weitergabe an den Makler zugestimmt hat. */
+  weitergabeLink: string | null;
+}): MailText {
+  const seite = `${p.basisUrl}/v/${p.id}`;
+  const worum = p.titel ? ` („${p.titel}“)` : "";
+  const weitergabe = p.weitergabeLink
+    ? `
+Sie haben der Weitergabe Ihres Kontakts an Ihren Makler zugestimmt. Hier widerrufen Sie das:
+${p.weitergabeLink}
+`
+    : "";
+  return {
+    betreff: "Ihr ImmoBoost-Hausdossier ist fertig",
+    text: `Guten Tag,
+
+Ihr Hausdossier${worum} ist fertig. Ein Mensch aus unserem Team hat es geprüft und freigegeben.
+
+Hausdossier als PDF:
+${seite}/hausdossier.pdf
+
+Ihre Seite zum Hausdossier:
+${seite}/dossier
+
+Das Dossier besteht aus zwei Teilen: unserem Befund mit allen Annahmen und der Marktwertschätzung. Es ist eine Marktwertschätzung, kein Verkehrswertgutachten.
+${weitergabe}
+Sie möchten keine Mails mehr von uns? Hier widerrufen Sie Ihre Einwilligung:
+${p.abmeldeLink}
+
+${GRUSS}`,
+  };
+}

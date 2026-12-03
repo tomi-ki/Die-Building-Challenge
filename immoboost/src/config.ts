@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { DemoZugaenge, Zugang } from "./db.js";
 import { pruefeGewichte, type Gewichte } from "./domain/score.js";
+import { LOGIN_FORM, MAX_PASSWORT, MIN_PASSWORT } from "./konto/anmeldung.js";
 
 export const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -33,6 +35,8 @@ export interface Konfig {
   abrufeProStunde: number;
   exposePreisEur: number;
   gewichte: Gewichte;
+  /** Zinssatz pro Jahr für die Kapitalbindung im Hausdossier (konfig/dossier.json). */
+  kapitalbindungProzentPa: number;
   ph: PhKonfig;
 }
 
@@ -44,6 +48,16 @@ function zahl(roh: string | undefined, standard: number): number {
 
 export function ladeGewichte(datei = path.join(WURZEL, "konfig", "gewichte.json")): Gewichte {
   return pruefeGewichte(JSON.parse(readFileSync(datei, "utf8")));
+}
+
+/** Rechenannahmen für den Befund im Hausdossier. */
+export function ladeKapitalbindung(datei = path.join(WURZEL, "konfig", "dossier.json")): number {
+  const roh = JSON.parse(readFileSync(datei, "utf8")) as { kapitalbindung_prozent_pa?: unknown };
+  const n = roh.kapitalbindung_prozent_pa;
+  if (typeof n !== "number" || !Number.isFinite(n) || n <= 0 || n > 20) {
+    throw new Error("konfig/dossier.json: kapitalbindung_prozent_pa muss eine Zahl über 0 und höchstens 20 sein.");
+  }
+  return n;
 }
 
 const ja = (roh: string | undefined): boolean => roh?.trim().toLowerCase() === "ja";
@@ -68,6 +82,33 @@ export function ladePhKonfig(env: NodeJS.ProcessEnv, port: number): PhKonfig {
   };
 }
 
+function liesZugang(env: NodeJS.ProcessEnv, name: "MAKLER" | "PRUEFER", hinweise: string[]): Zugang | null {
+  const login = env[`DEMO_${name}_LOGIN`]?.trim().toLowerCase() ?? "";
+  const passwort = env[`DEMO_${name}_PASSWORT`] ?? "";
+  if (!login && !passwort) return null;
+  if (!LOGIN_FORM.test(login)) hinweise.push(`DEMO_${name}_LOGIN fehlt oder ist ungültig (3 bis 40 Zeichen: a-z, 0-9, Punkt, Strich).`);
+  else if (!passwort) hinweise.push(`DEMO_${name}_PASSWORT fehlt.`);
+  else if (passwort.length < MIN_PASSWORT) hinweise.push(`DEMO_${name}_PASSWORT ist zu kurz (mindestens ${MIN_PASSWORT} Zeichen).`);
+  else if (passwort.length > MAX_PASSWORT) hinweise.push(`DEMO_${name}_PASSWORT ist zu lang (höchstens ${MAX_PASSWORT} Zeichen).`);
+  else return { login, passwort };
+  return null;
+}
+
+/**
+ * Zugänge für Makler und Prüfer aus der Umgebung. Die Hinweise nennen nur, welche Angabe fehlt,
+ * nie einen Wert. Ohne gültige Angaben gibt es kein Konto und damit keine Anmeldung.
+ */
+export function ladeDemoZugaenge(env: NodeJS.ProcessEnv = process.env): DemoZugaenge & { hinweise: string[] } {
+  const hinweise: string[] = [];
+  const makler = liesZugang(env, "MAKLER", hinweise);
+  let pruefer = liesZugang(env, "PRUEFER", hinweise);
+  if (makler && pruefer && makler.login === pruefer.login) {
+    hinweise.push("DEMO_MAKLER_LOGIN und DEMO_PRUEFER_LOGIN müssen verschieden sein. Der Prüfer bekommt keinen Zugang.");
+    pruefer = null;
+  }
+  return { makler, pruefer, hinweise };
+}
+
 export function ladeKonfig(env: NodeJS.ProcessEnv = process.env): Konfig {
   const port = zahl(env.IMMOBOOST_PORT, 8810);
   return {
@@ -82,6 +123,7 @@ export function ladeKonfig(env: NodeJS.ProcessEnv = process.env): Konfig {
     abrufeProStunde: zahl(env.ABRUFE_PRO_STUNDE, 10),
     exposePreisEur: zahl(env.EXPOSE_PREIS_EUR, 0),
     gewichte: ladeGewichte(),
+    kapitalbindungProzentPa: ladeKapitalbindung(),
     ph: ladePhKonfig(env, port),
   };
 }

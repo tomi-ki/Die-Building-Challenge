@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { jetzt } from "../db.js";
 
-export type MailArt = "bestaetigung" | "report";
+export type MailArt = "bestaetigung" | "report" | "weitergabe" | "dossier";
 
 export interface Mail {
   vorgangId: string;

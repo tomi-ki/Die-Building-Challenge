@@ -1,5 +1,21 @@
 # Changelog ImmoBoost
 
+## 0.4.0 - 2026-12-03 (Phase 4, noch nicht veröffentlicht)
+
+- Hausdossier als ein PDF (AK14): eigener Befund als Teil 1, dahinter unverändert das PriceHubble-PDF als Teil 2, zusammengeführt mit `pdf-lib`. Der Befund zeigt Eckdaten, die drei größten Verkaufshindernisse, alle 8 Bereiche, das Marktband in € je m², die Kapitalbindung als Untergrenze, die Fragen der Kaufinteressenten, die Annahmenliste und die Grenzen. Auf dem Deckblatt steht „Marktwertschätzung, kein Verkehrswertgutachten“.
+- Der Befund entsteht ohne weiteren KI-Aufruf aus dem, was schon gespeichert ist (Check, Report, neue Anzeige, Annahmen). Reihenfolgen und Zahlen rechnet der Code. Die Kapitalbindung rechnet mit 4 % pro Jahr (`konfig/dossier.json`).
+- Freigabe durch einen Menschen (AK15): Der Prüfer sieht Vorschau und Annahmenliste und drückt „Freigeben und senden“ oder weist mit Grund zurück. Erst die Freigabe legt das fertige PDF ab. Vorher bekommt der Verkäufer weder Seite noch PDF noch Mail. Nach einer Zurückweisung übernimmt wieder ein Mensch (neues PDF von Hand oder neuer Lauf). Scheitert nur der Versand, bleibt der Vorgang auf „freigegeben“ und der Prüfer sendet nach.
+- Der Entwurf trägt den Vermerk „Entwurf zur Prüfung“, das fertige Dossier „Geprüft und freigegeben am …“.
+- Ein von Hand hochgeladenes PDF wird jetzt beim Hochladen gelesen. Beschädigte oder verschlüsselte Dateien fallen dort auf, nicht erst beim Zusammenführen.
+- Anmeldung für Makler und Prüfer (ADR 0007): Passwörter nur als scrypt-Hash, signierter Sitzungs-Cookie (`HttpOnly`, `SameSite=Lax`, 8 Stunden), getrennte Rollen, höchstens 5 Fehlversuche je Login in 15 Minuten. **Alle Seiten unter `/pruefer` liegen jetzt hinter der Anmeldung.** Die Zugänge kommen aus der `.env` (`DEMO_MAKLER_…`, `DEMO_PRUEFER_…`), im Repo steht kein Passwort.
+- Einwilligung zur Weitergabe an den Makler (AK16): eigene Karte auf der Seite des Reports und des Hausdossiers, Checkbox nicht vorangekreuzt, Makler namentlich genannt, Name und Telefon freiwillig. Gespeichert werden Wortlaut, Fassung und Zeitpunkt. Der Verkäufer bekommt eine Bestätigung per Mail mit dem Link zum Widerruf. Ohne Makler-Kennung gibt es die Frage nicht.
+- Makler-Dashboard unter `/makler` (AK17): eigene Kontakte mit Objekt, Score, Stufe, Kontakt, Zeitpunkt und Wortlaut der Einwilligung, Status (neu, kontaktiert, Termin, kein Interesse) und Notiz. Ein Makler sieht nie fremde Kontakte und nichts von Vorgängen ohne Einwilligung.
+- Widerruf (AK18): auf der Seite des Verkäufers oder über den Link aus der Mail. Der Kontakt verschwindet aus dem Dashboard, Kontaktdaten und Notiz beim Lead werden gelöscht, der Nachweis der Einwilligung bleibt. Eine neue Einwilligung ist danach möglich.
+- Neuer Zustandswechsel: vom Entwurf zurück zu „Mensch übernimmt“ (Zurückweisung). Migration 4 und 5: Tabellen `pruefer`, `lead`, `dossier_pruefung`, neue Spalten am `dossier`, eigene Kennung am Lead.
+- Neue Mails im Demo-Postfach: Bestätigung der Weitergabe, fertiges Hausdossier.
+- Nach einer unabhängigen Prüfung gehärtet: Das Dashboard zeigt dem Makler nie die Vorgangs-ID des Verkäufers, der Lead trägt eine eigene Kennung (Migration 5). Die Anmelde-Bremse zählt nur Fehlversuche. Die Freigabe gilt nur für den Stand, den der Prüfer gesehen hat. „Noch einmal senden“ verschickt bei zwei gleichzeitigen Klicks nur eine Mail. Der Server nimmt die Klartext-Passwörter nach dem Start aus seinem Umfeld.
+- 237 Tests, davon 14 mit echtem Browser.
+
 ## 0.3.0 - 2026-12-03 (Phase 3, noch nicht veröffentlicht)
 
 - Hausdossier für 300 € (Zahlung simuliert): Angebotsseite mit der Liste „Das steht in Ihrer Anzeige“, „Das nehmen wir an“ und „Das lassen wir leer“. Der Verkäufer kann seine Straße freiwillig angeben.

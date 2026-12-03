@@ -2,7 +2,7 @@ import { html } from "hono/html";
 import type { Child } from "hono/jsx";
 
 // Bei jeder Änderung an stil.css oder app.js hochzählen, sonst zeigt der Browser die alte Fassung.
-export const STAND = "4";
+export const STAND = "5";
 
 export interface WarteText {
   text: string;
@@ -38,7 +38,7 @@ export function Seite(props: { titel: string; children?: Child; warte?: WarteTex
     <footer class="fuss">
       <p>
         Demo für die Building Challenge #5. Keine echte Zahlung, kein echter Versand.
-        <a href="/postfach">Demo-Postfach</a>
+        <a href="/postfach">Demo-Postfach</a> · <a href="/anmelden">Anmelden für Makler und Prüfer</a>
       </p>
       <p>Bessere Anzeige, keine Verkaufsgarantie. Keine Rechtsberatung, kein Wertgutachten.</p>
     </footer>

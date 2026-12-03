@@ -14,6 +14,8 @@ import { findeMakler, type Makler } from "./db.js";
 import type { AppTeile, Umgebung } from "./app-typen.js";
 import { erstelleNachbau } from "./ph/nachbau.js";
 import { haengeDossierAn } from "./routen/dossier.js";
+import { haengeKontoAn } from "./routen/konto.js";
+import { haengeMaklerAn } from "./routen/makler.js";
 import { haengeTreppeAn } from "./routen/treppe.js";
 import { formularToken, istSitzungsId, neueSitzungsId, tokenStimmt } from "./sitzung.js";
 import { Hinweisseite } from "./views/ergebnis.js";
@@ -242,11 +244,17 @@ export function erstelleApp(t: AppTeile): Hono<Umgebung> {
     },
   );
 
+  // Anmeldung für Makler und Prüfer. Hängt vor den Routen, die sie schützt.
+  haengeKontoAn(app, t);
+
   // Alles nach dem Gratis-Check: Report gegen E-Mail, Postfach, neue Anzeige, Musterexposé.
   haengeTreppeAn(app, t);
 
   // Hausdossier für 300 €: Kauf, PriceHubble-Lauf, Ansicht des Prüfers.
   haengeDossierAn(app, t);
+
+  // S7: Einwilligung zur Weitergabe, Widerruf, Makler-Dashboard.
+  haengeMaklerAn(app, t);
 
   // Die nachgebaute Formularseite gibt es nur, solange der Lauf nicht an das echte Dash geht.
   if (t.konfig.ph.ziel === "nachbau") app.route(NACHBAU_PFAD, erstelleNachbau({ praefix: NACHBAU_PFAD }).app);

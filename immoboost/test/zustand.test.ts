@@ -26,6 +26,15 @@ describe("Zustände", () => {
     for (const z of ZUSTAENDE) expect(darfWechseln("kein_ergebnis", z)).toBe(false);
   });
 
+  it("lässt den Prüfer einen Entwurf zurückweisen: Dann übernimmt wieder ein Mensch", () => {
+    expect(darfWechseln("dossier_entwurf", "mensch_uebernimmt")).toBe(true);
+    // Nach der Freigabe gibt es kein Zurück mehr, und ohne Freigabe geht nichts raus.
+    expect(darfWechseln("freigegeben", "mensch_uebernimmt")).toBe(false);
+    expect(darfWechseln("freigegeben", "dossier_entwurf")).toBe(false);
+    expect(darfWechseln("dossier_entwurf", "gesendet")).toBe(false);
+    expect(darfWechseln("mensch_uebernimmt", "gesendet")).toBe(false);
+  });
+
   it("geht nie rückwärts", () => {
     expect(darfWechseln("geprueft", "eingegeben")).toBe(false);
     expect(darfWechseln("gesendet", "freigegeben")).toBe(false);

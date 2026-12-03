@@ -55,3 +55,18 @@ p { margin: 0 0 6pt; }
 .grenzen { margin: 0; padding-left: 14pt; color: #4a625c; font-size: 9pt; }
 .grenzen li { margin-bottom: 3pt; }
 .kompakt { break-inside: avoid; }
+/* Hausdossier: Deckblatt, Vermerk, Annahmenliste */
+h3 { font-size: 11.5pt; margin: 10pt 0 4pt; break-after: avoid; }
+.deckblatt { padding-top: 40pt; }
+.deckblatt h1 { font-size: 26pt; margin-bottom: 6pt; }
+.ehrlich-gross { margin: 18pt 0 10pt; padding: 8pt 10pt; border-left: 4pt solid #14302b; font-family: "Palatino Linotype", Palatino, Georgia, serif; font-size: 13pt; }
+.vermerk { margin: 10pt 0; padding: 7pt 10pt; border-radius: 6pt; border: 1px solid #b9d8c5; background: #e8f3ec; }
+.vermerk-offen { border-color: #ecd28a; background: #fff4d6; }
+.inhalt { margin: 0; padding-left: 16pt; }
+.inhalt li { margin-bottom: 5pt; }
+.neue-seite { break-before: page; }
+.hebel-voll { margin-top: 10pt; }
+.annahmen { list-style: none; margin: 0 0 6pt; padding: 0; }
+.annahmen li { padding: 6pt 9pt; border: 1px solid #dcd4c6; border-radius: 6pt; margin-bottom: 5pt; break-inside: avoid; }
+.annahmen p { margin: 3pt 0 0; font-size: 9pt; color: #4a625c; }
+.marke-annahme { display: inline-block; margin-left: 5pt; padding: 0 6pt; border-radius: 99pt; background: #fff4d6; border: 1px solid #ecd28a; font-size: 8pt; }

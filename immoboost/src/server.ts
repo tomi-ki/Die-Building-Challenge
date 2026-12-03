@@ -3,7 +3,7 @@ import path from "node:path";
 import { serve } from "@hono/node-server";
 import { erstelleAbrufer } from "./anzeige/abruf.js";
 import { erstelleApp } from "./app.js";
-import { ladeKonfig, WURZEL } from "./config.js";
+import { ladeDemoZugaenge, ladeKonfig, WURZEL } from "./config.js";
 import { holeGeheimnis, oeffneDb, saeeDemoDaten } from "./db.js";
 import { erstelleAttrappe, erstelleSchreibAttrappe } from "./ki/attrappe.js";
 import { erstelleClaudePruefer, erstelleClaudeSchreiber } from "./ki/claude.js";
@@ -29,7 +29,14 @@ const log: Protokoll = (ereignis, daten = {}) => {
 };
 
 const db = oeffneDb(path.join(konfig.datenOrdner, "immoboost.sqlite"));
-saeeDemoDaten(db);
+// Zugänge für Makler und Prüfer kommen aus der Umgebung. In der Datenbank steht nur der Hash.
+const zugaenge = ladeDemoZugaenge();
+saeeDemoDaten(db, zugaenge);
+// Die Klartext-Passwörter braucht danach niemand mehr. Aus dem Umfeld des Prozesses nehmen, damit
+// Kindprozesse (die Browser für PDF und Lauf) sie nicht erben.
+delete process.env.DEMO_MAKLER_PASSWORT;
+delete process.env.DEMO_PRUEFER_PASSWORT;
+for (const hinweis of zugaenge.hinweise) log("zugang_hinweis", { hinweis });
 
 const demo = (datei: string): string => path.join(konfig.demoOrdner, datei);
 const pruefer = konfig.apiSchluesselDa
@@ -58,6 +65,7 @@ const app = erstelleApp({
   begrenzer: new Mengenbegrenzer(konfig.checksProStunde, 60 * 60 * 1000),
   abrufer: erstelleAbrufer(),
   abrufBegrenzer: new Mengenbegrenzer(konfig.abrufeProStunde, 60 * 60 * 1000),
+  anmeldeBegrenzer: new Mengenbegrenzer(5, 15 * 60 * 1000),
 });
 
 // Vorgänge ohne bestätigte E-Mail leben höchstens 24 Stunden: beim Start und danach stündlich aufräumen.
@@ -79,6 +87,10 @@ const server = serve({ fetch: app.fetch, hostname: konfig.host, port: konfig.por
   }
   if (konfig.ph.ziel === "echt") {
     console.log("Achtung: Der PriceHubble-Lauf geht an das echte Dash. Anmeldung nur durch den Konto-Inhaber im Fenster.");
+  }
+  const ohneZugang = (["makler", "pruefer"] as const).filter((r) => !zugaenge[r]);
+  if (ohneZugang.length > 0) {
+    console.log(`Hinweis: Kein Zugang für ${ohneZugang.join(" und ")}. In .env DEMO_…_LOGIN und DEMO_…_PASSWORT setzen (Vorlage: .env.example).`);
   }
   if (pruefer.name === "attrappe") {
     console.log("Hinweis: Kein ANTHROPIC_API_KEY gesetzt. Die Demo arbeitet nur mit der Beispiel-Anzeige und festen Antworten.");
