@@ -1,0 +1,342 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1684 1190" width="1684" height="1190" role="img" aria-labelledby="t d">
+<title id="t">ImmoBoost: Aufbau und Ablauf auf einem Blatt</title>
+<desc id="d">Oben die Kundentreppe in sechs Stufen vom Gratis-Check bis zum Makler-Kontakt, darunter acht Technik-Schichten mit der Angabe, welche Schicht in welcher Stufe arbeitet und ob sie gebaut oder simuliert ist. Stand 03.12.2026, Version 0.4.0.</desc>
+<rect x="0.0" y="0.0" width="1684.0" height="1190.0" fill="#F4ECD8" />
+<rect x="0.0" y="0.0" width="1684.0" height="92.0" fill="#0C0F1F" />
+<text x="36.0" y="44.0" font-family="Georgia, 'Times New Roman', serif" font-size="34" fill="#EBEBEA">ImmoBoost</text>
+<text x="226.8" y="44.0" font-family="Georgia, 'Times New Roman', serif" font-size="34" fill="#ADFCF9">vom Gratis-Check zum Hausdossier</text>
+<text x="36.0" y="72.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="15.5" fill="#C9CAD0">Kleinanzeigen-Check für Privatverkäufer von Immobilien. Oben der Weg des Kunden, unten die Technik, die in jeder Stufe arbeitet.</text>
+<text x="1648.0" y="38.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#FA9500" font-weight="700" text-anchor="end" letter-spacing="1.6">BUILDING CHALLENGE #5 · GRUPPE 3</text>
+<text x="1648.0" y="60.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="14" fill="#C9CAD0" text-anchor="end">Stand 03.12.2026 · Version 0.4.0 · lokale Demo</text>
+<text x="1648.0" y="79.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#9AA0B5" text-anchor="end">Aufbau und Ablauf auf einem Blatt</text>
+<text x="36.0" y="123.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12" fill="#5B5C5E" font-weight="700" letter-spacing="1.6">LEGENDE</text>
+<circle cx="122" cy="118" r="5.5" fill="#2D6A4F"/>
+<text x="135.0" y="123.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="14.5" fill="#14171F">gebaut (Phasen P0 bis P4)</text>
+<circle cx="334.74609375" cy="118" r="4.7" fill="#F4ECD8" stroke="#FA9500" stroke-width="1.6"/>
+<path d="M334.74609375,112.5 A5.5,5.5 0 0 1 334.74609375,123.5 Z" fill="#FA9500"/>
+<text x="347.7" y="123.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="14.5" fill="#14171F">offen (Phase P5)</text>
+<circle cx="485.2421875" cy="118" r="4.7" fill="none" stroke="#2A3355" stroke-width="1.6" stroke-dasharray="2.6 2.2"/>
+<text x="498.2" y="123.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="14.5" fill="#14171F">simuliert: läuft in der Demo, aber ohne echten Dienst dahinter</text>
+<text x="1648.0" y="123.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#5B5C5E" font-style="italic" text-anchor="end">Leere Zelle: Die Schicht arbeitet in dieser Stufe nicht.</text>
+<line x1="36" y1="138" x2="1648" y2="138" stroke="#CFCDC6" stroke-width="1"/>
+<text x="36.0" y="166.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#FA9500" font-weight="700" letter-spacing="1.6">1 · DIE KUNDENTREPPE</text>
+<text x="36.0" y="198.0" font-family="Georgia, 'Times New Roman', serif" font-size="21" fill="#0C0F1F">Sechs Stufen, jede mit</text>
+<text x="36.0" y="224.0" font-family="Georgia, 'Times New Roman', serif" font-size="21" fill="#0C0F1F">eigenem Ergebnis</text>
+<text x="36.0" y="256.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="14.5" fill="#14171F">Ein privater Verkäufer prüft seine</text>
+<text x="36.0" y="275.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="14.5" fill="#14171F">Kleinanzeige kostenlos. Bezahlt wird</text>
+<text x="36.0" y="295.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="14.5" fill="#14171F">erst ab Stufe 3. Am Ende steht ein</text>
+<text x="36.0" y="314.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="14.5" fill="#14171F">geprüftes Hausdossier, und der Makler</text>
+<text x="36.0" y="334.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="14.5" fill="#14171F">bekommt den Kontakt nur mit</text>
+<text x="36.0" y="353.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="14.5" fill="#14171F">Einwilligung.</text>
+<text x="36.0" y="381.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#5B5C5E" font-style="italic">Beispiel in der Demo: „Herr K. aus Erfurt“,</text>
+<text x="36.0" y="399.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#5B5C5E" font-style="italic">eine erfundene Anzeige mit</text>
+<text x="36.0" y="417.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#5B5C5E" font-style="italic">Platzhalter-Bildern.</text>
+<rect x="340.0" y="223.0" width="210.7" height="200.0" fill="#FBF6E9" rx="6" stroke="#CFCDC6" stroke-width="1" />
+<rect x="340.0" y="223.0" width="210.7" height="5.0" fill="#0C0F1F" rx="2" />
+<circle cx="362.0" cy="250" r="12" fill="#0C0F1F"/>
+<text x="362.0" y="255.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="15" fill="#EBEBEA" font-weight="700" text-anchor="middle">1</text>
+<text x="381.0" y="254.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="11" fill="#5B5C5E" font-weight="700" letter-spacing="1.2">VERKÄUFER</text>
+<rect x="503.4" y="238.0" width="37.2" height="24.0" fill="#FA9500" rx="12" />
+<text x="522.0" y="255.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#0C0F1F" font-weight="700" text-anchor="middle">0 €</text>
+<text x="352.0" y="286.0" font-family="Georgia, 'Times New Roman', serif" font-size="19.5" fill="#0C0F1F" font-weight="700">Gratis-Check</text>
+<text x="352.0" y="306.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">Score von 0 bis 100 und die</text>
+<text x="352.0" y="323.2" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">2 bis 3 wichtigsten Hebel.</text>
+<text x="352.0" y="340.4" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">Sofort, ohne E-Mail.</text>
+<circle cx="358.0" cy="406.5" r="5" fill="#2D6A4F"/>
+<text x="370.0" y="411.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#14171F" font-weight="700">gebaut</text>
+<rect x="558.7" y="410.0" width="210.7" height="13.0" fill="#E2D5B8" />
+<rect x="558.7" y="210.0" width="210.7" height="200.0" fill="#FBF6E9" rx="6" stroke="#CFCDC6" stroke-width="1" />
+<rect x="558.7" y="210.0" width="210.7" height="5.0" fill="#0C0F1F" rx="2" />
+<circle cx="580.6666666666666" cy="237" r="12" fill="#0C0F1F"/>
+<text x="580.7" y="242.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="15" fill="#EBEBEA" font-weight="700" text-anchor="middle">2</text>
+<text x="599.7" y="241.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="11" fill="#5B5C5E" font-weight="700" letter-spacing="1.2">VERKÄUFER</text>
+<rect x="722.1" y="225.0" width="37.2" height="24.0" fill="#FA9500" rx="12" />
+<text x="740.7" y="242.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#0C0F1F" font-weight="700" text-anchor="middle">0 €</text>
+<text x="570.7" y="273.0" font-family="Georgia, 'Times New Roman', serif" font-size="16.5" fill="#0C0F1F" font-weight="700">Report gegen E-Mail</text>
+<text x="570.7" y="293.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">Der volle Report als Seite</text>
+<text x="570.7" y="310.2" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">und als PDF. Erst nach</text>
+<text x="570.7" y="327.4" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">bestätigter E-Mail-Adresse.</text>
+<circle cx="576.6666666666666" cy="376.5" r="5" fill="#2D6A4F"/>
+<text x="588.7" y="381.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#14171F" font-weight="700">gebaut</text>
+<circle cx="576.6666666666666" cy="393.5" r="4.2" fill="none" stroke="#2A3355" stroke-width="1.6" stroke-dasharray="2.6 2.2"/>
+<text x="588.7" y="398.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#14171F" font-weight="700">E-Mail simuliert</text>
+<rect x="777.3" y="397.0" width="210.7" height="26.0" fill="#E2D5B8" />
+<rect x="777.3" y="197.0" width="210.7" height="200.0" fill="#FBF6E9" rx="6" stroke="#CFCDC6" stroke-width="1" />
+<rect x="777.3" y="197.0" width="210.7" height="5.0" fill="#0C0F1F" rx="2" />
+<circle cx="799.3333333333333" cy="224" r="12" fill="#0C0F1F"/>
+<text x="799.3" y="229.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="15" fill="#EBEBEA" font-weight="700" text-anchor="middle">3</text>
+<text x="818.3" y="228.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="11" fill="#5B5C5E" font-weight="700" letter-spacing="1.2">VERKÄUFER</text>
+<rect x="933.0" y="212.0" width="45.0" height="24.0" fill="#FA9500" rx="12" />
+<text x="955.5" y="229.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#0C0F1F" font-weight="700" text-anchor="middle">15 €</text>
+<text x="789.3" y="260.0" font-family="Georgia, 'Times New Roman', serif" font-size="19.5" fill="#0C0F1F" font-weight="700">Neue Anzeige</text>
+<text x="789.3" y="280.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">Neuer Titel und Text,</text>
+<text x="789.3" y="297.2" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">Bildreihenfolge,</text>
+<text x="789.3" y="314.4" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">Pflichtangaben. Score in der</text>
+<text x="789.3" y="331.6" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">Demo: von 48 auf 63.</text>
+<circle cx="795.3333333333333" cy="363.5" r="5" fill="#2D6A4F"/>
+<text x="807.3" y="368.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#14171F" font-weight="700">gebaut</text>
+<circle cx="795.3333333333333" cy="380.5" r="4.2" fill="none" stroke="#2A3355" stroke-width="1.6" stroke-dasharray="2.6 2.2"/>
+<text x="807.3" y="385.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#14171F" font-weight="700">Zahlung simuliert</text>
+<rect x="996.0" y="384.0" width="210.7" height="39.0" fill="#E2D5B8" />
+<rect x="996.0" y="184.0" width="210.7" height="200.0" fill="#FBF6E9" rx="6" stroke="#CFCDC6" stroke-width="1" />
+<rect x="996.0" y="184.0" width="210.7" height="5.0" fill="#0C0F1F" rx="2" />
+<circle cx="1018.0" cy="211" r="12" fill="#0C0F1F"/>
+<text x="1018.0" y="216.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="15" fill="#EBEBEA" font-weight="700" text-anchor="middle">4</text>
+<text x="1037.0" y="215.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="11" fill="#5B5C5E" font-weight="700" letter-spacing="1.2">VERKÄUFER</text>
+<rect x="1143.9" y="199.0" width="52.8" height="24.0" fill="#FA9500" rx="12" />
+<text x="1170.3" y="216.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#0C0F1F" font-weight="700" text-anchor="middle">300 €</text>
+<text x="1008.0" y="247.0" font-family="Georgia, 'Times New Roman', serif" font-size="19.5" fill="#0C0F1F" font-weight="700">Hausdossier</text>
+<text x="1008.0" y="267.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">Ein PDF aus eigenem Befund</text>
+<text x="1008.0" y="284.2" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">und PriceHubble-Marktwert.</text>
+<text x="1008.0" y="301.4" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">Eine Schätzung, kein</text>
+<text x="1008.0" y="318.6" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">Gutachten.</text>
+<circle cx="1014.0" cy="350.5" r="5" fill="#2D6A4F"/>
+<text x="1026.0" y="355.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#14171F" font-weight="700">gebaut</text>
+<circle cx="1014.0" cy="367.5" r="4.2" fill="none" stroke="#2A3355" stroke-width="1.6" stroke-dasharray="2.6 2.2"/>
+<text x="1026.0" y="372.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#14171F" font-weight="700">Zahlung simuliert</text>
+<rect x="1214.7" y="371.0" width="210.7" height="52.0" fill="#E2D5B8" />
+<rect x="1214.7" y="171.0" width="210.7" height="200.0" fill="#FBF6E9" rx="6" stroke="#CFCDC6" stroke-width="1" />
+<rect x="1214.7" y="171.0" width="210.7" height="5.0" fill="#0C0F1F" rx="2" />
+<circle cx="1236.6666666666665" cy="198" r="12" fill="#0C0F1F"/>
+<text x="1236.7" y="203.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="15" fill="#EBEBEA" font-weight="700" text-anchor="middle">5</text>
+<text x="1255.7" y="202.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="11" fill="#5B5C5E" font-weight="700" letter-spacing="1.2">PRÜFER</text>
+<rect x="1312.1" y="186.0" width="103.3" height="24.0" fill="#EBE0C6" rx="12" />
+<text x="1363.7" y="203.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#0C0F1F" font-weight="700" text-anchor="middle">Mensch prüft</text>
+<text x="1226.7" y="234.0" font-family="Georgia, 'Times New Roman', serif" font-size="19.5" fill="#0C0F1F" font-weight="700">Freigabe</text>
+<text x="1226.7" y="254.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">Ein Prüfer aus dem Team</text>
+<text x="1226.7" y="271.2" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">sieht Vorschau und</text>
+<text x="1226.7" y="288.4" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">Annahmen. Ohne sein Ja</text>
+<text x="1226.7" y="305.6" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">geht kein Dossier raus.</text>
+<circle cx="1232.6666666666665" cy="354.5" r="5" fill="#2D6A4F"/>
+<text x="1244.7" y="359.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#14171F" font-weight="700">gebaut</text>
+<rect x="1433.3" y="358.0" width="210.7" height="65.0" fill="#E2D5B8" />
+<rect x="1433.3" y="158.0" width="210.7" height="200.0" fill="#FBF6E9" rx="6" stroke="#CFCDC6" stroke-width="1" />
+<rect x="1433.3" y="158.0" width="210.7" height="5.0" fill="#0C0F1F" rx="2" />
+<circle cx="1455.3333333333333" cy="185" r="12" fill="#0C0F1F"/>
+<text x="1455.3" y="190.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="15" fill="#EBEBEA" font-weight="700" text-anchor="middle">6</text>
+<text x="1474.3" y="189.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="11" fill="#5B5C5E" font-weight="700" letter-spacing="1.2">MAKLER</text>
+<rect x="1552.3" y="173.0" width="81.7" height="24.0" fill="#EBE0C6" rx="12" />
+<text x="1593.1" y="190.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#0C0F1F" font-weight="700" text-anchor="middle">nur mit Ja</text>
+<text x="1445.3" y="221.0" font-family="Georgia, 'Times New Roman', serif" font-size="19.5" fill="#0C0F1F" font-weight="700">Makler-Kontakt</text>
+<text x="1445.3" y="241.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">Nur wenn der Verkäufer</text>
+<text x="1445.3" y="258.2" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">eigens einwilligt, sieht der</text>
+<text x="1445.3" y="275.4" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">Makler den Kontakt in</text>
+<text x="1445.3" y="292.6" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="13.5" fill="#14171F">seinem Dashboard.</text>
+<circle cx="1451.3333333333333" cy="341.5" r="5" fill="#2D6A4F"/>
+<text x="1463.3" y="346.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#14171F" font-weight="700">gebaut</text>
+<text x="1101.3" y="409.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="11.5" fill="#5B5C5E" font-style="italic" text-anchor="middle">davor: Musterexposé, ein festes Beispiel</text>
+<line x1="336" y1="423" x2="1648" y2="423" stroke="#0C0F1F" stroke-width="1.6"/>
+<text x="36.0" y="453.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#FA9500" font-weight="700" letter-spacing="1.6">2 · DIE TECHNIK IN SCHICHTEN</text>
+<text x="445.3" y="453.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E" font-weight="700" text-anchor="middle">1 Gratis-Check</text>
+<text x="664.0" y="453.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E" font-weight="700" text-anchor="middle">2 Report gegen E-Mail</text>
+<text x="882.7" y="453.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E" font-weight="700" text-anchor="middle">3 Neue Anzeige</text>
+<text x="1101.3" y="453.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E" font-weight="700" text-anchor="middle">4 Hausdossier</text>
+<text x="1320.0" y="453.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E" font-weight="700" text-anchor="middle">5 Freigabe</text>
+<text x="1538.7" y="453.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E" font-weight="700" text-anchor="middle">6 Makler-Kontakt</text>
+<line x1="36" y1="462" x2="1648" y2="462" stroke="#0C0F1F" stroke-width="1.2"/>
+<text x="36.0" y="485.0" font-family="Georgia, 'Times New Roman', serif" font-size="16.5" fill="#0C0F1F" font-weight="700">Browser</text>
+<text x="36.0" y="502.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E">Fertige Seiten vom Server (hono/jsx), kaum</text>
+<text x="36.0" y="517.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E">eigenes JavaScript.</text>
+<rect x="340.0" y="467.0" width="210.7" height="44.2" fill="#E5EADE" rx="4" />
+<rect x="340.0" y="467.0" width="4.0" height="44.2" fill="#2D6A4F" rx="2" />
+<circle cx="355.0" cy="480.0" r="5" fill="#2D6A4F"/>
+<text x="366.0" y="484.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Startseite, Eingabe, Ergebnis</text>
+<text x="366.0" y="500.1" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">mit Score</text>
+<rect x="558.7" y="467.0" width="210.7" height="28.6" fill="#E5EADE" rx="4" />
+<rect x="558.7" y="467.0" width="4.0" height="28.6" fill="#2D6A4F" rx="2" />
+<circle cx="573.6666666666666" cy="480.0" r="5" fill="#2D6A4F"/>
+<text x="584.7" y="484.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">E-Mail-Feld, Report als Seite</text>
+<rect x="777.3" y="467.0" width="210.7" height="44.2" fill="#E5EADE" rx="4" />
+<rect x="777.3" y="467.0" width="4.0" height="44.2" fill="#2D6A4F" rx="2" />
+<circle cx="792.3333333333333" cy="480.0" r="5" fill="#2D6A4F"/>
+<text x="803.3" y="484.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Angebot, neue Anzeige mit</text>
+<text x="803.3" y="500.1" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Vorher und Nachher</text>
+<rect x="996.0" y="467.0" width="210.7" height="44.2" fill="#E5EADE" rx="4" />
+<rect x="996.0" y="467.0" width="4.0" height="44.2" fill="#2D6A4F" rx="2" />
+<circle cx="1011.0" cy="480.0" r="5" fill="#2D6A4F"/>
+<text x="1022.0" y="484.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Angebot mit Annahmen,</text>
+<text x="1022.0" y="500.1" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Stand des Laufs</text>
+<rect x="1214.7" y="467.0" width="210.7" height="44.2" fill="#E5EADE" rx="4" />
+<rect x="1214.7" y="467.0" width="4.0" height="44.2" fill="#2D6A4F" rx="2" />
+<circle cx="1229.6666666666665" cy="480.0" r="5" fill="#2D6A4F"/>
+<text x="1240.7" y="484.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Anmeldung, Vorschau,</text>
+<text x="1240.7" y="500.1" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Freigeben oder Zurückweisen</text>
+<rect x="1433.3" y="467.0" width="210.7" height="44.2" fill="#E5EADE" rx="4" />
+<rect x="1433.3" y="467.0" width="4.0" height="44.2" fill="#2D6A4F" rx="2" />
+<circle cx="1448.3333333333333" cy="480.0" r="5" fill="#2D6A4F"/>
+<text x="1459.3" y="484.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Checkbox zur Einwilligung,</text>
+<text x="1459.3" y="500.1" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Dashboard mit Anmeldung</text>
+<line x1="36" y1="533.0" x2="1648" y2="533.0" stroke="#CFCDC6" stroke-width="1"/>
+<text x="36.0" y="556.0" font-family="Georgia, 'Times New Roman', serif" font-size="16.5" fill="#0C0F1F" font-weight="700">Server</text>
+<text x="36.0" y="573.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E">Hono auf Node.js, TypeScript. Regeln und</text>
+<text x="36.0" y="588.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E">Zustände. Nur 127.0.0.1:8810.</text>
+<rect x="340.0" y="538.0" width="210.7" height="44.2" fill="#E5EADE" rx="4" />
+<rect x="340.0" y="538.0" width="4.0" height="44.2" fill="#2D6A4F" rx="2" />
+<circle cx="355.0" cy="551.0" r="5" fill="#2D6A4F"/>
+<text x="366.0" y="555.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">rechnet Score und Hebel,</text>
+<text x="366.0" y="571.1" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">verwirft Aussagen ohne Beleg</text>
+<rect x="558.7" y="538.0" width="210.7" height="44.2" fill="#E5EADE" rx="4" />
+<rect x="558.7" y="538.0" width="4.0" height="44.2" fill="#2D6A4F" rx="2" />
+<circle cx="573.6666666666666" cy="551.0" r="5" fill="#2D6A4F"/>
+<text x="584.7" y="555.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Bestätigungslink, Einwilligung,</text>
+<text x="584.7" y="571.1" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">baut den Report</text>
+<rect x="777.3" y="538.0" width="210.7" height="59.8" fill="#E5EADE" rx="4" />
+<rect x="777.3" y="538.0" width="4.0" height="59.8" fill="#2D6A4F" rx="2" />
+<circle cx="792.3333333333333" cy="551.0" r="5" fill="#2D6A4F"/>
+<text x="803.3" y="555.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">verwirft Texte mit fremden</text>
+<text x="803.3" y="571.1" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Zahlen, misst den Score</text>
+<text x="803.3" y="586.7" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">danach</text>
+<rect x="996.0" y="538.0" width="210.7" height="44.2" fill="#E5EADE" rx="4" />
+<rect x="996.0" y="538.0" width="4.0" height="44.2" fill="#2D6A4F" rx="2" />
+<circle cx="1011.0" cy="551.0" r="5" fill="#2D6A4F"/>
+<text x="1022.0" y="555.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">bildet Felder ab, markiert</text>
+<text x="1022.0" y="571.1" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Annahmen, steuert den Lauf</text>
+<rect x="1214.7" y="538.0" width="210.7" height="44.2" fill="#E5EADE" rx="4" />
+<rect x="1214.7" y="538.0" width="4.0" height="44.2" fill="#2D6A4F" rx="2" />
+<circle cx="1229.6666666666665" cy="551.0" r="5" fill="#2D6A4F"/>
+<text x="1240.7" y="555.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">baut den Befund, gibt frei und</text>
+<text x="1240.7" y="571.1" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">sendet</text>
+<rect x="1433.3" y="538.0" width="210.7" height="28.6" fill="#E5EADE" rx="4" />
+<rect x="1433.3" y="538.0" width="4.0" height="28.6" fill="#2D6A4F" rx="2" />
+<circle cx="1448.3333333333333" cy="551.0" r="5" fill="#2D6A4F"/>
+<text x="1459.3" y="555.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Einwilligung, Leads, Widerruf</text>
+<line x1="36" y1="606.8" x2="1648" y2="606.8" stroke="#CFCDC6" stroke-width="1"/>
+<text x="36.0" y="629.8" font-family="Georgia, 'Times New Roman', serif" font-size="16.5" fill="#0C0F1F" font-weight="700">Datenbank</text>
+<text x="36.0" y="646.8" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E">SQLite (node:sqlite), eine Datei, 17 Tabellen.</text>
+<rect x="340.0" y="611.8" width="210.7" height="44.2" fill="#E5EADE" rx="4" />
+<rect x="340.0" y="611.8" width="4.0" height="44.2" fill="#2D6A4F" rx="2" />
+<circle cx="355.0" cy="624.8" r="5" fill="#2D6A4F"/>
+<text x="366.0" y="629.3" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Vorgang, Anzeige, Bilder,</text>
+<text x="366.0" y="644.9" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Bewertung</text>
+<rect x="558.7" y="611.8" width="210.7" height="28.6" fill="#E5EADE" rx="4" />
+<rect x="558.7" y="611.8" width="4.0" height="28.6" fill="#2D6A4F" rx="2" />
+<circle cx="573.6666666666666" cy="624.8" r="5" fill="#2D6A4F"/>
+<text x="584.7" y="629.3" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Kontakt, Einwilligung, Mails</text>
+<rect x="777.3" y="611.8" width="210.7" height="28.6" fill="#E5EADE" rx="4" />
+<rect x="777.3" y="611.8" width="4.0" height="28.6" fill="#2D6A4F" rx="2" />
+<circle cx="792.3333333333333" cy="624.8" r="5" fill="#2D6A4F"/>
+<text x="803.3" y="629.3" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Zahlung, neue Anzeige</text>
+<rect x="996.0" y="611.8" width="210.7" height="28.6" fill="#E5EADE" rx="4" />
+<rect x="996.0" y="611.8" width="4.0" height="28.6" fill="#2D6A4F" rx="2" />
+<circle cx="1011.0" cy="624.8" r="5" fill="#2D6A4F"/>
+<text x="1022.0" y="629.3" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Dossier, Protokoll der Läufe</text>
+<rect x="1214.7" y="611.8" width="210.7" height="44.2" fill="#E5EADE" rx="4" />
+<rect x="1214.7" y="611.8" width="4.0" height="44.2" fill="#2D6A4F" rx="2" />
+<circle cx="1229.6666666666665" cy="624.8" r="5" fill="#2D6A4F"/>
+<text x="1240.7" y="629.3" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Entscheidung des Prüfers,</text>
+<text x="1240.7" y="644.9" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">fertiges PDF</text>
+<rect x="1433.3" y="611.8" width="210.7" height="44.2" fill="#E5EADE" rx="4" />
+<rect x="1433.3" y="611.8" width="4.0" height="44.2" fill="#2D6A4F" rx="2" />
+<circle cx="1448.3333333333333" cy="624.8" r="5" fill="#2D6A4F"/>
+<text x="1459.3" y="629.3" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Leads mit eigener Kennung,</text>
+<text x="1459.3" y="644.9" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Konten</text>
+<line x1="36" y1="665.0" x2="1648" y2="665.0" stroke="#CFCDC6" stroke-width="1"/>
+<text x="36.0" y="688.0" font-family="Georgia, 'Times New Roman', serif" font-size="16.5" fill="#0C0F1F" font-weight="700">KI</text>
+<text x="36.0" y="705.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E">Claude-API. Die KI schreibt, der Code prüft.</text>
+<circle cx="42" cy="722.0" r="4.2" fill="none" stroke="#2A3355" stroke-width="1.6" stroke-dasharray="2.6 2.2"/>
+<text x="54.0" y="726.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12" fill="#14171F" font-weight="700">ohne Schlüssel: feste Demo-Antworten</text>
+<rect x="340.0" y="670.0" width="210.7" height="44.2" fill="#E5EADE" rx="4" />
+<rect x="340.0" y="670.0" width="4.0" height="44.2" fill="#2D6A4F" rx="2" />
+<circle cx="355.0" cy="683.0" r="5" fill="#2D6A4F"/>
+<text x="366.0" y="687.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">bewertet 8 Bereiche, jede</text>
+<text x="366.0" y="703.1" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Aussage mit Beleg</text>
+<text x="566.7" y="687.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12" fill="#5B5C5E" font-style="italic">kein KI-Aufruf: Der Report</text>
+<text x="566.7" y="702.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12" fill="#5B5C5E" font-style="italic">entsteht im Code</text>
+<rect x="777.3" y="670.0" width="210.7" height="44.2" fill="#E5EADE" rx="4" />
+<rect x="777.3" y="670.0" width="4.0" height="44.2" fill="#2D6A4F" rx="2" />
+<circle cx="792.3333333333333" cy="683.0" r="5" fill="#2D6A4F"/>
+<text x="803.3" y="687.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">schreibt die Anzeige neu und</text>
+<text x="803.3" y="703.1" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">prüft sie danach</text>
+<text x="1004.0" y="687.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12" fill="#5B5C5E" font-style="italic">kein KI-Aufruf: Der Befund</text>
+<text x="1004.0" y="702.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12" fill="#5B5C5E" font-style="italic">entsteht im Code</text>
+<line x1="36" y1="740.5" x2="1648" y2="740.5" stroke="#CFCDC6" stroke-width="1"/>
+<text x="36.0" y="763.5" font-family="Georgia, 'Times New Roman', serif" font-size="16.5" fill="#0C0F1F" font-weight="700">PDF-Erzeuger</text>
+<text x="36.0" y="780.5" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E">Unsichtbarer Chromium (Playwright). pdf-lib</text>
+<text x="36.0" y="796.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E">fügt PDFs zusammen.</text>
+<rect x="558.7" y="745.5" width="210.7" height="28.6" fill="#E5EADE" rx="4" />
+<rect x="558.7" y="745.5" width="4.0" height="28.6" fill="#2D6A4F" rx="2" />
+<circle cx="573.6666666666666" cy="758.5" r="5" fill="#2D6A4F"/>
+<text x="584.7" y="763.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Report als PDF</text>
+<rect x="1214.7" y="745.5" width="210.7" height="59.8" fill="#E5EADE" rx="4" />
+<rect x="1214.7" y="745.5" width="4.0" height="59.8" fill="#2D6A4F" rx="2" />
+<circle cx="1229.6666666666665" cy="758.5" r="5" fill="#2D6A4F"/>
+<text x="1240.7" y="763.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Befund als PDF,</text>
+<text x="1240.7" y="778.6" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">zusammengeführt mit dem</text>
+<text x="1240.7" y="794.2" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">PriceHubble-PDF</text>
+<line x1="36" y1="814.3" x2="1648" y2="814.3" stroke="#CFCDC6" stroke-width="1"/>
+<text x="36.0" y="837.3" font-family="Georgia, 'Times New Roman', serif" font-size="16.5" fill="#0C0F1F" font-weight="700">PriceHubble-Skript</text>
+<text x="36.0" y="854.3" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E">Playwright füllt das Formular. Echtes Dash nur</text>
+<text x="36.0" y="869.8" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E">mit zwei Schaltern.</text>
+<circle cx="42" cy="886.8" r="4.2" fill="none" stroke="#2A3355" stroke-width="1.6" stroke-dasharray="2.6 2.2"/>
+<text x="54.0" y="891.3" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12" fill="#14171F" font-weight="700">Standardziel: Nachbau im Repo</text>
+<rect x="996.0" y="819.3" width="210.7" height="44.2" fill="#E5EADE" rx="4" />
+<rect x="996.0" y="819.3" width="4.0" height="44.2" fill="#2D6A4F" rx="2" />
+<circle cx="1011.0" cy="832.3" r="5" fill="#2D6A4F"/>
+<text x="1022.0" y="836.8" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">füllt das Formular, lädt Fotos,</text>
+<text x="1022.0" y="852.4" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">exportiert das PDF</text>
+<rect x="996.7" y="868.2" width="209.3" height="42.8" fill="#F4ECD8" rx="4" stroke="#2A3355" stroke-width="1.3" stroke-dasharray="4 3" />
+<circle cx="1011.0" cy="880.5" r="4.2" fill="none" stroke="#2A3355" stroke-width="1.6" stroke-dasharray="2.6 2.2"/>
+<text x="1022.0" y="885.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Ziel in der Demo: Nachbau,</text>
+<text x="1022.0" y="900.6" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">PDF ohne Marktwert</text>
+<rect x="1214.7" y="819.3" width="210.7" height="59.8" fill="#E5EADE" rx="4" />
+<rect x="1214.7" y="819.3" width="4.0" height="59.8" fill="#2D6A4F" rx="2" />
+<circle cx="1229.6666666666665" cy="832.3" r="5" fill="#2D6A4F"/>
+<text x="1240.7" y="836.8" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">scheitert der Lauf, lädt der</text>
+<text x="1240.7" y="852.4" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Prüfer das PDF von Hand</text>
+<text x="1240.7" y="868.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">hoch</text>
+<line x1="36" y1="920.6999999999999" x2="1648" y2="920.6999999999999" stroke="#CFCDC6" stroke-width="1"/>
+<text x="36.0" y="943.7" font-family="Georgia, 'Times New Roman', serif" font-size="16.5" fill="#0C0F1F" font-weight="700">Postfach</text>
+<text x="36.0" y="960.7" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E">Simulierte E-Mail: Keine Mail verlässt den</text>
+<text x="36.0" y="976.2" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E">Rechner.</text>
+<rect x="559.4" y="926.4" width="209.3" height="42.8" fill="#F4ECD8" rx="4" stroke="#2A3355" stroke-width="1.3" stroke-dasharray="4 3" />
+<circle cx="573.6666666666666" cy="938.6999999999999" r="4.2" fill="none" stroke="#2A3355" stroke-width="1.6" stroke-dasharray="2.6 2.2"/>
+<text x="584.7" y="943.2" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Bestätigungsmail, Report-Mail</text>
+<text x="584.7" y="958.8" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">mit Angebot</text>
+<rect x="1215.4" y="926.4" width="209.3" height="42.8" fill="#F4ECD8" rx="4" stroke="#2A3355" stroke-width="1.3" stroke-dasharray="4 3" />
+<circle cx="1229.6666666666665" cy="938.6999999999999" r="4.2" fill="none" stroke="#2A3355" stroke-width="1.6" stroke-dasharray="2.6 2.2"/>
+<text x="1240.7" y="943.2" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Mail mit dem fertigen</text>
+<text x="1240.7" y="958.8" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Hausdossier</text>
+<rect x="1434.0" y="926.4" width="209.3" height="42.8" fill="#F4ECD8" rx="4" stroke="#2A3355" stroke-width="1.3" stroke-dasharray="4 3" />
+<circle cx="1448.3333333333333" cy="938.6999999999999" r="4.2" fill="none" stroke="#2A3355" stroke-width="1.6" stroke-dasharray="2.6 2.2"/>
+<text x="1459.3" y="943.2" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">Bestätigung der Weitergabe</text>
+<text x="1459.3" y="958.8" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">mit Link zum Widerruf</text>
+<line x1="36" y1="991.6999999999999" x2="1648" y2="991.6999999999999" stroke="#CFCDC6" stroke-width="1"/>
+<text x="36.0" y="1014.7" font-family="Georgia, 'Times New Roman', serif" font-size="16.5" fill="#0C0F1F" font-weight="700">Zahlung</text>
+<text x="36.0" y="1031.7" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.5" fill="#5B5C5E">Simuliert: ein Knopf, keine Zahlungsdaten.</text>
+<rect x="778.0" y="997.4" width="209.3" height="27.2" fill="#F4ECD8" rx="4" stroke="#2A3355" stroke-width="1.3" stroke-dasharray="4 3" />
+<circle cx="792.3333333333333" cy="1009.6999999999999" r="4.2" fill="none" stroke="#2A3355" stroke-width="1.6" stroke-dasharray="2.6 2.2"/>
+<text x="803.3" y="1014.2" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">15 € per Knopf</text>
+<rect x="996.7" y="997.4" width="209.3" height="27.2" fill="#F4ECD8" rx="4" stroke="#2A3355" stroke-width="1.3" stroke-dasharray="4 3" />
+<circle cx="1011.0" cy="1009.6999999999999" r="4.2" fill="none" stroke="#2A3355" stroke-width="1.6" stroke-dasharray="2.6 2.2"/>
+<text x="1022.0" y="1014.2" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.8" fill="#14171F">300 € per Knopf</text>
+<line x1="36" y1="1047.1999999999998" x2="1648" y2="1047.1999999999998" stroke="#CFCDC6" stroke-width="1"/>
+<rect x="36.0" y="1061.2" width="392.5" height="106.8" fill="#E5EADE" rx="5" />
+<rect x="36.0" y="1061.2" width="4.0" height="106.8" fill="#2D6A4F" rx="2" />
+<circle cx="57.0" cy="1080.6999999999998" r="5.5" fill="#2D6A4F"/>
+<text x="70.0" y="1085.7" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="14.5" fill="#0C0F1F" font-weight="700">Gebaut und getestet (P0 bis P4)</text>
+<text x="52.0" y="1106.2" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.6" fill="#14171F">Score, Hebel, Belege, Zahlenprüfung und Befund rechnet der</text>
+<text x="52.0" y="1122.4" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.6" fill="#14171F">Code. 237 Tests grün. Am echten PriceHubble-Dash gelangen</text>
+<text x="52.0" y="1138.6" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.6" fill="#14171F">Anlegen und Export je einmal, noch nicht in einem Zug.</text>
+<rect x="443.2" y="1061.9" width="391.1" height="105.4" fill="#F4ECD8" rx="5" stroke="#2A3355" stroke-width="1.3" stroke-dasharray="4 3" />
+<circle cx="463.5" cy="1080.6999999999998" r="4.7" fill="none" stroke="#2A3355" stroke-width="1.6" stroke-dasharray="2.6 2.2"/>
+<text x="476.5" y="1085.7" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="14.5" fill="#0C0F1F" font-weight="700">Simuliert in der Demo</text>
+<text x="458.5" y="1106.2" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.6" fill="#14171F">Zahlung, E-Mail (lokales Postfach), Ziel des PriceHubble-Laufs</text>
+<text x="458.5" y="1122.4" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.6" fill="#14171F">(Nachbau), KI ohne Schlüssel (feste Antworten). „Herr K. aus</text>
+<text x="458.5" y="1138.6" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.6" fill="#14171F">Erfurt“ und seine Anzeige sind erfunden.</text>
+<rect x="849.0" y="1061.2" width="392.5" height="106.8" fill="#F6E4C8" rx="5" />
+<rect x="849.0" y="1061.2" width="4.0" height="106.8" fill="#FA9500" rx="2" />
+<circle cx="870.0" cy="1080.6999999999998" r="4.7" fill="#F4ECD8" stroke="#FA9500" stroke-width="1.6"/>
+<path d="M870.0,1075.1999999999998 A5.5,5.5 0 0 1 870.0,1086.1999999999998 Z" fill="#FA9500"/>
+<text x="883.0" y="1085.7" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="14.5" fill="#0C0F1F" font-weight="700">Offen bis zur Abgabe am 13.12.2026</text>
+<text x="865.0" y="1106.2" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.6" fill="#14171F">P5: Demo-Durchlauf, Drehbuch, Video, Abnahme. Dazu der</text>
+<text x="865.0" y="1122.4" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.6" fill="#14171F">neue Look der Seiten, ein Lauf mit echtem KI-Schlüssel und</text>
+<text x="865.0" y="1138.6" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.6" fill="#14171F">ein PriceHubble-Lauf in einem Zug.</text>
+<rect x="1255.5" y="1061.2" width="392.5" height="106.8" fill="#EBE0C6" rx="5" />
+<rect x="1255.5" y="1061.2" width="4.0" height="106.8" fill="#0C0F1F" rx="2" />
+<text x="1271.5" y="1085.7" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="14.5" fill="#0C0F1F" font-weight="700">Schutzregeln</text>
+<text x="1271.5" y="1106.2" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.6" fill="#14171F">Der Server ist nur auf dem eigenen Rechner erreichbar. Prüfer</text>
+<text x="1271.5" y="1122.4" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.6" fill="#14171F">und Makler brauchen eine Anmeldung. Das</text>
+<text x="1271.5" y="1138.6" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.6" fill="#14171F">PriceHubble-Skript tippt kein Passwort, fasst nur eigene</text>
+<text x="1271.5" y="1154.8" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="12.6" fill="#14171F">Dossiers an und hält bei Sperren an.</text>
+<text x="1648.0" y="1183.0" font-family="'Segoe UI', Calibri, Arial, Helvetica, sans-serif" font-size="10.5" fill="#5B5C5E" text-anchor="end">Quelle: Repo die-building-challenge, Ordner immoboost, Branch immoboost-bau (Commit e07001f), docs/spec.md und Code</text>
+</svg>
