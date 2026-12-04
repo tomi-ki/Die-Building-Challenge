@@ -1,6 +1,8 @@
 import type { Child } from "hono/jsx";
 import type { BefundInhalt } from "../dossier/befund.js";
 import type { FotoLeitfaden } from "../dossier/foto-leitfaden.js";
+import type { ObjektInhalt, RaumStufen } from "../dossier/objekt.js";
+import type { GalerieFoto } from "../vorgang/bildwerkstatt.js";
 import { VERMERK, VERMERK_AUFGEHELLT } from "../domain/galerie.js";
 import { LOGO_DATEN, LOGO_HELL_DATEN } from "../pdf/druck-css.js";
 import type { Bereich, SeitenPlan } from "../pdf/zusammen.js";
@@ -35,9 +37,9 @@ const wo = (b: Bereich): string => (b.von === b.bis ? `Seite ${b.von}` : `Seite 
  */
 const ANALYSE_TEXT: Record<AnhangHerkunft, (seiten: Bereich) => string> = {
   echt: (b) =>
-    `Auf ${wo(b)} folgt die Marktanalyse zu Ihrem Objekt: Objektdaten, vergleichbare Angebote, Preisentwicklung, Lage und Umfeld. Sie beruht auf den Angaben Ihrer Anzeige und auf den Annahmen, die in Teil 2 einzeln stehen.`,
+    `Auf ${wo(b)} folgt die Marktanalyse zu Ihrem Objekt: vergleichbare Angebote, Preisentwicklung, Lage und Umfeld. Sie beruht auf den Angaben Ihrer Anzeige und auf den Annahmen, die in Teil 2 einzeln stehen.`,
   hand: (b) =>
-    `Auf ${wo(b)} folgt die Marktanalyse zu Ihrem Objekt: Objektdaten, vergleichbare Angebote, Preisentwicklung, Lage und Umfeld. Unser Team hat sie von Hand angelegt. Die Annahmen dazu stehen einzeln in Teil 2.`,
+    `Auf ${wo(b)} folgt die Marktanalyse zu Ihrem Objekt: vergleichbare Angebote, Preisentwicklung, Lage und Umfeld. Unser Team hat sie von Hand angelegt. Die Annahmen dazu stehen einzeln in Teil 2.`,
   nachbau: (b) => `Demo: Die Marktanalyse auf ${wo(b)} stammt von einer nachgebauten Formularseite. Sie ist ein Platzhalter ohne Marktwertschätzung.`,
 };
 
@@ -175,7 +177,133 @@ function Marktband(p: { b: Pick<BefundInhalt, "report"> }) {
   );
 }
 
+/** Stufe als Punkte: gefüllt bis zur Stufe, daneben das Wort. Ersetzt die Sterne des Exports. */
+function Stufe(p: { s: RaumStufen["qualitaet"] }) {
+  if (!p.s) return <span class="klein">keine Angabe</span>;
+  return (
+    <span class="stufe">
+      <span class="stufe-punkte">
+        {Array.from({ length: p.s.von }, (_, i) => (
+          <i class={i < p.s!.stufe ? "an" : ""}></i>
+        ))}
+      </span>
+      {p.s.wort}
+    </span>
+  );
+}
+
+/**
+ * Eigene Seite „Ihr Objekt“ (AK49): Objektangaben, Qualität und Zustand, Beschreibung aus der Anzeige.
+ * Sie ersetzt zwei Seiten des Exports. Der Inhalt kommt aus der Eingabe für die Marktwertschätzung und dem Text der Anzeige.
+ */
+function ObjektSeite(p: { o: ObjektInhalt }) {
+  const { o } = p;
+  const mitAnnahme = o.angaben.some((a) => a.annahme) || o.raeume.some((r) => r.annahme);
+  return (
+    <section class="abschnitt neue-seite">
+      <p class="ueber">Teil 1 · Ihr Objekt</p>
+      <h1>Mit diesen Angaben ist gerechnet</h1>
+      {o.angaben.length > 0 && (
+        <>
+          <h2>Objektangaben</h2>
+          <div class="fakten fakten-objekt">
+            {o.angaben.map((a) => (
+              <div class="fakt">
+                <span class="k-name">
+                  {a.name}
+                  {a.annahme && <span class="marke-annahme">Annahme</span>}
+                </span>
+                <span class="fakt-wert">{a.wert}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      {o.raeume.length > 0 && (
+        <div class="kompakt">
+          <h2>Qualität und Zustand</h2>
+          <table class="tabelle stufen">
+            <thead>
+              <tr>
+                <th scope="col">Bereich</th>
+                <th scope="col">Qualität</th>
+                <th scope="col">Zustand</th>
+              </tr>
+            </thead>
+            <tbody>
+              {o.raeume.map((r) => (
+                <tr>
+                  <th scope="row">
+                    {r.raum}
+                    {r.annahme && <span class="marke-annahme">Annahme</span>}
+                  </th>
+                  <td>
+                    <Stufe s={r.qualitaet} />
+                  </td>
+                  <td>
+                    <Stufe s={r.zustand} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {mitAnnahme && <p class="klein">„Annahme“ heißt: Die Anzeige sagt dazu nichts. Grund und Folgen jeder Annahme stehen in Teil 2.</p>}
+      {(o.text.titel || o.text.angaben.length > 0 || o.text.absaetze.length > 0) && (
+        <>
+          <h2>Beschreibung aus Ihrer Anzeige</h2>
+          <div class="anzeigentext">
+            {o.text.titel && <p class="anzeige-titel">{o.text.titel}</p>}
+            {o.text.angaben.length > 0 && (
+              <dl class="anzeige-angaben">
+                {o.text.angaben.map((a) => (
+                  <div>
+                    <dt>{a.name}</dt>
+                    <dd>{a.wert}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {o.text.absaetze.map((a) => (
+              <p>{a}</p>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Eigene Seite „Galerie“ (AK49): alle Fotos der Galerie im selben Format, mit Abstand. Ersetzt die Galerie-Seite des Exports. */
+function GalerieSeite(p: { bilder: GalerieFoto[] }) {
+  return (
+    <section class="abschnitt neue-seite">
+      <p class="ueber">Teil 1 · Galerie</p>
+      <h1>Die Fotos Ihrer Anzeige</h1>
+      <p class="klein">In dieser Reihenfolge, das erste Foto ist das Titelbild. Alle Fotos sind auf dasselbe Format beschnitten.</p>
+      <div class="galerie">
+        {p.bilder.map((b, i) => (
+          <figure>
+            <div class="galerie-bild">
+              <img src={b.bild} alt={`Foto ${i + 1}: ${b.motiv}`} />
+              {b.vermerk && <span class="lf-vermerk">{b.vermerk}</span>}
+            </div>
+            <figcaption>
+              <strong>{i + 1}</strong> {b.motiv}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export interface WertProps {
+  /** Eigene Seite „Ihr Objekt“ hinter der Wert-Seite. null = ohne. */
+  objekt: ObjektInhalt | null;
+  /** Fotos für die eigene Galerie-Seite. Leer = ohne Galerie-Seite. */
+  galerie: GalerieFoto[];
   /** Aus dem Befund: Preisempfehlung und Preisvergleich mit dem Marktband. */
   b: Pick<BefundInhalt, "preis" | "report">;
   /** Wohnfläche aus Anzeige oder Angabe des Verkäufers, für den Wert je m². null = unbekannt. */
@@ -250,6 +378,8 @@ export function WertDruck(p: WertProps) {
       </section>
       <Marktband b={p.b} />
       {p.herkunft !== "nachbau" && <p class="weiter">{ANALYSE_TEXT[p.herkunft](p.analyse)}</p>}
+      {p.objekt && <ObjektSeite o={p.objekt} />}
+      {p.galerie.length > 0 && <GalerieSeite bilder={p.galerie} />}
     </Dokument>
   );
 }
@@ -528,7 +658,7 @@ export function DeckblattDruck(p: DeckblattProps) {
                   <span>
                     {nachbau
                       ? "Preisempfehlung aus dem Marktband. Die Marktanalyse ist in dieser Demo ein Platzhalter von einer nachgebauten Formularseite."
-                      : `Marktwert, Spanne, ${BAUSTEINE[0]} und Marktband. Dahinter die Marktanalyse: Objekt, vergleichbare Angebote, Preisentwicklung, Lage und Umfeld.`}
+                      : `Marktwert, Spanne, ${BAUSTEINE[0]} und Marktband. Ihr Objekt mit Galerie. Dahinter die Marktanalyse: vergleichbare Angebote, Preisentwicklung, Lage und Umfeld.`}
                   </span>
                 </th>
                 <td>{wo(p.plan.marktwert)}</td>

@@ -1,5 +1,13 @@
 # Changelog ImmoBoost
 
+## 0.10.1 - 2026-12-04 (Hausdossier: eigene Objekt- und Galerie-Seite, Petrol statt Blau, noch nicht veröffentlicht)
+
+- **Eigene Seiten „Ihr Objekt“ und „Galerie“** (AK49, Nachtrag in ADR 0011) statt der Seiten „Details“, „Beschreibung“ und „Galerie“ des Exports. Anlass: Als Bild sahen Beschreibung und Galerie zusammengeklatscht aus. „Ihr Objekt“ zeigt die Objektangaben als Kacheln, Qualität und Zustand je Bereich als Stufen und die Beschreibung der Anzeige sauber gesetzt: Überschrift, Angaben als Liste, Fließtext in Absätzen, nichts gekürzt. Die Galerie zeigt alle Fotos im selben Format 3:2 mit Abstand, das Titelbild groß.
+- **Farben der Marktanalyse** (AK50): Das Blau des Exports wird Petrol (Diagramme, Markierungen, Kartennadeln). Blaue Balken mit weißer Schrift werden weiß, die Überschrift steht in Petrol. Auf Seiten mit Fotos ändert sich nur das volle Blau.
+- Die Seiten des Exports erkennt `src/pdf/raster.ts` an ihrer Überschrift. Ohne Fotos bleibt die Galerie des Exports. Bleibt vom Export keine Seite übrig, entsteht kein Dossier.
+- Probe mit der Beispiel-Anzeige und dem Export vom 04.12.2026 als Marktanalyse: 29 Seiten (1 Deckblatt, 3 eigene Seiten in Teil 1, 15 Marktanalyse, 8 Befund, 2 Foto-Leitfaden ohne KI-Bilder), 4,8 MB.
+- Technik: neu `src/dossier/objekt.ts` und `test/dossier-objekt.test.ts`. `ladeDossierBilder` liefert zusätzlich die Galerie. 445 Tests grün.
+
 ## 0.10.0 - 2026-12-04 (Hausdossier aus einem Guss, noch nicht veröffentlicht)
 
 - **Ein Layout für das ganze Hausdossier** (AK46 bis AK48, ADR 0011). Ab Seite 2 trägt jede Seite denselben Kopf mit Logo und dieselbe Fußzeile, auch die Seiten der Marktanalyse. Vorbild ist das Musterexposé der Website.

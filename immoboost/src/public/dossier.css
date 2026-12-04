@@ -67,6 +67,31 @@ body.dossier { background: transparent; font-size: 10pt; }
 .dossier .kachel { border: 0; border-radius: 8pt; padding: 9pt 11pt; background: #fbf5ec; }
 .dossier .kachel-haupt { border: 1px solid #e3aa90; border-left: 4pt solid #a84b25; background: #fff; }
 
+/* Eigene Seiten „Ihr Objekt“ und „Galerie“ (AK49): ersetzen drei Seiten des Exports. */
+.dossier .fakten-objekt { grid-template-columns: repeat(4, 1fr); }
+.dossier .fakt .marke-annahme { margin-left: 4pt; font-size: 6.5pt; letter-spacing: 0; text-transform: none; }
+.dossier .stufen th, .dossier .stufen td { width: auto; padding: 5pt 8pt 5pt 0; }
+.dossier .stufen thead th { font-size: 8pt; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6e5b4e; }
+.dossier .stufen tbody th { width: 34%; color: #3a2a20; font-weight: 600; }
+.dossier .stufe { display: inline-flex; align-items: center; gap: 7pt; }
+.dossier .stufe-punkte { display: inline-flex; gap: 3pt; }
+.dossier .stufe-punkte i { width: 8pt; height: 8pt; border-radius: 50%; border: 1.2pt solid #a84b25; }
+.dossier .stufe-punkte i.an { background: #a84b25; }
+.dossier .anzeigentext { padding: 11pt 14pt 6pt; border-radius: 10pt; background: #fbf5ec; }
+.dossier .anzeigentext p { margin: 0 0 7pt; line-height: 1.55; }
+.dossier .anzeige-titel { font-family: "Fraunces", Georgia, "Times New Roman", serif; font-weight: 600; font-size: 13pt; color: #093d4b; }
+.dossier .anzeige-angaben { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18pt; margin: 0 0 9pt; }
+.dossier .anzeige-angaben div { display: flex; justify-content: space-between; gap: 10pt; padding: 3pt 0; border-bottom: 1px solid #e8dccb; break-inside: avoid; }
+.dossier .anzeige-angaben dt { color: #6e5b4e; }
+.dossier .anzeige-angaben dd { margin: 0; font-weight: 600; text-align: right; }
+.dossier .galerie { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9pt 8pt; margin-top: 8pt; }
+.dossier .galerie figure { margin: 0; break-inside: avoid; }
+.dossier .galerie-bild { position: relative; aspect-ratio: 3 / 2; border-radius: 8pt; overflow: hidden; background: #efe5d6; }
+.dossier .galerie-bild img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dossier .galerie figcaption { margin-top: 3pt; font-size: 8.5pt; color: #6e5b4e; }
+.dossier .galerie figcaption strong { display: inline-block; min-width: 13pt; height: 13pt; margin-right: 3pt; border-radius: 50%; background: #093d4b; color: #fff; font-size: 7.5pt; line-height: 13pt; text-align: center; }
+.dossier .galerie figure:first-child { grid-column: span 2; grid-row: span 2; }
+
 /* Teil 2 kompakt: zwei Spalten, wo zwei kurze Stücke nebeneinander passen. */
 .dossier .score { margin: 8pt 0 2pt; padding: 10pt 14pt; border-radius: 10pt; background: #fbf5ec; }
 .dossier .grenzen { font-size: 8.5pt; }

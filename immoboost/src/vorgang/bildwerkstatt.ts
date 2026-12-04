@@ -18,6 +18,7 @@ import {
   type KiBildKern,
   type KiBildStatus,
   type OriginalFoto,
+  VERMERK_AUFGEHELLT,
 } from "../domain/galerie.js";
 import { baueBildauftrag, type Bildauftrag } from "../dossier/bildauftrag.js";
 import { ANLEITUNGEN, type LeitfadenEinrichtung, type LeitfadenVergleich } from "../dossier/foto-leitfaden.js";
@@ -578,9 +579,19 @@ export function listeWartende(d: Pick<BildTeile, "db">): WartenderVorgang[] {
 
 // ---------- Bilder für das Dossier ----------
 
+/** Ein Foto der Galerie für die eigene Galerie-Seite des Hausdossiers (AK49). */
+export interface GalerieFoto {
+  bild: string;
+  motiv: string;
+  /** Vermerk am Bild, wenn es nachbearbeitet ist. null = Original. */
+  vermerk: string | null;
+}
+
 export interface DossierBilder {
   /** Das erste Bild der Galerie für das Deckblatt. null ohne Fotos. */
   titelbild: { bild: string; ki: boolean } | null;
+  /** Alle Fotos der Galerie in ihrer Reihenfolge, das Titelbild zuerst. */
+  galerie: GalerieFoto[];
   vergleiche: LeitfadenVergleich[];
   /** Angenommene Beispielbilder je Motiv-Kennung. */
   beispiele: Map<string, { bild: string; modell: string }>;
@@ -609,6 +620,18 @@ export async function ladeDossierBilder(d: Pick<BildTeile, "db" | "konfig">, id:
     const roh = lies(erstes.quelle === "aufgewertet" ? path.join(ki, erstes.datei) : path.join(uploads, erstes.datei));
     // Das Deckblatt beschneidet das Bild. Der Vermerk steht dort deshalb als Text am Bild, nicht im Bild.
     if (roh) titelbild = { bild: await alsDataAdresse(roh, 1600), ki: erstes.quelle === "aufgewertet" && !erstes.nurAufgehellt };
+  }
+
+  // Die Galerie-Seite beschneidet jedes Foto auf dasselbe Format. Der Vermerk steht deshalb als Text am Bild.
+  const galerie: GalerieFoto[] = [];
+  for (const e of galerieBilder) {
+    const roh = lies(e.quelle === "aufgewertet" ? path.join(ki, e.datei) : path.join(uploads, e.datei));
+    if (!roh) continue;
+    galerie.push({
+      bild: await alsDataAdresse(roh, 900),
+      motiv: info.get(e.nummer) ?? "Foto der Anzeige",
+      vermerk: e.quelle !== "aufgewertet" ? null : e.nurAufgehellt ? VERMERK_AUFGEHELLT : VERMERK.aufgewertet,
+    });
   }
 
   const vergleiche: LeitfadenVergleich[] = [];
@@ -651,5 +674,5 @@ export async function ladeDossierBilder(d: Pick<BildTeile, "db" | "konfig">, id:
       einrichtungen.push({ nummer, motiv: info.get(nummer) ?? "Foto der Anzeige", ist: await alsDataAdresse(ist, 1100), soll: await alsDataAdresse(soll, 1100), modell: modellName(k.modell) });
     }
   }
-  return { titelbild, vergleiche, beispiele, einrichtungen };
+  return { titelbild, galerie, vergleiche, beispiele, einrichtungen };
 }

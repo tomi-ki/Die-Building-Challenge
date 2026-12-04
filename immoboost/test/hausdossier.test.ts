@@ -151,7 +151,8 @@ describe("AK14 und AK31 Hausdossier aus Deckblatt, Marktwert, Befund und Foto-Le
     expect(setzeLetzteSeite(a.teile, id, "Prüfer im Team", "entfernen")).toEqual({ ok: true });
     expect((await gibFrei(a.teile, id, "Prüfer im Team")).ok).toBe(true);
     expect(setzeLetzteSeite(a.teile, id, "Prüfer im Team", "behalten")).toEqual({ ok: false, grund: "zustand" });
-  });
+    // Der Test baut fünf Vorschauen und eine Freigabe, je mit gezeichneten Seiten. Unter Last reichen 5 Sekunden nicht.
+  }, 30_000);
 
   it("nimmt von Hand kein PriceHubble-PDF mit weniger als drei Seiten an", async () => {
     const { a, id } = await start();

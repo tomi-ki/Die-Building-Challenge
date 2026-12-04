@@ -4,10 +4,11 @@ import { jetzt } from "../db.js";
 import { baueBefund } from "../dossier/befund.js";
 import { befundHtml, deckblattHtml, HAUSDOSSIER_FUSS, leitfadenHtml, rahmenHtml, wertHtml } from "../dossier/druck.js";
 import { baueLeitfaden } from "../dossier/foto-leitfaden.js";
+import { baueObjekt } from "../dossier/objekt.js";
 import { istMindestens } from "../domain/zustand.js";
 import { dossierMail } from "../mail/vorlagen.js";
 import { PdfNichtBereit, type PdfErzeuger } from "../pdf/erzeuger.js";
-import { rastereSeiten } from "../pdf/raster.js";
+import { rastereSeiten, type SeitenArt } from "../pdf/raster.js";
 import { analyseSeiten, fuehreHausdossierZusammen, MIN_ANHANG_SEITEN, PdfUnlesbar, seitenPlan, zaehleSeiten } from "../pdf/zusammen.js";
 import type { Vermerk } from "../views/hausdossier.js";
 import { datum } from "../views/layout.js";
@@ -76,7 +77,13 @@ export async function baueHausdossier(d: FreigabeTeile, id: string, vermerk: Ver
     const leitfaden = baueLeitfaden(befund.vermarktung.fotos, bilder);
     const standAm = vermerk.art === "freigegeben" ? vermerk.am : jetzt();
     // Die Marktanalyse: Seiten des PriceHubble-PDF als beschnittene Bilder. Vom Text des PDF kommt nichts ins Dossier.
-    const raster = await rastereSeiten(anhang, analyseSeiten(anhangSeiten, ohneLetzte));
+    // AK49: Details, Beschreibung und Galerie stehen im Dossier als eigene Seiten. Die Seiten des Exports dazu fallen weg.
+    const text = ladeAnzeigentext(d.db, id) ?? "";
+    const objekt = baueObjekt(dossier.eingabe, text);
+    const auslassen: SeitenArt[] = ["details", "beschreibung", ...(bilder.galerie.length > 0 ? (["galerie"] as const) : [])];
+    const raster = await rastereSeiten(anhang, analyseSeiten(anhangSeiten, ohneLetzte), { auslassen });
+    // Bleibt vom Export nichts übrig, ist er kein Report mit Marktanalyse.
+    if (raster.bilder.length === 0) return { ok: false, grund: "ph_unlesbar" };
     if (raster.markeSichtbar.length > 0) d.log("dossier_marke_sichtbar", { vorgang: id, seiten: raster.markeSichtbar });
     // Kopf und Fußzeile legt das Zusammenführen auf jede Seite. Der Browser lässt oben Platz und druckt keine Fußzeile.
     const mitKopf = { fuss: false, rand: "kopf" } as const;
@@ -89,6 +96,8 @@ export async function baueHausdossier(d: FreigabeTeile, id: string, vermerk: Ver
       d.pdf.ausHtml(
         await wertHtml({
           b: befund,
+          objekt,
+          galerie: bilder.galerie,
           wohnflaecheM2: typeof flaeche === "number" && flaeche > 0 ? flaeche : null,
           herkunft,
           analyse: { von: 2 + eigeneSeiten, bis: 1 + eigeneSeiten + raster.bilder.length },

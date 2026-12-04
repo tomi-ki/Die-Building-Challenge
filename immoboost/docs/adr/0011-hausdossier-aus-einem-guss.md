@@ -52,6 +52,14 @@ An drei echten Exporten (03. und 04.12.2026, je 20 Seiten A4), nur Maße und Zä
 - Die nachgebaute Seite liefert ihr PDF jetzt wie der echte Export: Der Name steht nur in der Fußzeile.
 - Die Entscheidung des Prüfers zur letzten Seite (ADR 0010) bleibt. Der Satz im Dossier, dass Deckblatt und letzte Seite des Reports fehlen, entfällt: Im Dossier gibt es keinen Report mehr, auf den er sich bezöge.
 
+## Nachtrag 04.12.2026, 03:00: eigene Seiten und Farben
+
+Christian nach dem ersten Blick: Die Seite „Beschreibung“ und die Galerie sehen zusammengeklatscht aus, die blauen Balken sehen zu sehr nach PriceHubble aus. Seine Entscheidungen: Balken weg mit Petrol-Schrift, Text der Anzeige sauber gesetzt, „Details zur Immobilie“ mit auf die Beschreibungs-Seite.
+
+- **Drei Seiten des Exports werden ersetzt**, nicht verschönert: Ein Bild einer Seite lässt sich nicht neu setzen. Text und Fotos liegen in der App. Die eigene Seite „Ihr Objekt“ entsteht aus der Eingabe für die Marktwertschätzung und dem Text der Anzeige (`src/dossier/objekt.ts`), die eigene Galerie aus der freigegebenen Galerie. Die Seiten des Exports dazu erkennt `src/pdf/raster.ts` an ihrer Überschrift und lässt sie aus. Aus dem Text der Seite verlässt nur die Art der Seite diese Datei.
+- **Umfärben am Bild:** Eine Farbe gilt als Blau des Exports, wenn sie auf der Linie zwischen Weiß und diesem Blau liegt (gemessen: 6, 106, 190). Sie wird in gleicher Stärke Petrol. Ein Balken ist eine Zeile, die zu mehr als der Hälfte volles Blau ist: Dort wird Blau weiß und Weiß Petrol. Auf Seiten mit Fotos (viele verschiedene Farben) ändert sich nur das volle Blau, damit kein Himmel umkippt.
+- Folgen: Mit dem Export vom 04.12.2026 als Marktanalyse 29 Seiten (1 + 3 + 15 + 8 + 2), 4,8 MB. Hat ein Export mehr als eine Galerie-Seite und trägt die zweite keine Überschrift, bleibt sie als Bild stehen. Überschriften der übrigen Seiten bleiben schwarz in der Schrift des Exports.
+
 ## Offen
 
 - **Vertrag:** Ob die Daten des Dienstes ohne dessen Namen und in eigenem Layout an Verkäufer gehen dürfen, muss der Konto-Inhaber prüfen. Der Code setzt Christians Entscheidung um, er beantwortet diese Frage nicht.
