@@ -17,6 +17,8 @@ export interface LandingProps {
   werte?: { link: string; text: string; eigene: boolean };
   /** Klappt "Text und Fotos selbst einfügen" auf, auch wenn noch kein Text dasteht. */
   selbstOffen?: boolean;
+  /** Zeigt die Vorschau des Musterexposés. Nur, solange das Muster nichts kostet. */
+  musterFrei?: boolean;
 }
 
 /**
@@ -133,6 +135,24 @@ export function Landing(p: LandingProps) {
               <p class="album-hinweis">
                 Beispielbilder. Das graue Foto ist mit einem Bildgenerator erzeugt. <a href="/bildnachweise">Bildnachweise</a>
               </p>
+              {p.musterFrei && (
+                <a class="ex-vorschau" href="/musterexpose" target="_blank" rel="noopener">
+                  <span class="ex-vorschau-notiz" aria-hidden="true">
+                    so kann Ihr Exposé aussehen
+                  </span>
+                  <span class="ex-vorschau-blatt">
+                    <img
+                      src="/static/img/musterexpose-vorschau.jpg"
+                      alt="Vorschau des Musterexposés: Titelbild eines Einfamilienhauses, Preis, Eckdaten und Fotos"
+                      width="1200"
+                      height="1200"
+                      loading="lazy"
+                    />
+                  </span>
+                  <span class="ex-vorschau-knopf">Musterexposé ansehen</span>
+                  <span class="ex-vorschau-hinweis">Festes Muster mit erfundenem Haus. Öffnet in einem neuen Fenster.</span>
+                </a>
+              )}
             </div>
           </div>
         </section>

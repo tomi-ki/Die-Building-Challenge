@@ -40,6 +40,7 @@ const STATISCH: Record<string, { typ: string; cache: string }> = {
   "fonts/nunito-sans-latin.woff2": { typ: "font/woff2", cache: "public, max-age=604800" },
   "fonts/caveat-latin.woff2": { typ: "font/woff2", cache: "public, max-age=604800" },
   "img/haus-vorher.jpg": { typ: "image/jpeg", cache: "public, max-age=86400" },
+  "img/musterexpose-vorschau.jpg": { typ: "image/jpeg", cache: "public, max-age=86400" },
   "img/haus-nachher.jpg": { typ: "image/jpeg", cache: "public, max-age=86400" },
 };
 
@@ -132,7 +133,7 @@ export function erstelleApp(t: AppTeile): Hono<Umgebung> {
     extra: { meldung?: string; hinweis?: string; selbstOffen?: boolean; werte?: { link: string; text: string; eigene: boolean } } = {},
   ) =>
     c.html(
-      <Landing token={formularToken(t.geheimnis, c.get("sitzung"))} makler={aktuellerMakler(c)} demoLink={demo.link} {...extra} />,
+      <Landing token={formularToken(t.geheimnis, c.get("sitzung"))} makler={aktuellerMakler(c)} demoLink={demo.link} musterFrei={t.konfig.exposePreisEur === 0} {...extra} />,
       status,
     );
 
