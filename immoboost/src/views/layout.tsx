@@ -3,7 +3,7 @@ import type { Child } from "hono/jsx";
 import { versionsStand } from "../version.js";
 
 // Bei jeder Änderung an stil.css oder app.js hochzählen, sonst zeigt der Browser die alte Fassung.
-export const STAND = "8";
+export const STAND = "10";
 
 export interface WarteText {
   text: string;
@@ -64,13 +64,8 @@ export function Seite(props: {
   <body class="${art}">
     <header class="kopf">
       <div class="rahmen">
-        <a class="marke" href="/">
-          <span class="marke-zeichen" aria-hidden="true"
-            ><svg viewBox="0 0 20 20" fill="none">
-              <path d="M3.5 10L10 4.5 16.5 10" stroke="#F2C46B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M6 9.5V16h8V9.5" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" /></svg
-          ></span>
-          ImmoBoost
+        <a class="marke" href="/" aria-label="ImmoBoost, zur Startseite">
+          <img src="/static/logo.svg?v=${STAND}" alt="ImmoBoost" width="167" height="30" />
         </a>
         ${menue}
       </div>
@@ -84,6 +79,7 @@ export function Seite(props: {
     <footer class="fuss">
       <div class="rahmen">
         <div>
+          <img class="fuss-logo" src="/static/logo-hell.svg?v=${STAND}" alt="ImmoBoost" width="145" height="26" />
           <p>Bessere Anzeige, keine Verkaufsgarantie. Keine Rechtsberatung, kein Wertgutachten.</p>
           <p>ImmoBoost ist ein unabhängiger Dienst und gehört nicht zu Kleinanzeigen.</p>
           <p>Demo für die Building Challenge #5. Keine echte Zahlung, kein echter Versand.</p>

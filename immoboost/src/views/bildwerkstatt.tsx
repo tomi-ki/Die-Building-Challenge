@@ -1,5 +1,5 @@
 import type { DeckelStand } from "../domain/bilddeckel.js";
-import { VERMERK, type GalerieEintrag } from "../domain/galerie.js";
+import { AUFHELLEN_NAME, istNurAufgehellt, VERMERK, VERMERK_AUFGEHELLT, vermerkFuer, type GalerieEintrag } from "../domain/galerie.js";
 import { EIGNUNG_TEXT, type Bildauftrag } from "../dossier/bildauftrag.js";
 import { FOTO_STAND_TEXT } from "../dossier/vermarktung.js";
 import type { Konto } from "../konto/anmeldung.js";
@@ -8,9 +8,11 @@ import type { VorgangAnsicht } from "../vorgang/dienst.js";
 import type { DossierAnsicht } from "../vorgang/dossier.js";
 import { KontoLeiste } from "./konto.js";
 import { datumZeit, Seite } from "./layout.js";
+import { Zoom } from "./teile.js";
 
-// Prüfer-Seite der Bildwerkstatt (AK35, ADR 0010): Original und aufgewertete Fassung nebeneinander,
-// annehmen oder verwerfen, Reihenfolge der Galerie, Vorlagen, Hand-Upload, Abschluss. Nüchterne Seite,
+// Prüfer-Seite der Bildwerkstatt (AK35, ADR 0010): je Foto der Anzeige erst „Ist“ (Original und hellere
+// Fassungen), dann „Soll“ (Einrichtungsvorschlag für Innenräume, 0.9.0). Annehmen oder verwerfen, Reihenfolge
+// der Galerie, Vorlagen, Hand-Upload, Abschluss. Jedes Bild öffnet sich per Klick groß. Nüchterne Seite,
 // keine Inline-Stile. Bei 390 px stehen die Bilder untereinander.
 
 const zahl = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 2 });
@@ -18,10 +20,15 @@ const credits = (n: number): string => `${zahl.format(n)} ${n === 1 ? "Credit" :
 
 const STATUS_TEXT: Record<KiBildAnsicht["status"], string> = { offen: "noch nicht entschieden", angenommen: "angenommen", verworfen: "verworfen" };
 const STATUS_KLASSE: Record<KiBildAnsicht["status"], string> = { offen: "status-offen", angenommen: "status-gut", verworfen: "status-schlecht" };
-const HERKUNFT_TEXT: Record<KiBildAnsicht["herkunft"], string> = { sitzung: "Claude-Session", hand: "von Hand hochgeladen", demo: "Demo-Satz aus dem Repo" };
+const HERKUNFT_TEXT: Record<KiBildAnsicht["herkunft"], string> = {
+  sitzung: "Claude-Session",
+  hand: "von Hand hochgeladen",
+  demo: "Demo-Satz aus dem Repo",
+  lokal: "auf diesem Rechner gerechnet, ohne KI",
+};
 
 export const REGEL_GALERIE =
-  "In die Galerie und zu PriceHubble gehen nur Fotos der Anzeige und angenommene aufgewertete Fassungen genau dieser Fotos. Beispielbilder stehen nur im Foto-Leitfaden.";
+  "In die Galerie und zu PriceHubble gehen nur Fotos der Anzeige und angenommene Ist-Fassungen genau dieser Fotos (aufgehellt oder KI-aufgewertet). Einrichtungsvorschläge und Beispielbilder stehen nur im Foto-Leitfaden.";
 
 export interface BildwerkstattProps {
   v: VorgangAnsicht;
@@ -43,15 +50,20 @@ export interface BildwerkstattProps {
 
 function KiBild(p: { id: string; k: KiBildAnsicht; modelle: BildwerkstattProps["modelle"]; token: string; offen: boolean }) {
   const { k } = p;
-  const modell = p.modelle[k.modell]?.name ?? k.modell;
+  const lokal = istNurAufgehellt(k);
+  const modell = lokal ? AUFHELLEN_NAME : (p.modelle[k.modell]?.name ?? k.modell);
+  const vermerk = vermerkFuer(k);
+  const adresse = `/pruefer/${p.id}/bilder/ki/${k.id}`;
   return (
     <figure class={`bw-bild bw-${k.status}`}>
       <div class="bw-rahmen">
-        <img src={`/pruefer/${p.id}/bilder/ki/${k.id}`} alt={`${VERMERK[k.art]}, ${modell}`} loading="lazy" width={k.breite} height={k.hoehe} />
-        <span class="bw-vermerk">{VERMERK[k.art]}</span>
+        <Zoom src={adresse} titel={`${vermerk}, ${modell}`} gruppe={`foto-${k.bezugBild ?? k.motiv ?? "x"}`}>
+          <img src={adresse} alt={`${vermerk}, ${modell}`} loading="lazy" width={k.breite} height={k.hoehe} />
+        </Zoom>
+        <span class={`bw-vermerk${k.art === "einrichtung" ? " bw-vermerk-soll" : ""}`}>{vermerk}</span>
       </div>
       <figcaption>
-        <strong>{modell}</strong> · {credits(k.credits)} · {HERKUNFT_TEXT[k.herkunft]}
+        <strong>{modell}</strong> · {lokal ? "0 Credits" : credits(k.credits)} · {HERKUNFT_TEXT[k.herkunft]}
         <br />
         <span class={`status ${STATUS_KLASSE[k.status]}`}>{STATUS_TEXT[k.status]}</span>
         {k.entschiedenDurch && k.entschiedenAm ? <span class="klein"> durch {k.entschiedenDurch}, {datumZeit(k.entschiedenAm)}</span> : null}
@@ -77,6 +89,8 @@ export function BildwerkstattSeite(p: BildwerkstattProps) {
   const unentschieden = p.kiBilder.filter((k) => k.status === "offen").length;
   const motivName = new Map(auftrag.vorlagen.map((x) => [x.kennung, x.motiv]));
   const fotoMotiv = new Map(auftrag.aufwerten.map((x) => [x.nummer, x.motiv]));
+  const einrichten = new Map(auftrag.einrichten.map((x) => [x.nummer, x]));
+  const ohneHelleFassung = auftrag.aufwerten.filter((f) => !p.kiBilder.some((k) => k.herkunft === "lokal" && k.bezugBild === f.nummer)).length;
   // Vorlagen zu einem Motiv, das (inzwischen) nicht mehr im Auftrag steht, gehen nicht verloren.
   const fremdeVorlagen = p.kiBilder.filter((k) => k.art === "vorlage" && !motivName.has(k.motiv ?? ""));
   return (
@@ -131,11 +145,46 @@ export function BildwerkstattSeite(p: BildwerkstattProps) {
           </p>
         </section>
 
+        <section class="karte bw-istsoll">
+          <h2 class="ohne-abstand">Ist und Soll</h2>
+          <dl class="bw-erklaerung">
+            <div>
+              <dt>
+                <span class="bw-marke bw-marke-ist">Ist</span>
+              </dt>
+              <dd>
+                Das Foto der Anzeige, nur heller und kontrastreicher. Ohne KI, 0 Credits, nichts im Bild ändert sich.
+                Diese Fassung darf in die Galerie.
+              </dd>
+            </div>
+            <div>
+              <dt>
+                <span class="bw-marke bw-marke-soll">Soll</span>
+              </dt>
+              <dd>
+                Derselbe Raum vom selben Standpunkt mit einem Einrichtungsvorschlag. Mit KI erstellt, mit Vermerk, nur
+                im Foto-Leitfaden. Nie in der Galerie.
+              </dd>
+            </div>
+          </dl>
+          {offen && ohneHelleFassung > 0 && (
+            <form method="post" action={`/pruefer/${v.id}/bilder/aufhellen`} data-wartet>
+              <input type="hidden" name="_t" value={p.token} />
+              <button type="submit" class="haupt bw-aufhellen">
+                {ohneHelleFassung === 1 ? "1 Foto aufhellen" : `Alle ${ohneHelleFassung} Fotos aufhellen`} (ohne KI, 0 Credits)
+              </button>
+            </form>
+          )}
+          {offen && ohneHelleFassung === 0 && auftrag.aufwerten.length > 0 && <p class="hilfe">Jedes Foto hat eine aufgehellte Fassung. Bitte je Foto annehmen oder verwerfen.</p>}
+        </section>
+
         <section>
           <h2>Fotos der Anzeige</h2>
           {auftrag.aufwerten.length === 0 && <p class="leer">Zu dieser Anzeige gibt es keine Fotos. Aufwerten lässt sich nichts.</p>}
           {auftrag.aufwerten.map((f) => {
             const fassungen = p.kiBilder.filter((k) => k.art === "aufgewertet" && k.bezugBild === f.nummer);
+            const soll = p.kiBilder.filter((k) => k.art === "einrichtung" && k.bezugBild === f.nummer);
+            const raum = einrichten.get(f.nummer);
             return (
               <article class="karte bw-foto">
                 <h3 class="ohne-abstand">
@@ -145,10 +194,15 @@ export function BildwerkstattSeite(p: BildwerkstattProps) {
                   <span class={`status bw-eignung-${f.eignung}`}>{EIGNUNG_TEXT[f.eignung]}</span> {f.grund}
                   {f.hinweis ? <span class="klein"> Im Check notiert: „{f.hinweis}“</span> : null}
                 </p>
+                <p class="bw-zeile">
+                  <span class="bw-marke bw-marke-ist">Ist</span>
+                </p>
                 <div class="bw-paar">
                   <figure class="bw-bild">
                     <div class="bw-rahmen">
-                      <img src={`/v/${v.id}/bild/${f.nummer}`} alt={`Foto ${f.nummer} der Anzeige: ${f.motiv}`} loading="lazy" width={f.breite} height={f.hoehe} />
+                      <Zoom src={`/v/${v.id}/bild/${f.nummer}`} titel={`Foto ${f.nummer} der Anzeige, Original (${f.motiv})`} gruppe={`foto-${f.nummer}`}>
+                        <img src={`/v/${v.id}/bild/${f.nummer}`} alt={`Foto ${f.nummer} der Anzeige: ${f.motiv}`} loading="lazy" width={f.breite} height={f.hoehe} />
+                      </Zoom>
                     </div>
                     <figcaption>
                       <strong>Original</strong> · Foto der Anzeige
@@ -158,10 +212,33 @@ export function BildwerkstattSeite(p: BildwerkstattProps) {
                     <KiBild id={v.id} k={k} modelle={p.modelle} token={p.token} offen={offen} />
                   ))}
                 </div>
-                {fassungen.length === 0 && f.eignung === "aufwerten" && <p class="hilfe">Noch keine aufgewertete Fassung eingelesen.</p>}
+                {fassungen.length === 0 && <p class="hilfe">Noch keine hellere Fassung. Oben: „Fotos aufhellen“.</p>}
+                {(raum || soll.length > 0) && (
+                  <>
+                    <p class="bw-zeile">
+                      <span class="bw-marke bw-marke-soll">Soll</span>
+                    </p>
+                    {soll.length > 0 ? (
+                      <div class="bw-paar">
+                        {soll.map((k) => (
+                          <KiBild id={v.id} k={k} modelle={p.modelle} token={p.token} offen={offen} />
+                        ))}
+                      </div>
+                    ) : (
+                      <p class="hilfe">Innenraum: Noch kein Einrichtungsvorschlag eingelesen.</p>
+                    )}
+                    {raum && (
+                      <details class="selbst">
+                        <summary>Anweisung für den Einrichtungsvorschlag</summary>
+                        <p class="bw-anweisung">{raum.anweisung}</p>
+                        <p class="klein">Seitenverhältnis {raum.seitenverhaeltnis}</p>
+                      </details>
+                    )}
+                  </>
+                )}
                 {f.anweisung && (
                   <details class="selbst">
-                    <summary>Anweisung für die Claude-Session</summary>
+                    <summary>Anweisung für eine KI-aufgewertete Ist-Fassung</summary>
                     <p class="bw-anweisung">{f.anweisung}</p>
                     <p class="klein">
                       Seitenverhältnis {f.seitenverhaeltnis} ({f.breite} × {f.hoehe} px)
@@ -182,13 +259,19 @@ export function BildwerkstattSeite(p: BildwerkstattProps) {
           <ol class="bw-galerie">
             {p.galerie.map((e, i) => (
               <li class="karte">
-                <img
+                <Zoom
                   src={e.quelle === "aufgewertet" ? `/pruefer/${v.id}/bilder/ki/${e.kiId}` : `/v/${v.id}/bild/${e.nummer}`}
-                  alt={`Foto ${e.nummer}${e.quelle === "aufgewertet" ? `, ${VERMERK.aufgewertet}` : ""}`}
-                  loading="lazy"
-                  width="160"
-                  height="107"
-                />
+                  titel={`Galerie Platz ${i + 1}: Foto ${e.nummer}`}
+                  gruppe="galerie"
+                >
+                  <img
+                    src={e.quelle === "aufgewertet" ? `/pruefer/${v.id}/bilder/ki/${e.kiId}` : `/v/${v.id}/bild/${e.nummer}`}
+                    alt={`Foto ${e.nummer}${e.quelle === "aufgewertet" ? `, ${e.nurAufgehellt ? VERMERK_AUFGEHELLT : VERMERK.aufgewertet}` : ""}`}
+                    loading="lazy"
+                    width="160"
+                    height="107"
+                  />
+                </Zoom>
                 <div>
                   <p class="bw-galerie-name">
                     <strong>
@@ -197,7 +280,9 @@ export function BildwerkstattSeite(p: BildwerkstattProps) {
                     {fotoMotiv.get(e.nummer) ?? ""}
                     {i === 0 && <span class="status status-gut bw-titel">Titelbild</span>}
                   </p>
-                  <p class="klein">{e.quelle === "aufgewertet" ? `${VERMERK.aufgewertet}: Der Vermerk steht im hochgeladenen Bild.` : "Original der Anzeige"}</p>
+                  <p class="klein">
+                    {e.quelle === "original" ? "Original der Anzeige" : e.nurAufgehellt ? `${VERMERK_AUFGEHELLT}, ohne KI` : `${VERMERK.aufgewertet}: Der Vermerk steht im hochgeladenen Bild.`}
+                  </p>
                   {offen && (
                     <form class="bw-knoepfe" method="post" action={`/pruefer/${v.id}/bilder/galerie`}>
                       <input type="hidden" name="_t" value={p.token} />
@@ -327,10 +412,11 @@ export function BildwerkstattSeite(p: BildwerkstattProps) {
                   </p>
                   <label for="bw-art">Art</label>
                   <select id="bw-art" name="art">
-                    <option value="aufgewertet">Aufgewertete Fassung eines Fotos der Anzeige</option>
+                    <option value="aufgewertet">Ist: KI-aufgewertete Fassung eines Fotos der Anzeige</option>
+                    <option value="einrichtung">Soll: Einrichtungsvorschlag zu einem Foto der Anzeige</option>
                     <option value="vorlage">Beispielbild für ein fehlendes Motiv</option>
                   </select>
-                  <label for="bw-bezug">Bei „aufgewertet“: Nummer des Fotos</label>
+                  <label for="bw-bezug">Bei „Ist“ und „Soll“: Nummer des Fotos</label>
                   <select id="bw-bezug" name="bezug">
                     <option value="">keines</option>
                     {auftrag.aufwerten.map((f) => (
@@ -364,8 +450,9 @@ export function BildwerkstattSeite(p: BildwerkstattProps) {
             <section class="karte angebot" id="abschluss">
               <h2 class="ohne-abstand">Abschluss</h2>
               <p>
-                Mit dem Abschluss steht die Auswahl fest, und der PriceHubble-Lauf startet. Angenommene aufgewertete Fotos
-                gehen mit Vermerk in die Galerie, angenommene Beispielbilder in den Foto-Leitfaden.
+                Mit dem Abschluss steht die Auswahl fest, und der PriceHubble-Lauf startet. Angenommene Ist-Fassungen gehen
+                in die Galerie (KI-aufgewertete mit Vermerk im Bild). Angenommene Einrichtungsvorschläge und Beispielbilder
+                stehen im Foto-Leitfaden.
               </p>
               {unentschieden > 0 && (
                 <p class="meldung" role="note">

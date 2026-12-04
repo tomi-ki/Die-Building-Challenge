@@ -138,6 +138,17 @@ export interface LeitfadenVergleich {
   vorher: string;
   nachher: string;
   modell: string;
+  /** true = nur heller und kontrastreicher, ohne KI. Dann steht am Bild kein KI-Vermerk. */
+  nurAufgehellt?: boolean;
+}
+
+/** Ist und Soll eines Raums (0.9.0): das Foto, wie es in der Galerie steht, und der Einrichtungsvorschlag dazu. */
+export interface LeitfadenEinrichtung {
+  nummer: number;
+  motiv: string;
+  ist: string;
+  soll: string;
+  modell: string;
 }
 
 export interface LeitfadenMotiv {
@@ -152,16 +163,26 @@ export interface LeitfadenMotiv {
 
 export interface FotoLeitfaden {
   vergleiche: LeitfadenVergleich[];
+  einrichtungen: LeitfadenEinrichtung[];
   motive: LeitfadenMotiv[];
   /** true = Im Leitfaden steht mindestens ein KI-Bild. */
   mitKi: boolean;
 }
 
 /** Der Leitfaden ohne Bilder: nur die Anleitungen zu den Motiven, die fehlen oder neu aufzunehmen sind. */
-export function baueLeitfaden(fotos: FotoMotiv[], bilder: { vergleiche: LeitfadenVergleich[]; beispiele: Map<string, { bild: string; modell: string }> } = { vergleiche: [], beispiele: new Map() }): FotoLeitfaden {
+export function baueLeitfaden(
+  fotos: FotoMotiv[],
+  bilder: { vergleiche: LeitfadenVergleich[]; beispiele: Map<string, { bild: string; modell: string }>; einrichtungen?: LeitfadenEinrichtung[] } = { vergleiche: [], beispiele: new Map() },
+): FotoLeitfaden {
   const motive = fotos.filter(brauchtAnleitung).map((f) => {
     const { beispiel: _beschreibung, ...anleitung } = anleitungFuer(f.kennung);
     return { kennung: f.kennung, name: f.name, stand: f.stand, tipp: f.tipp, anleitung, beispiel: bilder.beispiele.get(f.kennung) ?? null };
   });
-  return { vergleiche: bilder.vergleiche, motive, mitKi: bilder.vergleiche.length > 0 || motive.some((m) => m.beispiel !== null) };
+  const einrichtungen = bilder.einrichtungen ?? [];
+  return {
+    vergleiche: bilder.vergleiche,
+    einrichtungen,
+    motive,
+    mitKi: bilder.vergleiche.some((v) => !v.nurAufgehellt) || einrichtungen.length > 0 || motive.some((m) => m.beispiel !== null),
+  };
 }

@@ -108,6 +108,94 @@ document.addEventListener("DOMContentLoaded", () => {
       }, 2500);
     });
   }
+
+  // Lightbox: Jedes kleine Bild mit data-zoom öffnet sich groß. Bilder derselben Gruppe lassen sich
+  // durchblättern (Pfeiltasten, Knöpfe, Wischen). Esc oder ein Klick neben das Bild schließt.
+  // Ohne dieses Skript ist jedes Bild ein gewöhnlicher Link auf die Bilddatei.
+  const zoomLinks = [...document.querySelectorAll("a[data-zoom]")];
+  if (zoomLinks.length > 0 && typeof HTMLDialogElement === "function") {
+    const kasten = document.createElement("dialog");
+    kasten.className = "lichtkasten";
+    kasten.setAttribute("aria-label", "Bild in groß");
+    const knopf = (klasse, name, zeichen) => {
+      const k = document.createElement("button");
+      k.type = "button";
+      k.className = `lk-knopf ${klasse}`;
+      k.setAttribute("aria-label", name);
+      k.textContent = zeichen;
+      return k;
+    };
+    const zu = knopf("lk-zu", "Schließen", "×");
+    const vor = knopf("lk-vor", "Vorheriges Bild", "‹");
+    const weiter = knopf("lk-weiter", "Nächstes Bild", "›");
+    const figur = document.createElement("figure");
+    figur.className = "lk-bild";
+    const gross = document.createElement("img");
+    gross.alt = "";
+    const unter = document.createElement("figcaption");
+    figur.append(gross, unter);
+    kasten.append(zu, vor, figur, weiter);
+    document.body.append(kasten);
+
+    let gruppe = [];
+    let stelle = 0;
+    const zeige = (i) => {
+      stelle = (i + gruppe.length) % gruppe.length;
+      const link = gruppe[stelle];
+      gross.src = link.href;
+      gross.alt = link.dataset.titel || "";
+      unter.textContent = link.dataset.titel || "";
+      if (gruppe.length > 1) {
+        const zaehler = document.createElement("span");
+        zaehler.className = "lk-zaehler";
+        zaehler.textContent = `${stelle + 1} von ${gruppe.length}`;
+        unter.append(zaehler);
+      }
+      vor.hidden = weiter.hidden = gruppe.length < 2;
+    };
+    for (const link of zoomLinks) {
+      link.addEventListener("click", (e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        gruppe = zoomLinks.filter((x) => x.dataset.zoom === link.dataset.zoom);
+        zeige(gruppe.indexOf(link));
+        kasten.showModal();
+      });
+    }
+    zu.addEventListener("click", () => kasten.close());
+    vor.addEventListener("click", () => zeige(stelle - 1));
+    weiter.addEventListener("click", () => zeige(stelle + 1));
+    kasten.addEventListener("click", (e) => {
+      if (e.target === kasten || e.target === figur) kasten.close();
+    });
+    kasten.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") zeige(stelle - 1);
+      if (e.key === "ArrowRight") zeige(stelle + 1);
+    });
+    kasten.addEventListener("close", () => {
+      gross.removeAttribute("src");
+      gruppe[stelle]?.focus();
+    });
+    let startX = null;
+    kasten.addEventListener("touchstart", (e) => (startX = e.changedTouches[0].clientX), { passive: true });
+    kasten.addEventListener("touchend", (e) => {
+      if (startX === null || gruppe.length < 2) return;
+      const weg = e.changedTouches[0].clientX - startX;
+      if (Math.abs(weg) > 50) zeige(stelle + (weg < 0 ? 1 : -1));
+      startX = null;
+    });
+  }
+
+  // Vorher und nachher: Der Schieber legt das zweite Bild über das erste und schneidet es an der Linie ab.
+  for (const vergleich of document.querySelectorAll("[data-vergleich]")) {
+    const regler = vergleich.querySelector(".vg-regler");
+    const flaeche = vergleich.querySelector(".vg-flaeche");
+    if (!regler || !flaeche) continue;
+    vergleich.classList.add("vg-an");
+    const setze = () => flaeche.style.setProperty("--teil", `${regler.value}%`);
+    regler.addEventListener("input", setze);
+    setze();
+  }
 });
 
 // Nach "Zurück" im Browser den Wartehinweis wieder ausblenden.

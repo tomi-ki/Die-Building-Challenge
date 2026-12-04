@@ -3,9 +3,12 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import path from "node:path";
 import sharp from "sharp";
 import { jetzt } from "../db.js";
+import { hellerUndKlarer } from "../bild/aufhellen.js";
 import { pruefePlatz, runde, tagVon, type DeckelStand } from "../domain/bilddeckel.js";
 import {
   aendereWahl,
+  AUFHELLEN_MODELL,
+  AUFHELLEN_NAME,
   baueGalerie,
   VERMERK,
   type GalerieAktion,
@@ -17,7 +20,7 @@ import {
   type OriginalFoto,
 } from "../domain/galerie.js";
 import { baueBildauftrag, type Bildauftrag } from "../dossier/bildauftrag.js";
-import { ANLEITUNGEN, type LeitfadenVergleich } from "../dossier/foto-leitfaden.js";
+import { ANLEITUNGEN, type LeitfadenEinrichtung, type LeitfadenVergleich } from "../dossier/foto-leitfaden.js";
 import { baueFotoListe } from "../dossier/vermarktung.js";
 import type { DossierEingabe, PhTyp } from "../ph/felder.js";
 import { alsDataAdresse, zeichneVermerk } from "../pdf/vermerk.js";
@@ -30,7 +33,8 @@ import { istVorgangsId, ladeAnzeigentext, ladeVorgang, leseZustand, setzeZustand
 export type BildTeile = Pick<Abhaengigkeiten, "db" | "konfig" | "log">;
 
 export type BilderStand = "offen" | "freigegeben" | "ohne_ki";
-export type KiBildHerkunft = "sitzung" | "hand" | "demo";
+/** lokal = auf diesem Rechner nur aufgehellt, ohne KI, ohne Buchung (0.9.0). */
+export type KiBildHerkunft = "sitzung" | "hand" | "demo" | "lokal";
 
 export interface KiBildAnsicht extends KiBildKern {
   breite: number;
@@ -140,13 +144,15 @@ export const verwerfeBuchung = (d: BildTeile, buchung: number, grund: string): B
 
 // ---------- Einlesen ----------
 
-export type BildZiel = { art: "aufgewertet"; bezug: number } | { art: "vorlage"; motiv: string };
+export type BildZiel = { art: "aufgewertet" | "einrichtung"; bezug: number } | { art: "vorlage"; motiv: string };
+
+const alsZiel = (p: BildZiel): BildZiel => (p.art === "vorlage" ? { art: "vorlage", motiv: p.motiv } : { art: p.art, bezug: p.bezug });
 export type EinlesenGrund = "zustand" | "buchung" | "bezug" | "motiv" | "bild";
 export type EinlesenErgebnis = { ok: true; kiId: number } | { ok: false; grund: EinlesenGrund };
 
-/** Gibt es das Ziel? Ein aufgewertetes Bild braucht ein Foto der Anzeige, eine Vorlage ein Motiv mit Beispielbild. */
+/** Gibt es das Ziel? Ist- und Soll-Bild brauchen ein Foto der Anzeige, eine Vorlage ein Motiv mit Beispielbild. */
 function zielStimmt(d: Pick<BildTeile, "db">, id: string, ziel: BildZiel): "bezug" | "motiv" | null {
-  if (ziel.art === "aufgewertet") {
+  if (ziel.art !== "vorlage") {
     const da = Number.isInteger(ziel.bezug) && d.db.prepare("SELECT 1 AS da FROM bild WHERE vorgang_id = ? AND nummer = ?").get(id, ziel.bezug);
     return da ? null : "bezug";
   }
@@ -168,7 +174,7 @@ async function bereiteAuf(daten: Buffer): Promise<{ jpeg: Buffer; breite: number
   }
 }
 
-function speichere(d: BildTeile, id: string, p: { ziel: BildZiel; jpeg: Buffer; breite: number; hoehe: number; modell: string; credits: number; herkunft: KiBildHerkunft; buchung: number }): number {
+function speichere(d: BildTeile, id: string, p: { ziel: BildZiel; jpeg: Buffer; breite: number; hoehe: number; modell: string; credits: number; herkunft: KiBildHerkunft; buchung: number | null }): number {
   const ordner = kiOrdner(d.konfig.datenOrdner, id);
   mkdirSync(ordner, { recursive: true });
   const datei = `${randomBytes(8).toString("hex")}.jpg`;
@@ -178,7 +184,7 @@ function speichere(d: BildTeile, id: string, p: { ziel: BildZiel; jpeg: Buffer; 
       `INSERT INTO ki_bild (vorgang_id, art, bezug_bild, motiv, datei, breite, hoehe, modell, credits, herkunft, buchung_id, erstellt_am)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(id, p.ziel.art, p.ziel.art === "aufgewertet" ? p.ziel.bezug : null, p.ziel.art === "vorlage" ? p.ziel.motiv : null, datei, p.breite, p.hoehe, p.modell, p.credits, p.herkunft, p.buchung, jetzt());
+    .run(id, p.ziel.art, p.ziel.art !== "vorlage" ? p.ziel.bezug : null, p.ziel.art === "vorlage" ? p.ziel.motiv : null, datei, p.breite, p.hoehe, p.modell, p.credits, p.herkunft, p.buchung, jetzt());
   return Number(r.lastInsertRowid);
 }
 
@@ -192,7 +198,7 @@ export async function liesBildEin(d: BildTeile, id: string, p: { buchung: number
     | { vorgang_id: string; modell: string; credits: number; status: string }
     | undefined;
   if (!buchung || buchung.vorgang_id !== id || buchung.status !== "reserviert") return { ok: false, grund: "buchung" };
-  const ziel: BildZiel = p.art === "aufgewertet" ? { art: "aufgewertet", bezug: p.bezug } : { art: "vorlage", motiv: p.motiv };
+  const ziel = alsZiel(p);
   const falsch = zielStimmt(d, id, ziel);
   if (falsch) return { ok: false, grund: falsch };
   const bild = await bereiteAuf(p.daten);
@@ -224,7 +230,7 @@ export type HandErgebnis = { ok: true; kiId: number } | { ok: false; grund: Einl
 export async function nimmHandBild(d: BildTeile, id: string, p: { daten: Buffer; modell: string; credits: number } & BildZiel): Promise<HandErgebnis> {
   if (!offen(d, id)) return { ok: false, grund: "zustand" };
   if (!(Number.isFinite(p.credits) && p.credits >= 0 && p.credits <= 50)) return { ok: false, grund: "credits" };
-  const ziel: BildZiel = p.art === "aufgewertet" ? { art: "aufgewertet", bezug: p.bezug } : { art: "vorlage", motiv: p.motiv };
+  const ziel = alsZiel(p);
   const falsch = zielStimmt(d, id, ziel);
   if (falsch) return { ok: false, grund: falsch };
   const bild = await bereiteAuf(p.daten);
@@ -236,6 +242,36 @@ export async function nimmHandBild(d: BildTeile, id: string, p: { daten: Buffer;
   const kiId = speichere(d, id, { ziel, ...bild, modell, credits: b.credits, herkunft: "hand", buchung: b.buchung });
   d.log("bild_von_hand", { vorgang: id, ki_bild: kiId, art: ziel.art });
   return { ok: true, kiId };
+}
+
+export type AufhellenErgebnis = { ok: true; anzahl: number } | { ok: false; grund: "zustand" };
+
+/**
+ * Ist-Fassung für jedes Foto der Anzeige (0.9.0): dasselbe Foto, nur heller und kontrastreicher. Gerechnet wird
+ * auf diesem Rechner, ohne KI, ohne Credits und ohne Buchung: Der Deckel bleibt unberührt. Ein Foto, das schon
+ * eine solche Fassung hat, bekommt keine zweite. Über jede Fassung entscheidet der Prüfer wie über jedes Bild.
+ */
+export async function hellAlleAuf(d: BildTeile, id: string): Promise<AufhellenErgebnis> {
+  if (!offen(d, id)) return { ok: false, grund: "zustand" };
+  const schonDa = new Set((d.db.prepare("SELECT bezug_bild FROM ki_bild WHERE vorgang_id = ? AND herkunft = 'lokal'").all(id) as { bezug_bild: number }[]).map((z) => z.bezug_bild));
+  let anzahl = 0;
+  for (const o of ladeOriginale(d, id)) {
+    if (schonDa.has(o.nummer)) continue;
+    const pfad = path.join(d.konfig.datenOrdner, "uploads", id, o.datei);
+    if (!existsSync(pfad)) continue;
+    let bild: Awaited<ReturnType<typeof bereiteAuf>> = null;
+    try {
+      bild = await bereiteAuf((await hellerUndKlarer(readFileSync(pfad))).daten);
+    } catch {
+      bild = null;
+    }
+    // Das Rechnen dauert. Inzwischen kann der Prüfer abgeschlossen haben.
+    if (!bild || !offen(d, id)) continue;
+    speichere(d, id, { ziel: { art: "aufgewertet", bezug: o.nummer }, ...bild, modell: AUFHELLEN_MODELL, credits: 0, herkunft: "lokal", buchung: null });
+    anzahl++;
+  }
+  d.log("bilder_aufgehellt", { vorgang: id, anzahl });
+  return { ok: true, anzahl };
 }
 
 interface DemoManifest {
@@ -448,7 +484,8 @@ export function schreibeAuftrag(d: Pick<BildTeile, "db" | "konfig">, id: string)
 
 /**
  * Legt die Dateien für den Upload an, nummeriert in der Reihenfolge der Galerie, und liefert ihre Pfade.
- * Eine aufgewertete Fassung bekommt dabei ihren Vermerk ins Bild. Der Ordner entsteht jedes Mal neu:
+ * Eine mit KI aufgewertete Fassung bekommt dabei ihren Vermerk ins Bild, eine nur aufgehellte nicht: Sie ist
+ * kein KI-Bild. Der Ordner entsteht jedes Mal neu:
  * Dort liegt nie etwas, das nicht zur Galerie gehört.
  */
 export async function bereiteGalerieVor(d: Pick<BildTeile, "db" | "konfig">, id: string): Promise<string[]> {
@@ -469,6 +506,12 @@ export async function bereiteGalerieVor(d: Pick<BildTeile, "db" | "konfig">, id:
     } else {
       const quelle = path.join(kiOrdner(d.konfig.datenOrdner, id), e.datei);
       if (!existsSync(quelle)) continue;
+      if (e.nurAufgehellt) {
+        const ziel = path.join(ordner, `${nr}-foto-${e.nummer}-aufgehellt.jpg`);
+        copyFileSync(quelle, ziel);
+        pfade.push(ziel);
+        continue;
+      }
       const ziel = path.join(ordner, `${nr}-foto-${e.nummer}-ki-aufgewertet.jpg`);
       writeFileSync(ziel, await zeichneVermerk(readFileSync(quelle), VERMERK.aufgewertet));
       pfade.push(ziel);
@@ -541,6 +584,8 @@ export interface DossierBilder {
   vergleiche: LeitfadenVergleich[];
   /** Angenommene Beispielbilder je Motiv-Kennung. */
   beispiele: Map<string, { bild: string; modell: string }>;
+  /** Ist und Soll je Foto mit angenommenem Einrichtungsvorschlag. */
+  einrichtungen: LeitfadenEinrichtung[];
 }
 
 /**
@@ -553,7 +598,7 @@ export async function ladeDossierBilder(d: Pick<BildTeile, "db" | "konfig">, id:
   const ki = kiOrdner(d.konfig.datenOrdner, id);
   const original = new Map(ladeOriginale(d, id).map((o) => [o.nummer, o]));
   const kiBilder = new Map(ladeKiBilder(d, id).map((k) => [k.id, k]));
-  const modellName = (kennung: string): string => d.konfig.bilder.modelle[kennung]?.name ?? kennung;
+  const modellName = (kennung: string): string => (kennung === AUFHELLEN_MODELL ? AUFHELLEN_NAME : (d.konfig.bilder.modelle[kennung]?.name ?? kennung));
   const lies = (pfad: string): Buffer | null => (existsSync(pfad) ? readFileSync(pfad) : null);
   const info = new Map((ladeVorgang(d.db, id)?.bewertung?.bilder ?? []).map((b) => [b.nummer, b.motiv]));
 
@@ -563,7 +608,7 @@ export async function ladeDossierBilder(d: Pick<BildTeile, "db" | "konfig">, id:
   if (erstes) {
     const roh = lies(erstes.quelle === "aufgewertet" ? path.join(ki, erstes.datei) : path.join(uploads, erstes.datei));
     // Das Deckblatt beschneidet das Bild. Der Vermerk steht dort deshalb als Text am Bild, nicht im Bild.
-    if (roh) titelbild = { bild: await alsDataAdresse(roh, 1600), ki: erstes.quelle === "aufgewertet" };
+    if (roh) titelbild = { bild: await alsDataAdresse(roh, 1600), ki: erstes.quelle === "aufgewertet" && !erstes.nurAufgehellt };
   }
 
   const vergleiche: LeitfadenVergleich[] = [];
@@ -578,6 +623,7 @@ export async function ladeDossierBilder(d: Pick<BildTeile, "db" | "konfig">, id:
       vorher: await alsDataAdresse(vorher, 1100),
       nachher: await alsDataAdresse(nachher, 1100),
       modell: modellName(kiBilder.get(e.kiId)?.modell ?? ""),
+      nurAufgehellt: e.nurAufgehellt,
     });
   }
 
@@ -590,5 +636,20 @@ export async function ladeDossierBilder(d: Pick<BildTeile, "db" | "konfig">, id:
       if (roh) beispiele.set(k.motiv, { bild: await alsDataAdresse(roh, 1000), modell: modellName(k.modell) });
     }
   }
-  return { titelbild, vergleiche, beispiele };
+  // Soll-Bilder: nur angenommene, nur nach Freigabe. Daneben steht das Ist-Bild, wie es in der Galerie steht
+  // (aufgehellt oder Original). Ein Soll-Bild geht nie in die Galerie, es steht nur hier im Leitfaden.
+  const einrichtungen: LeitfadenEinrichtung[] = [];
+  if (stand === "freigegeben") {
+    const inGalerie = new Map(galerieBilder.map((e) => [e.nummer, e]));
+    const neueste = new Map<number, KiBildAnsicht>();
+    for (const k of kiBilder.values()) if (k.art === "einrichtung" && k.status === "angenommen" && k.bezugBild !== null) neueste.set(k.bezugBild, k);
+    for (const [nummer, k] of [...neueste].sort((a, b) => a[0] - b[0])) {
+      const g = inGalerie.get(nummer);
+      const ist = lies(g && g.quelle === "aufgewertet" ? path.join(ki, g.datei) : path.join(uploads, original.get(nummer)?.datei ?? ""));
+      const soll = lies(path.join(ki, k.datei));
+      if (!ist || !soll) continue;
+      einrichtungen.push({ nummer, motiv: info.get(nummer) ?? "Foto der Anzeige", ist: await alsDataAdresse(ist, 1100), soll: await alsDataAdresse(soll, 1100), modell: modellName(k.modell) });
+    }
+  }
+  return { titelbild, vergleiche, beispiele, einrichtungen };
 }

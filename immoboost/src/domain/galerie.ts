@@ -1,16 +1,33 @@
 // Galerie des Hausdossiers (AK36, ADR 0010). Reine Regel ohne Datenbank: Diese Datei ist die einzige
 // Stelle, die entscheidet, welche Bilder zum PriceHubble-Upload gehen. Sie kennt zwei Quellen: die Fotos
 // der Anzeige und angenommene aufgewertete Fassungen genau dieser Fotos. Eine Vorlage (frei erzeugtes
-// Beispielbild) kommt hier nie durch, gleich was die Seite oder die gespeicherte Auswahl sagt.
+// Beispielbild) kommt hier nie durch, gleich was die Seite oder die gespeicherte Auswahl sagt. Dasselbe gilt
+// für einen Einrichtungsvorschlag (Soll-Bild, 0.9.0): Er zeigt Möbel, die es im Haus nicht gibt.
+//
+// Ist und Soll (0.9.0): "aufgewertet" ist die Ist-Fassung eines Fotos. Sie entsteht entweder auf diesem
+// Rechner (nur heller und kontrastreicher, ohne KI) oder mit einem Bildmodell. "einrichtung" ist das
+// Soll-Bild: derselbe Raum vom selben Standpunkt mit einem Einrichtungsvorschlag.
 
-export type KiBildArt = "aufgewertet" | "vorlage";
+export type KiBildArt = "aufgewertet" | "vorlage" | "einrichtung";
 export type KiBildStatus = "offen" | "angenommen" | "verworfen";
 
 /** Der Vermerk, den jedes KI-Bild im Dossier trägt. */
 export const VERMERK: Record<KiBildArt, string> = {
   aufgewertet: "KI-aufgewertet",
   vorlage: "Beispielbild, kein Foto Ihres Hauses",
+  einrichtung: "Einrichtungsvorschlag, mit KI erstellt",
 };
+
+/** Kennung der Fassung, die ohne KI auf diesem Rechner entsteht (src/bild/aufhellen.ts). */
+export const AUFHELLEN_MODELL = "lokal_aufgehellt";
+export const AUFHELLEN_NAME = "Aufgehellt, ohne KI";
+export const VERMERK_AUFGEHELLT = "Foto, nur aufgehellt";
+
+/** true = Diese Fassung ist nur aufgehellt. Sie ist kein KI-Bild und trägt keinen KI-Vermerk. */
+export const istNurAufgehellt = (k: { art: KiBildArt; modell?: string }): boolean => k.art === "aufgewertet" && k.modell === AUFHELLEN_MODELL;
+
+/** Der Vermerk eines Bildes: Eine nur aufgehellte Fassung heißt nicht „KI-aufgewertet“. */
+export const vermerkFuer = (k: { art: KiBildArt; modell?: string }): string => (istNurAufgehellt(k) ? VERMERK_AUFGEHELLT : VERMERK[k.art]);
 
 export interface OriginalFoto {
   nummer: number;
@@ -21,8 +38,10 @@ export interface OriginalFoto {
 export interface KiBildKern {
   id: number;
   art: KiBildArt;
-  /** Nummer des Originalfotos. Nur bei "aufgewertet". */
+  /** Nummer des Originalfotos. Bei "aufgewertet" und "einrichtung". */
   bezugBild: number | null;
+  /** Kennung des Modells. Daran erkennt die Regel die nur aufgehellte Fassung. */
+  modell?: string;
   /** Kennung des Motivs. Nur bei "vorlage". */
   motiv: string | null;
   datei: string;
@@ -41,6 +60,8 @@ export interface GalerieEintrag {
   quelle: "original" | "aufgewertet";
   kiId: number | null;
   datei: string;
+  /** true = Die Fassung ist nur aufgehellt (ohne KI). Dann kommt kein KI-Vermerk ins Bild. */
+  nurAufgehellt: boolean;
 }
 
 /** Bereinigt eine Auswahl: nur bekannte Nummern, jede einmal, fehlende Fotos hinten an. */
@@ -99,7 +120,11 @@ export function baueGalerie(p: { originale: OriginalFoto[]; kiBilder: KiBildKern
   for (const nummer of wahl.reihenfolge) {
     if (wahl.ohne.includes(nummer)) continue;
     const k = besser.get(nummer);
-    galerie.push(k ? { nummer, quelle: "aufgewertet", kiId: k.id, datei: k.datei } : { nummer, quelle: "original", kiId: null, datei: original.get(nummer)!.datei });
+    galerie.push(
+      k
+        ? { nummer, quelle: "aufgewertet", kiId: k.id, datei: k.datei, nurAufgehellt: istNurAufgehellt(k) }
+        : { nummer, quelle: "original", kiId: null, datei: original.get(nummer)!.datei, nurAufgehellt: false },
+    );
   }
   return galerie;
 }

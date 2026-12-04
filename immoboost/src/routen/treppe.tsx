@@ -303,7 +303,8 @@ export function haengeTreppeAn(app: Hono<Umgebung>, t: AppTeile): void {
     const datei = c.req.param("datei");
     if (!musterDateien.has(datei)) return c.notFound();
     return c.body(new Uint8Array(readFileSync(path.join(t.konfig.demoOrdner, "bilder", datei))), 200, {
-      "Content-Type": "image/jpeg",
+      // Fotos sind JPG, die zwei Grundrisse sind selbst gezeichnete SVG ohne Skript.
+      "Content-Type": datei.endsWith(".svg") ? "image/svg+xml" : "image/jpeg",
       "Cache-Control": "public, max-age=3600",
     });
   });

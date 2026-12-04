@@ -4,7 +4,7 @@ import type { VorgangAnsicht } from "../vorgang/dienst.js";
 import type { NeueAnzeigeDokument } from "../vorgang/kauf.js";
 import { PREIS_ANZEIGE_EUR } from "../vorgang/kontakt.js";
 import { euro, Seite } from "./layout.js";
-import { DemoBanner, MitLuecken, Punkte, ScoreRing, Stufen } from "./teile.js";
+import { DemoBanner, MitLuecken, Punkte, ScoreRing, Stufen, Zoom } from "./teile.js";
 
 // Der Klick antwortet sofort: Die nächste Seite zeigt die Schritte des Schreibens (ADR 0009).
 const SCHREIBT = { text: "Einen Moment bitte …", dauer: "Gleich sehen Sie, wie Ihre Anzeige entsteht." };
@@ -174,7 +174,9 @@ export function NeueAnzeigeSeite(p: { v: VorgangAnsicht; dok: NeueAnzeigeDokumen
             <ol class="bildfolge">
               {a.bildreihenfolge.map((b, i) => (
                 <li>
-                  <img src={`/v/${v.id}/bild/${b.nummer}`} alt={`Bild ${b.nummer}`} loading="lazy" width="160" height="120" />
+                  <Zoom src={`/v/${v.id}/bild/${b.nummer}`} titel={`Platz ${i + 1}, bisher Bild ${b.nummer}`} gruppe="folge">
+                    <img src={`/v/${v.id}/bild/${b.nummer}`} alt={`Bild ${b.nummer}`} loading="lazy" width="160" height="120" />
+                  </Zoom>
                   <div>
                     <strong>Platz {i + 1}</strong>
                     <span class="klein">

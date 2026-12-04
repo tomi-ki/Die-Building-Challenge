@@ -1,7 +1,8 @@
 import type { Child } from "hono/jsx";
 import type { BefundInhalt } from "../dossier/befund.js";
 import type { FotoLeitfaden } from "../dossier/foto-leitfaden.js";
-import { VERMERK } from "../domain/galerie.js";
+import { VERMERK, VERMERK_AUFGEHELLT } from "../domain/galerie.js";
+import { LOGO_DATEN } from "../pdf/druck-css.js";
 import type { Bereich, SeitenPlan } from "../pdf/zusammen.js";
 import { STAND_TEXT, type UnterlageBeleg, type UnterlagenListe } from "../dossier/unterlagen.js";
 import { FOTO_STAND_TEXT, type GrundBeleg, type Vermarktungsplan } from "../dossier/vermarktung.js";
@@ -306,9 +307,7 @@ function Dokument(p: { titel: string; css: string; children?: Child }) {
 function Druckkopf(p: { rechts: string }) {
   return (
     <header class="druckkopf">
-      <span class="marke">
-        Immo<span>Boost</span>
-      </span>
+      <img class="marke-logo" src={LOGO_DATEN} alt="ImmoBoost" />
       <span>{p.rechts}</span>
     </header>
   );
@@ -341,9 +340,7 @@ export function DeckblattDruck(p: DeckblattProps) {
     <Dokument titel="ImmoBoost-Hausdossier" css={p.css}>
       <div class={`titelseite${p.titelbild ? "" : " titelseite-ohne-bild"}`}>
         <header class="titel-kopf">
-          <span class="marke">
-            Immo<span>Boost</span>
-          </span>
+          <img class="marke-logo" src={LOGO_DATEN} alt="ImmoBoost" />
           <span>Hausdossier · Stand {datum(p.standAm)}</span>
         </header>
         {p.titelbild && (
@@ -677,8 +674,9 @@ export function LeitfadenDruck(p: { l: FotoLeitfaden; css: string }) {
         {l.mitKi && (
           <p class="banner">
             In diesem Teil stehen KI-Bilder, jedes mit Vermerk. „{VERMERK.aufgewertet}“: Ihr eigenes Foto, nachbearbeitet. „
-            {VERMERK.vorlage}“: ein erzeugtes Beispiel, das nur zeigt, wie die Aufnahme aussehen soll. Für Ihre Anzeige
-            taugen nur Fotos Ihres Hauses.
+            {VERMERK.vorlage}“: ein erzeugtes Beispiel, das nur zeigt, wie die Aufnahme aussehen soll. „
+            {VERMERK.einrichtung}“: Ihr Raum mit Möbeln, die es nicht gibt. Als Foto des Zustands taugen nur Fotos Ihres
+            Hauses.
           </p>
         )}
       </section>
@@ -687,9 +685,10 @@ export function LeitfadenDruck(p: { l: FotoLeitfaden; css: string }) {
         <section class="abschnitt">
           <h2>Vorher und Nachher</h2>
           <p>
-            Diese Fotos aus Ihrer Anzeige haben wir aufgewertet. Verändert wurden nur Licht, Himmel, Farben, schiefe
-            Linien und kleine lose Gegenstände. Am Haus selbst ist nichts hinzugefügt und nichts entfernt. Die
-            aufgewertete Fassung steht auch in der Galerie von Teil 1.
+            Diese Fotos aus Ihrer Anzeige haben wir heller und klarer gemacht. „{VERMERK_AUFGEHELLT}“ heißt: nur
+            Helligkeit und Kontrast, ohne KI. „{VERMERK.aufgewertet}“ heißt: zusätzlich Himmel, Farben, schiefe Linien
+            und kleine lose Gegenstände. Am Haus selbst ist nichts hinzugefügt und nichts entfernt. Die neue Fassung
+            steht auch in der Galerie von Teil 1.
           </p>
           {l.vergleiche.map((v) => (
             <div class="lf-paar">
@@ -700,9 +699,40 @@ export function LeitfadenDruck(p: { l: FotoLeitfaden; css: string }) {
                 </figcaption>
               </figure>
               <figure>
-                <LeitfadenBild bild={v.nachher} vermerk={VERMERK.aufgewertet} alt={`Foto ${v.nummer}, ${VERMERK.aufgewertet}`} />
+                <LeitfadenBild
+                  bild={v.nachher}
+                  vermerk={v.nurAufgehellt ? VERMERK_AUFGEHELLT : VERMERK.aufgewertet}
+                  alt={`Foto ${v.nummer}, ${v.nurAufgehellt ? VERMERK_AUFGEHELLT : VERMERK.aufgewertet}`}
+                />
                 <figcaption>
-                  <strong>Nachher.</strong> {VERMERK.aufgewertet} mit {v.modell}.
+                  <strong>Nachher.</strong> {v.nurAufgehellt ? `${VERMERK_AUFGEHELLT}.` : `${VERMERK.aufgewertet} mit ${v.modell}.`}
+                </figcaption>
+              </figure>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {l.einrichtungen.length > 0 && (
+        <section class="abschnitt">
+          <h2>Ist und Soll: So könnten Ihre Räume wirken</h2>
+          <p>
+            Links Ihr Foto, rechts derselbe Raum vom selben Standpunkt mit einem Einrichtungsvorschlag. Die Möbel
+            gibt es nicht: Das Bild ist mit KI erstellt und zeigt nur, wie der Raum eingerichtet wirken kann. In Ihre
+            Anzeige gehört es nur mit dem Hinweis „Einrichtungsvorschlag“, nie als Foto des Zustands.
+          </p>
+          {l.einrichtungen.map((v) => (
+            <div class="lf-paar">
+              <figure>
+                <LeitfadenBild bild={v.ist} alt={`Foto ${v.nummer} Ihrer Anzeige`} />
+                <figcaption>
+                  <strong>Ist.</strong> Foto {v.nummer} Ihrer Anzeige ({v.motiv}).
+                </figcaption>
+              </figure>
+              <figure>
+                <LeitfadenBild bild={v.soll} vermerk={VERMERK.einrichtung} alt={`Foto ${v.nummer}, ${VERMERK.einrichtung}`} />
+                <figcaption>
+                  <strong>Soll.</strong> {VERMERK.einrichtung} ({v.modell}).
                 </figcaption>
               </figure>
             </div>

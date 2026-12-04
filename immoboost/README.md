@@ -4,6 +4,8 @@ ImmoBoost prüft die Kleinanzeige eines privaten Immobilien-Verkäufers. Der Che
 
 **Stand 03.12.2026 (Version 0.6.0, Hausdossier als Maklereinschätzung):** Das Hausdossier ist die Einschätzung, die sonst ein Makler macht: mit Preisempfehlung, Unterlagen-Checkliste und Vermarktungsplan. Fehlen in der Anzeige Baujahr, Flächen oder Straße, trägt der Verkäufer sie auf der Angebotsseite selbst ein. Die ganze Treppe läuft im Look „Warm und persönlich“: Gratis-Check, Report als Seite und PDF, Bestätigung per Mail, Demo-Postfach, neue Anzeige mit Vorher/Nachher, Musterexposé, Kauf des Hausdossiers mit Browser-Lauf, das zusammengeführte Hausdossier, die Freigabe durch einen Prüfer und das Makler-Dashboard mit Anmeldung. Ohne weitere Einstellung geht der Lauf an eine nachgebaute Formularseite, nicht an PriceHubble. Was genau gebaut wird, steht in [docs/spec.md](docs/spec.md).
 
+**Neu in 0.9.0 (03.12.2026):** neues Logo und Petrol als zweite Farbe, Belege als kurze Marken statt langer Streifen, jedes kleine Bild öffnet sich per Klick groß, ein neues Musterexposé mit erzeugten Bildern, Grundrissen und Räumen als „Ist und Soll“. Die Bildwerkstatt hellt Fotos ohne KI auf („Ist“) und nimmt Einrichtungsvorschläge an („Soll“). Marktwert und Spanne liest die App selbst aus dem PriceHubble-PDF, der Prüfer kann sie überschreiben. Einzelheiten: [CHANGELOG.md](CHANGELOG.md).
+
 ## Starten
 
 Voraussetzung: Node.js ab Version 22.13 (`node -v` zeigt die Version).

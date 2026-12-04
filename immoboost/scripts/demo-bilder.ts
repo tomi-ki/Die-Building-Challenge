@@ -23,10 +23,8 @@ const auftraege: Auftrag[] = [
   // Beispiel-Anzeige (Herr K., Erfurt): zwei fast gleiche Außenaufnahmen, mit einem Bildgenerator erzeugt.
   { von: "haus-amateur.jpg", nach: path.join(demo, "01-aussen.jpg"), breite: 1264 },
   { von: "haus-amateur-variante1.jpg", nach: path.join(demo, "02-aussen-zweite.jpg"), breite: 1264 },
-  // Musterexposé: ein anderes, erfundenes Haus. Fotos von Pixabay.
-  { von: "haus-solar.jpg", nach: path.join(demo, "muster-haus.jpg"), breite: 1280 },
-  { von: "wohnzimmer.jpg", nach: path.join(demo, "muster-wohnzimmer.jpg"), breite: 1280 },
-  { von: "haus-solar.jpg", nach: path.join(demo, "muster-vorgarten.jpg"), breite: 960, ausschnitt: { left: 0, top: 380, width: 760, height: 570 } },
+  // Die Bilder des Musterexposés (muster-*.jpg, muster-*.svg) kommen seit 0.9.0 nicht mehr von hier:
+  // Sie sind erzeugt und liegen fertig in demo/bilder (docs/bildnachweise.md).
   // Startseite: dasselbe Haus zweimal fotografiert.
   { von: "haus-amateur.jpg", nach: path.join(seite, "haus-vorher.jpg"), breite: 1100 },
   { von: "haus-profi.jpg", nach: path.join(seite, "haus-nachher.jpg"), breite: 1100 },

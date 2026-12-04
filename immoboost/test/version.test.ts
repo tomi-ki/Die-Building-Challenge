@@ -144,7 +144,8 @@ describe("Seite /version und Vermerk im Fuß", () => {
     const { Textseite } = await import("../src/views/version.js");
     const seite = Textseite({ titel: "Probe", bloecke: leseBloecke("# Probe\n\n- <img src=x onerror=alert(1)> **fett <b>**") });
     const html = await Promise.resolve(seite.toString());
-    expect(html).not.toContain("<img");
+    // Das Logo im Kopf ist ein Bild. Aus der Markdown-Datei darf keines entstehen.
+    expect(html).not.toContain("<img src=x");
     expect(html).not.toContain("<b>");
     expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
     expect(html).toContain("<strong>fett &lt;b&gt;</strong>");

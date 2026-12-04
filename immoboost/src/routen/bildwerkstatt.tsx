@@ -13,6 +13,7 @@ import {
   deckelStand,
   demoBilderOrdner,
   entscheide,
+  hellAlleAuf,
   kiBildPfad,
   ladeDemoBilder,
   ladeGalerie,
@@ -110,6 +111,17 @@ export function haengeBildwerkstattAn(app: Hono<Umgebung>, t: AppTeile): void {
     return c.redirect(`/pruefer/${id}/bilder`, 303);
   });
 
+  // 0.9.0: Ist-Fassungen ohne KI. Jedes Foto der Anzeige wird auf diesem Rechner heller und klarer gerechnet.
+  app.post("/pruefer/:id/bilder/aufhellen", async (c) => {
+    const body = await c.req.parseBody();
+    if (!tokenStimmt(t.geheimnis, c.get("sitzung"), body._t)) return abgelaufen(c);
+    const id = c.req.param("id");
+    if (!ladeDossier(t, id)) return nichtGefunden(c);
+    const r = await hellAlleAuf(t, id);
+    if (!r.ok) return zeige(c, id, 422, ZU);
+    return c.redirect(`/pruefer/${id}/bilder`, 303);
+  });
+
   app.post("/pruefer/:id/bilder/demo", async (c) => {
     const body = await c.req.parseBody();
     if (!tokenStimmt(t.geheimnis, c.get("sitzung"), body._t)) return abgelaufen(c);
@@ -137,7 +149,8 @@ export function haengeBildwerkstattAn(app: Hono<Umgebung>, t: AppTeile): void {
       const text = (name: string): string => (typeof body[name] === "string" ? (body[name] as string).trim().slice(0, 80) : "");
       const datei = body.bild;
       if (!(datei instanceof File)) return zeige(c, id, 422, HAND_MELDUNG.bild);
-      const ziel: BildZiel = text("art") === "vorlage" ? { art: "vorlage", motiv: text("motiv") } : { art: "aufgewertet", bezug: text("bezug") === "" ? Number.NaN : Number(text("bezug")) };
+      const bezug = text("bezug") === "" ? Number.NaN : Number(text("bezug"));
+      const ziel: BildZiel = text("art") === "vorlage" ? { art: "vorlage", motiv: text("motiv") } : { art: text("art") === "einrichtung" ? "einrichtung" : "aufgewertet", bezug };
       const r = await nimmHandBild(t, id, { daten: Buffer.from(await datei.arrayBuffer()), modell: text("modell"), credits: Number(text("credits").replace(",", ".") || "0"), ...ziel });
       if (!r.ok) return zeige(c, id, 422, HAND_MELDUNG[r.grund]);
       return c.redirect(`/pruefer/${id}/bilder`, 303);

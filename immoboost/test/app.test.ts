@@ -304,8 +304,11 @@ describe("AK4-AK6 Gratis-Check", () => {
 
     expect(html).toContain("Score 48 von 100");
     expect(html.match(/class="hebel-karte"/g)).toHaveLength(3);
-    expect(html).toContain("Aus Ihrer Anzeige: „Freistehendes Einfamilienhaus mit Blick auf die Stadt“");
-    expect(html).toContain("Fehlendes Foto: Küche");
+    // 0.9.0: Belege stehen nach Art gebündelt, der Titel der Art einmal, die Funde als Marken daneben.
+    expect(html).toMatch(/Aus Ihrer Anzeige\s*<\/span>\s*<ul class="zitate">\s*<li>„Freistehendes Einfamilienhaus mit Blick auf die Stadt“<\/li>/);
+    expect(html).toMatch(/Fehlendes Foto\s*<\/span>\s*<ul class="chips chips-fehlt">[\s\S]*?<li>Küche<\/li>/);
+    expect(html).not.toContain('<ul class="belege">');
+    expect(html).toMatch(/class="aufwand aufwand-[123]"/);
     expect(html.match(/gesperrt\s*<\/span>/g)).toHaveLength(5);
     // Die Begründung eines gesperrten Bereichs steht nicht im HTML.
     expect(html).not.toContain("macht die Anzeige persönlich");

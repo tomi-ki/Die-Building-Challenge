@@ -4,6 +4,8 @@ import { PREIS_DOSSIER_EUR } from "../vorgang/dossier.js";
 import { PREIS_ANZEIGE_EUR } from "../vorgang/kontakt.js";
 import { MAKLER_ZEILE } from "./hausdossier.js";
 import { euro, Seite } from "./layout.js";
+import { BEREICH_SYMBOL, Symbol } from "./symbole.js";
+import { Zoom } from "./teile.js";
 
 export interface LandingProps {
   token: string;
@@ -31,8 +33,8 @@ export const EHRLICH = "Bessere Anzeige, keine Verkaufsgarantie.";
 function Pfeil() {
   return (
     <svg viewBox="0 0 80 50" fill="none" aria-hidden="true">
-      <path d="M4 6c18 2 38 12 52 34" stroke="#A8502F" stroke-width="2.4" stroke-linecap="round" />
-      <path d="M47 37l9 4 1-10" stroke="#A8502F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M4 6c18 2 38 12 52 34" stroke="#A84B25" stroke-width="2.4" stroke-linecap="round" />
+      <path d="M47 37l9 4 1-10" stroke="#A84B25" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
   );
 }
@@ -112,11 +114,15 @@ export function Landing(p: LandingProps) {
             <div>
               <div class="album">
                 <figure class="pol p1">
-                  <img src="/static/img/haus-vorher.jpg" alt="Ein Klinkerhaus bei grauem Himmel, im Vordergrund steht eine Mülltonne" width="1100" height="732" />
+                  <Zoom src="/static/img/haus-vorher.jpg" titel="Dasselbe Haus bei grauem Himmel, mit Mülltonne" gruppe="start">
+                    <img src="/static/img/haus-vorher.jpg" alt="Ein Klinkerhaus bei grauem Himmel, im Vordergrund steht eine Mülltonne" width="1100" height="732" />
+                  </Zoom>
                   <figcaption>grau, mit Tonne</figcaption>
                 </figure>
                 <figure class="pol p2">
-                  <img src="/static/img/haus-nachher.jpg" alt="Dasselbe Klinkerhaus bei Sonne, ohne Mülltonne" width="1100" height="732" />
+                  <Zoom src="/static/img/haus-nachher.jpg" titel="Dasselbe Haus bei Sonne, ohne Mülltonne" gruppe="start">
+                    <img src="/static/img/haus-nachher.jpg" alt="Dasselbe Klinkerhaus bei Sonne, ohne Mülltonne" width="1100" height="732" />
+                  </Zoom>
                   <figcaption>bei Sonne</figcaption>
                 </figure>
                 <div class="album-notiz" aria-hidden="true">
@@ -171,7 +177,9 @@ export function Landing(p: LandingProps) {
                   <span class="punkte punkte-mittel">{BEISPIEL.vorher.score} von 100</span>
                 </div>
                 <div class="inserat-inhalt">
-                  <img src="/static/img/haus-vorher.jpg" alt="" width="1100" height="732" loading="lazy" />
+                  <Zoom src="/static/img/haus-vorher.jpg" titel="Foto der Beispiel-Anzeige" gruppe="beispiel">
+                    <img src="/static/img/haus-vorher.jpg" alt="Foto der Beispiel-Anzeige" width="1100" height="732" loading="lazy" />
+                  </Zoom>
                   <div>
                     <h3>{BEISPIEL.vorher.titel}</h3>
                     <p>Der Titel nennt weder Ort noch Wohnfläche. Zum Energieausweis und zu den Unterlagen steht nichts da.</p>
@@ -184,7 +192,9 @@ export function Landing(p: LandingProps) {
                   <span class="punkte punkte-mittel">{BEISPIEL.nachher.score} von 100</span>
                 </div>
                 <div class="inserat-inhalt">
-                  <img src="/static/img/haus-vorher.jpg" alt="" width="1100" height="732" loading="lazy" />
+                  <Zoom src="/static/img/haus-vorher.jpg" titel="Foto der Beispiel-Anzeige" gruppe="beispiel">
+                    <img src="/static/img/haus-vorher.jpg" alt="Foto der Beispiel-Anzeige" width="1100" height="732" loading="lazy" />
+                  </Zoom>
                   <div>
                     <h3>{BEISPIEL.nachher.titel}</h3>
                     <p>Neuer Text, dieselben Fotos. Was noch fehlt, steht als markierte Lücke im Text, damit nichts erfunden wird.</p>
@@ -241,7 +251,10 @@ export function Landing(p: LandingProps) {
               <p>Das prüfen wir</p>
               <ul class="marken">
                 {BEREICHE.map((b) => (
-                  <li>{b.name}</li>
+                  <li>
+                    <Symbol name={BEREICH_SYMBOL[b.key]} />
+                    {b.name}
+                  </li>
                 ))}
               </ul>
             </div>
@@ -256,18 +269,30 @@ export function Landing(p: LandingProps) {
             </div>
             <div class="versprechen">
               <div>
+                <span class="sym">
+                  <Symbol name="schild" />
+                </span>
                 <h3>Ehrlich</h3>
                 <p>Eine bessere Anzeige ja, eine Verkaufsgarantie nein. Ob und wann Ihr Haus verkauft wird, kann niemand versprechen.</p>
               </div>
               <div>
+                <span class="sym">
+                  <Symbol name="zitat" />
+                </span>
                 <h3>Belegt</h3>
                 <p>Jede Aussage nennt die Stelle in Ihrer Anzeige, auf die sie sich stützt. Was sich nicht belegen lässt, zeigen wir nicht.</p>
               </div>
               <div>
+                <span class="sym">
+                  <Symbol name="stift" />
+                </span>
                 <h3>Nichts erfunden</h3>
                 <p>In der neuen Anzeige steht nur, was in Ihrer Anzeige steht. Fehlt eine Angabe, bleibt eine markierte Lücke.</p>
               </div>
               <div>
+                <span class="sym">
+                  <Symbol name="haken" />
+                </span>
                 <h3>Ihre Daten</h3>
                 <p>Der Check läuft ohne E-Mail. Den Report gibt es erst nach Ihrer Bestätigung, und Sie können jederzeit widerrufen.</p>
               </div>

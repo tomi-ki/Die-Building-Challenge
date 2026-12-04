@@ -1,15 +1,30 @@
 # Bildnachweise und Schriften
 
-Stand 03.12.2026 (0.8.0: KI-erzeugte Bilder der Bildwerkstatt ergänzt). Diese Datei zeigt die Demo auch als Seite unter `/bildnachweise`.
+Stand 03.12.2026 (0.9.0: Bilder des Musterexposés und Logo ergänzt). Diese Datei zeigt die Demo auch als Seite unter `/bildnachweise`.
 
 ## Fotos von Pixabay
 
 Diese Fotos stammen von Pixabay und stehen unter der Pixabay-Inhaltslizenz (pixabay.com/de/service/license-summary). Die Nummer ist die Bild-Nummer bei Pixabay. Die Dateien im Projekt sind verkleinerte Kopien.
 
 - **Klinkerhaus mit Wintergarten bei Sonne**, Startseite (`src/public/img/haus-nachher.jpg`): Pixabay 794364
-- **Haus mit Solardach und Garten**, Titelbild des Musterexposés (`demo/bilder/muster-haus.jpg`): Pixabay 699978, pixabay.com/de/photos/haus-hausdach-solarzellen-699978
-- **Eingang mit Vorgarten**, Musterexposé (`demo/bilder/muster-vorgarten.jpg`): Ausschnitt aus Pixabay 699978
-- **Helles Wohnzimmer**, Musterexposé (`demo/bilder/muster-wohnzimmer.jpg`): Pixabay 2155376, pixabay.com/de/photos/wohnzimmer-stuhl-sofa-couch-heimat-2155376
+
+Bis 0.8.2 zeigte das Musterexposé zwei weitere Pixabay-Fotos (699978 und 2155376). Seit 0.9.0 sind sie nicht mehr im Projekt.
+
+## KI-erzeugte Bilder des Musterexposés (0.9.0)
+
+Diese 14 Bilder sind **KI-erzeugt**. Sie entstanden am 03.12.2026 über Higgsfield mit Nano Banana Pro (`nano_banana_pro`, Google) in 2K und liegen verkleinert in `demo/bilder/`. Das Haus gibt es nicht. Kosten: 28 Credits für 14 Erzeugungen, keine verworfen. Higgsfield meldete das Modell im Status als `nano_banana_2`.
+
+- **Straßenansicht bei Tag** (`muster-aussen.jpg`), frei erzeugt. **Straßenansicht am Abend** (`muster-abend.jpg`, Titelbild) und **Gartenseite** (`muster-garten.jpg`): erzeugt mit der Straßenansicht als Vorlage.
+- **Bad** (`muster-bad.jpg`), frei erzeugt.
+- **Vier leere Räume, „Ist“** (`muster-wohnen-ist.jpg`, `muster-kueche-ist.jpg`, `muster-schlafen-ist.jpg`, `muster-kind-ist.jpg`): frei erzeugt, danach auf diesem Rechner nur aufgehellt (`src/bild/aufhellen.ts`).
+- **Dieselben vier Räume eingerichtet, „Soll“** (`muster-…-soll.jpg`): erzeugt mit dem leeren Raum als Vorlage. Auf der Seite mit dem Vermerk „Einrichtungsvorschlag, mit KI erstellt“.
+- **Zwei möblierte Grundriss-Ansichten** (`muster-grundriss-eg-3d.jpg`, `muster-grundriss-dg-3d.jpg`): erzeugt mit den gezeichneten Grundrissen als Vorlage.
+
+**Selbst gezeichnet, ohne KI:** die zwei Grundrisse (`muster-grundriss-eg.svg`, `muster-grundriss-dg.svg`) und alle Symbole der Seiten (`src/views/symbole.tsx`).
+
+## Logo
+
+Das Logo (`src/public/logo.svg`, `logo-hell.svg`, `favicon.svg`) ist auf diesem Rechner aus der Vorlage des Teams nachgezeichnet (`ImmoBoost-Logo mit terrakottafarbenem Pfeil.png`), ohne fremden Dienst. Farben aus der Vorlage gemessen: Petrol `#093d4b`, Terrakotta `#a84b25`.
 
 ## Erzeugte Beispielbilder
 
@@ -41,6 +56,6 @@ Alle drei Schriften stehen unter der SIL Open Font License, Version 1.1. Sie lie
 
 - **Fraunces** (Überschriften, Preise): Copyright 2018 The Fraunces Project Authors, github.com/undercasetype/Fraunces
 - **Nunito Sans** (Text): Copyright 2016 The Nunito Sans Project Authors, github.com/Fonthausen/NunitoSans
-- **Caveat** (Handschrift, nur als Dachzeile und Notiz an Bildern): Copyright 2014 The Caveat Project Authors, github.com/googlefonts/caveat
+- **Caveat** (Handschrift, als Dachzeile der Kundenseiten und an den Fotokarten der Startseite): Copyright 2014 The Caveat Project Authors, github.com/googlefonts/caveat
 
 Die Lizenz erlaubt Nutzung, Einbettung und Weitergabe, auch gewerblich. Die Schriften dürfen nicht einzeln verkauft werden. Lizenztext: openfontlicense.org. Nachgesehen am 03.12.2026 in den Dateien `OFL.txt` der drei Projekte.

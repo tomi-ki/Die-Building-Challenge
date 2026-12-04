@@ -284,7 +284,9 @@ describe("AK8 Report als Seite und PDF", () => {
     const druck = pdf.seiten[0]!;
     expect(druck.startsWith("<!doctype html>")).toBe(true);
     expect(druck).toContain("Fragen, die Kaufinteressenten stellen werden");
-    expect(druck).not.toMatch(/<script|<link|src=|href=/);
+    // Das Logo steht als data-Adresse im Dokument. Sonst lädt die Druckfassung nichts.
+    expect(druck).toContain('<img class="marke-logo" src="data:image/svg+xml;base64,');
+    expect(druck.replace(/ src="data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+"/g, "")).not.toMatch(/<script|<link|src=|href=/);
   });
 
   it("zeigt statt eines Fehlers einen Hinweis, wenn der Browser für das PDF fehlt", async () => {
@@ -497,9 +499,21 @@ describe("AK11 Musterexposé mit Preisschalter", () => {
     expect(html).toContain("Energieeffizienzklasse");
     expect(html).not.toContain("freischalten");
     expect(zahl(a, "zahlung")).toBe(1); // nur die neue Anzeige
-    const bild = await a.app.request("/muster/bild/muster-haus.jpg");
+    const bild = await a.app.request("/muster/bild/muster-abend.jpg");
     expect(bild.status).toBe(200);
     expect(bild.headers.get("content-type")).toBe("image/jpeg");
+    // 0.9.0: Jedes Bild des Musters liegt vor, die Grundrisse als SVG. Das Muster erfüllt alle 8 Prüfbereiche sichtbar.
+    const plan = await a.app.request("/muster/bild/muster-grundriss-eg.svg");
+    expect(plan.headers.get("content-type")).toBe("image/svg+xml");
+    expect(await plan.text()).not.toContain("<script");
+    const dateien = [...html.matchAll(/\/muster\/bild\/([a-z0-9-]+\.(?:jpg|svg))/g)].map((m) => m[1]!);
+    expect(new Set(dateien).size).toBeGreaterThanOrEqual(16);
+    for (const d of new Set(dateien)) expect((await a.app.request(`/muster/bild/${d}`)).status).toBe(200);
+    expect(html.match(/class="ex-punkt"/g)).toHaveLength(8);
+    expect(html.match(/data-vergleich/g)).toHaveLength(4);
+    expect(html).toContain("Einrichtungsvorschlag, mit KI erstellt");
+    expect(html).toContain('data-zoom="galerie"');
+    expect(html.toLowerCase()).not.toContain("ohne makler");
     // Ein Bild der Beispiel-Anzeige liegt im selben Ordner, gehört aber nicht zum Muster.
     expect((await a.app.request("/muster/bild/01-aussen.jpg")).status).toBe(404);
     expect((await a.app.request("/muster/bild/..%2Fbeispiel-anzeige.json")).status).toBe(404);
@@ -509,14 +523,16 @@ describe("AK11 Musterexposé mit Preisschalter", () => {
     const { a, id, cookies } = await bisReport({ exposePreisEur: 5 });
     const vorher = await (await a.app.request(`/v/${id}/expose`)).text();
     expect(vorher).toContain("Musterexposé für 5 € freischalten");
-    expect(vorher).not.toContain("Erdgeschoss:");
+    expect(vorher).not.toContain("So ist es heute");
+    expect(vorher).not.toContain("data-zoom");
     const res = await sende(a, cookies, `/v/${id}/expose`, `/v/${id}/expose-kaufen`);
     expect(res.status).toBe(303);
     expect(a.db.prepare("SELECT stufe, betrag_eur, simuliert FROM zahlung").all()).toEqual([
       { stufe: "expose", betrag_eur: 5, simuliert: 1 },
     ]);
     const nachher = await (await a.app.request(`/v/${id}/expose`)).text();
-    expect(nachher).toContain("Erdgeschoss:");
+    expect(nachher).toContain("So ist es heute");
+    expect(nachher).toContain("Dachgeschoss");
     expect(nachher).not.toContain("freischalten");
     // Ein zweiter Klick bucht nicht noch einmal.
     await sende(a, cookies, `/v/${id}/expose`, `/v/${id}/expose-kaufen`);
@@ -560,7 +576,7 @@ describe("Datenbank", () => {
     neu.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 9 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 10 });
     expect(db.prepare("SELECT score, fragen_json, bilder_json FROM bewertung").get()).toEqual({ score: 48, fragen_json: "[]", bilder_json: "[]" });
     db.close();
   });
@@ -576,7 +592,7 @@ describe("Datenbank", () => {
     alt.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 9 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 10 });
     expect(db.prepare("SELECT zustand FROM vorgang").get()).toEqual({ zustand: "anzeige_fertig" });
     expect(db.prepare("SELECT stufe, betrag_eur FROM zahlung").get()).toEqual({ stufe: "anzeige", betrag_eur: 15 });
     expect(db.prepare("SELECT COUNT(*) AS n FROM dossier").get()).toEqual({ n: 0 });
@@ -604,7 +620,7 @@ describe("Datenbank", () => {
     alt.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 9 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 10 });
     expect(db.prepare("SELECT zustand FROM vorgang").get()).toEqual({ zustand: "dossier_entwurf" });
     expect(db.prepare("SELECT ph_pdf, hausdossier_pdf, freigabe_am, gesendet_am, marktwert_eur, marktwert_am FROM dossier").get()).toEqual({
       ph_pdf: "pricehubble-lauf-9.pdf",
@@ -645,7 +661,7 @@ describe("Datenbank", () => {
     alt.close();
 
     const db = oeffneDb(datei);
-    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 9 });
+    expect(db.prepare("SELECT MAX(version) AS v FROM schema_version").get()).toEqual({ v: 10 });
     expect(db.prepare("SELECT * FROM vorgang").all()).toEqual(vorher.vorgang);
     expect(db.prepare("SELECT * FROM anzeige").all()).toEqual(vorher.anzeige);
     expect(db.prepare("SELECT * FROM bewertung").all()).toEqual(vorher.bewertung);
@@ -654,7 +670,7 @@ describe("Datenbank", () => {
     db.close();
     // Ein zweiter Start ändert nichts mehr.
     const nochmal = oeffneDb(datei);
-    expect(nochmal.prepare("SELECT COUNT(*) AS n FROM schema_version").get()).toEqual({ n: 9 });
+    expect(nochmal.prepare("SELECT COUNT(*) AS n FROM schema_version").get()).toEqual({ n: 10 });
     nochmal.close();
   });
 

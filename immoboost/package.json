@@ -1,6 +1,6 @@
 {
   "name": "immoboost",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "private": true,
   "description": "ImmoBoost: Anzeigen-Check für Privatverkäufer, lokale Demo (Building Challenge #5, Gruppe 3)",
   "type": "module",
@@ -25,6 +25,7 @@
     "cheerio": "^1.2.0",
     "hono": "^4.13.23",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "6.5.438",
     "playwright": "^1.65.2",
     "sharp": "^0.35.6",
     "zod": "^4.6.7"

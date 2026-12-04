@@ -4,7 +4,7 @@ import { annahmenListe, type DossierEingabe, type Herkunft, type NachtragFeld } 
 import type { PhGrund } from "../ph/treiber.js";
 import type { VorgangAnsicht } from "../vorgang/dienst.js";
 import type { Konto } from "../konto/anmeldung.js";
-import { PREIS_DOSSIER_EUR, VERKAEUFER_ABBRUCH, type DossierAnsicht, type DossierZeile, type LaufAnsicht } from "../vorgang/dossier.js";
+import { MARKTWERT_AUS_PDF, PREIS_DOSSIER_EUR, VERKAEUFER_ABBRUCH, type DossierAnsicht, type DossierZeile, type LaufAnsicht } from "../vorgang/dossier.js";
 import type { DossierStand } from "../vorgang/stand.js";
 import { DossierLauf } from "./fortschritt.js";
 import { MAX_GRUND, MIN_GRUND, type PruefungAnsicht } from "../vorgang/freigabe.js";
@@ -13,7 +13,7 @@ import { BAUSTEINE, EHRLICH_DOSSIER, MAKLER_ZEILE } from "./hausdossier.js";
 import { KontoLeiste } from "./konto.js";
 import { datum, datumZeit, euro, Seite } from "./layout.js";
 import { WeitergabeKarte } from "./makler.js";
-import { Stufen } from "./teile.js";
+import { Stufen, Zoom } from "./teile.js";
 
 const EHRLICH = `${EHRLICH_DOSSIER}.`;
 
@@ -520,9 +520,9 @@ function Lauf(p: { id: string; l: LaufAnsicht }) {
                 <p>{s.text}</p>
               </div>
               {s.screenshot ? (
-                <a href={`/pruefer/${p.id}/lauf/${l.id}/${s.screenshot}`}>
+                <Zoom src={`/pruefer/${p.id}/lauf/${l.id}/${s.screenshot}`} titel={`Screenshot: ${s.name}`} gruppe={`lauf-${l.id}`}>
                   <img src={`/pruefer/${p.id}/lauf/${l.id}/${s.screenshot}`} alt={`Screenshot ${s.name}`} loading="lazy" width="200" />
-                </a>
+                </Zoom>
               ) : (
                 <span class="klein">kein Bild</span>
               )}
@@ -563,8 +563,9 @@ function Freigabe(p: { v: VorgangAnsicht; dossier: DossierAnsicht; pruefungen: P
               <input type="hidden" name="_t" value={p.token} />
               <h3>Werte aus dem PriceHubble-PDF</h3>
               <p class="hilfe">
-                Pflicht vor der Freigabe: Marktwert, untere und obere Grenze aus dem PriceHubble-PDF ablesen und in ganzen
-                Euro eintragen. Daraus rechnet das Dossier die Preisempfehlung. Kommt ein neues PDF, verfallen die Werte.
+                Die App liest Marktwert, untere und obere Grenze selbst aus dem PriceHubble-PDF (Seite „Preisstrategie“).
+                Bitte mit der Vorschau vergleichen. Zum Ändern die Felder überschreiben und speichern. Daraus rechnet das
+                Dossier die Preisempfehlung. Kommt ein neues PDF, liest die App neu.
               </p>
               <label for="mw-wert">Marktwert in €</label>
               <input type="text" id="mw-wert" name="wert" inputmode="numeric" required maxlength={14} value={mw ? String(mw.wertEur) : ""} placeholder="z. B. 512.000" />
@@ -577,12 +578,13 @@ function Freigabe(p: { v: VorgangAnsicht; dossier: DossierAnsicht; pruefungen: P
               </button>
               {mw ? (
                 <p class="hinweisbox" role="status">
-                  Eingetragen am {datumZeit(mw.am)} durch {mw.durch}: {euro(mw.wertEur)}, Spanne {euro(mw.untenEur)} bis {euro(mw.obenEur)}. Bitte
-                  die Vorschau danach noch einmal öffnen.
+                  {mw.durch === MARKTWERT_AUS_PDF ? `Aus dem PDF gelesen am ${datumZeit(mw.am)}` : `Von Hand eingetragen am ${datumZeit(mw.am)} durch ${mw.durch}`}:{" "}
+                  {euro(mw.wertEur)}, Spanne {euro(mw.untenEur)} bis {euro(mw.obenEur)}. Bitte die Vorschau danach noch einmal öffnen.
                 </p>
               ) : (
                 <p class="meldung" role="note">
-                  Noch nicht eingetragen. Ohne die drei Werte gibt es keine Freigabe.
+                  Noch keine Werte. Unten „Werte neu aus dem PDF lesen“ wählen oder die drei Werte von Hand eintragen. Ohne sie
+                  gibt es keine Freigabe.
                 </p>
               )}
               {mw && weichtStarkAb(mw.wertEur, v.eckdaten?.preis_eur) && (
@@ -597,6 +599,14 @@ function Freigabe(p: { v: VorgangAnsicht; dossier: DossierAnsicht; pruefungen: P
               Teil 1 ist ein Platzhalter der nachgebauten Seite, ohne Marktwert. Die Preisempfehlung rechnet deshalb aus dem
               Marktband und sagt das im Dossier.
             </p>
+          )}
+          {p.brauchtMarktwert && (
+            <form method="post" action={`/pruefer/${v.id}/marktwert-lesen`} data-wartet>
+              <input type="hidden" name="_t" value={p.token} />
+              <button type="submit" class="textknopf">
+                Werte neu aus dem PDF lesen
+              </button>
+            </form>
           )}
           {p.brauchtMarktwert && (
             <form class="formular" method="post" action={`/pruefer/${v.id}/letzte-seite`}>

@@ -1,39 +1,93 @@
+import { bereichName, type BereichKey } from "../domain/bereiche.js";
 import type { VorgangAnsicht } from "../vorgang/dienst.js";
 import { MAKLER_ZEILE } from "./hausdossier.js";
 import { euro, Seite } from "./layout.js";
+import { BEREICH_SYMBOL, Symbol, type SymbolName } from "./symbole.js";
+import { Zoom } from "./teile.js";
 
-export interface MusterAbschnitt {
-  titel: string;
-  text?: string[];
-  liste?: string[];
-  tabelle?: [string, string][];
-  bild?: { datei: string; unter: string };
-  /** Feld für etwas, das im Muster fehlt, zum Beispiel der Grundriss. Kein Bild, nur ein Rahmen mit Text. */
-  platzhalter?: string;
+interface Bild {
+  datei: string;
+  unter: string;
 }
 
-/** Inhalt des festen Musterexposés aus demo/musterexpose.json. */
+interface Pruefpunkt {
+  bereich: BereichKey;
+  text: string;
+}
+
+/**
+ * Inhalt des festen Musterexposés aus demo/musterexpose.json. Das Muster ist so gebaut, dass es jeden der
+ * 8 Prüfbereiche des Checks sichtbar erfüllt. Die Randnotizen (pruefpunkte) sagen je Abschnitt, warum.
+ */
 export interface MusterExposeInhalt {
   titel: string;
   unterzeile: string;
   preis: string;
+  preisZusatz: string;
   titelbild: string;
-  leiste: [string, string][];
-  abschnitte: MusterAbschnitt[];
-  bilder: { datei: string; unter: string }[];
+  titelbildUnter: string;
+  leiste: { symbol: SymbolName; name: string; wert: string }[];
+  galerie: Bild[];
+  haus: { text: string[]; staerken: { symbol: SymbolName; text: string }[]; nicht: string };
+  modernisierungen: { jahr: string; symbol: SymbolName; was: string; zusatz: string }[];
+  etagen: { name: string; flaeche: string; plan: string; ansicht: string; raeume: string[] }[];
+  aussen: string;
+  /** Je Raum zwei Bilder vom selben Standpunkt: das Foto (leicht aufgehellt) und der Einrichtungsvorschlag. */
+  paare: { raum: string; ist: string; soll: string; text: string }[];
+  energie: { klasse: string; tabelle: [string, string][] };
+  lage: { text: string; wege: { symbol: SymbolName; ziel: string; weg: string }[] };
+  unterlagen: string[];
+  besichtigung: { text: string; kontakt: string };
+  pruefpunkte: Record<BereichKey, Pruefpunkt>;
 }
 
 /** Alle Bilddateien, die das Muster zeigt. Nur diese liefert der Server aus. */
 export function musterBilder(m: MusterExposeInhalt): string[] {
-  const aus = m.abschnitte.flatMap((a) => (a.bild ? [a.bild.datei] : []));
-  return [m.titelbild, ...aus, ...m.bilder.map((b) => b.datei)];
+  return [
+    m.titelbild,
+    ...m.galerie.map((b) => b.datei),
+    ...m.etagen.flatMap((e) => [e.plan, e.ansicht]),
+    ...m.paare.flatMap((p) => [p.ist, p.soll]),
+  ];
 }
 
-function Bild(p: { datei: string; unter: string }) {
+const pfad = (datei: string): string => `/muster/bild/${datei}`;
+const KLASSEN = ["A+", "A", "B", "C", "D", "E", "F", "G", "H"];
+export const VERMERK_IST = "Foto, nur aufgehellt";
+export const VERMERK_SOLL = "Einrichtungsvorschlag, mit KI erstellt";
+
+/** Randnotiz: Welchen Prüfbereich erfüllt dieser Abschnitt, und wodurch? */
+function Punkt(p: { p: Pruefpunkt }) {
   return (
-    <figure class="ex-bild">
-      <img src={`/muster/bild/${p.datei}`} alt={p.unter} loading="lazy" width="640" height="480" />
-      <figcaption>{p.unter}</figcaption>
+    <p class="ex-punkt">
+      <span class="ex-punkt-sym">
+        <Symbol name={BEREICH_SYMBOL[p.p.bereich]} />
+      </span>
+      <span>
+        <strong>Darum punktet das bei „{bereichName(p.p.bereich)}“:</strong> {p.p.text}
+      </span>
+    </p>
+  );
+}
+
+function Vergleich(p: { raum: string; ist: string; soll: string; text: string }) {
+  return (
+    <figure class="vergleich-bild" data-vergleich>
+      <div class="vg-flaeche">
+        <div class="vg-ist">
+          <img src={pfad(p.ist)} alt={`${p.raum}, wie es heute ist: leer geräumt`} loading="lazy" width="1600" height="1073" />
+        </div>
+        <div class="vg-soll">
+          <img src={pfad(p.soll)} alt={`${p.raum} mit Einrichtungsvorschlag`} loading="lazy" width="1600" height="1073" />
+        </div>
+        <span class="vg-schild vg-schild-ist">Ist</span>
+        <span class="vg-schild vg-schild-soll">Soll</span>
+        <input class="vg-regler" type="range" min="0" max="100" value="50" aria-label={`${p.raum}: Schieber zwischen Foto und Einrichtungsvorschlag`} />
+        <span class="vg-griff" aria-hidden="true"></span>
+      </div>
+      <figcaption>
+        <strong>{p.raum}.</strong> {p.text}
+      </figcaption>
     </figure>
   );
 }
@@ -49,81 +103,238 @@ export function MusterExpose(p: {
   dossierFrei: boolean;
 }) {
   const { m } = p;
+  const pp = m.pruefpunkte;
+  const [gross, ...klein] = m.galerie;
+  const mosaik = klein.slice(0, 4);
+  const rest = klein.slice(4);
+  const stufe = KLASSEN.indexOf(m.energie.klasse);
   return (
     <Seite titel="ImmoBoost: Musterexposé">
-      <main class="blatt">
+      <main class="blatt blatt-breit">
         <section class="held">
           <span class="hand">Ein Muster</span>
           <h1>So könnte Ihr Exposé aussehen</h1>
+          <p class="vorspann">
+            Ein Exposé, das alle 8 Bereiche unseres Checks erfüllt. An jedem Abschnitt steht, warum er Punkte bringt.
+          </p>
           <p class="banner banner-leise" role="note">
-            Festes Muster: Dieses Haus gibt es nicht. Alle Angaben sind erfunden, die Fotos sind Beispielbilder (
-            <a href="/bildnachweise">Bildnachweise</a>).
+            Festes Muster: Dieses Haus gibt es nicht. Alle Angaben sind erfunden, alle Bilder sind Beispielbilder aus
+            einem Bildgenerator (<a href="/bildnachweise">Bildnachweise</a>).
           </p>
         </section>
 
-        <article class="karte expose">
-          <header class="ex-kopf">
-            <img src={`/muster/bild/${m.titelbild}`} alt="Titelbild des Musterexposés" width="640" height="480" />
-            <div>
-              <p class="ueber">Exposé</p>
-              <h2 class="ohne-abstand">{m.titel}</h2>
-              <p>{m.unterzeile}</p>
+        <article class="expose">
+          <header class="ex-buehne">
+            <img src={pfad(m.titelbild)} alt={`Titelbild des Musterexposés: ${m.titelbildUnter}`} width="2000" height="1342" />
+            <div class="ex-buehne-text">
+              <p class="ex-marke">Exposé</p>
+              <h2>{m.titel}</h2>
+              <p class="ex-unterzeile">{m.unterzeile}</p>
+            </div>
+            <div class="ex-preisfeld">
               <p class="ex-preis">{m.preis}</p>
+              <p class="ex-preis-zusatz">{m.preisZusatz}</p>
             </div>
           </header>
+
           <dl class="ex-leiste">
-            {m.leiste.map(([name, wert]) => (
+            {m.leiste.map((x) => (
               <div>
-                <dt>{name}</dt>
-                <dd>{wert}</dd>
+                <span class="ex-leiste-sym">
+                  <Symbol name={x.symbol} />
+                </span>
+                <dt>{x.name}</dt>
+                <dd>{x.wert}</dd>
               </div>
             ))}
           </dl>
 
           {p.frei ? (
             <>
-              {m.abschnitte.map((a) => (
-                <section class="ex-abschnitt">
-                  <h3>{a.titel}</h3>
-                  {a.text?.map((t) => <p>{t}</p>)}
-                  {a.liste && (
-                    <ul>
-                      {a.liste.map((x) => (
-                        <li>{x}</li>
-                      ))}
-                    </ul>
+              <section class="ex-teil">
+                <Punkt p={pp.titel} />
+                <div class="ex-mosaik">
+                  {gross && (
+                    <Zoom src={pfad(gross.datei)} titel={gross.unter} gruppe="galerie" klasse="ex-mosaik-gross">
+                      <img src={pfad(gross.datei)} alt={gross.unter} width="1600" height="1073" />
+                    </Zoom>
                   )}
-                  {a.tabelle && (
-                    <table class="tabelle">
-                      <tbody>
-                        {a.tabelle.map(([name, wert]) => (
-                          <tr>
-                            <th scope="row">{name}</th>
-                            <td>{wert}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                  {a.bild && <Bild datei={a.bild.datei} unter={a.bild.unter} />}
-                  {a.platzhalter && <p class="ex-platz">{a.platzhalter}</p>}
-                </section>
-              ))}
-              <section class="ex-abschnitt">
-                <h3>Bilder</h3>
-                <div class="ex-bilder">
-                  {m.bilder.map((b) => (
-                    <Bild datei={b.datei} unter={b.unter} />
+                  {mosaik.map((b, i) => (
+                    <Zoom src={pfad(b.datei)} titel={b.unter} gruppe="galerie">
+                      <img src={pfad(b.datei)} alt={b.unter} loading="lazy" width="1600" height="1073" />
+                      {i === mosaik.length - 1 && rest.length > 0 && <span class="ex-mehr">+ {rest.length} weitere Fotos</span>}
+                    </Zoom>
                   ))}
+                </div>
+                <ul class="ex-rest" aria-label="Weitere Fotos">
+                  {rest.map((b) => (
+                    <li>
+                      <Zoom src={pfad(b.datei)} titel={b.unter} gruppe="galerie">
+                        <img src={pfad(b.datei)} alt={b.unter} loading="lazy" width="160" height="107" />
+                      </Zoom>
+                    </li>
+                  ))}
+                </ul>
+                <Punkt p={pp.bildwelt} />
+              </section>
+
+              <section class="ex-teil ex-zwei">
+                <div>
+                  <h3>Das Haus</h3>
+                  {m.haus.text.map((t) => (
+                    <p>{t}</p>
+                  ))}
+                  <p class="klein">{m.haus.nicht}</p>
+                  <Punkt p={pp.story} />
+                </div>
+                <ul class="ex-staerken">
+                  {m.haus.staerken.map((s) => (
+                    <li>
+                      <span class="ex-staerke-sym">
+                        <Symbol name={s.symbol} gross />
+                      </span>
+                      {s.text}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <section class="ex-teil">
+                <h3>Modernisierungen</h3>
+                <ol class="ex-zeit">
+                  {m.modernisierungen.map((x) => (
+                    <li>
+                      <span class="ex-zeit-sym">
+                        <Symbol name={x.symbol} />
+                      </span>
+                      <strong class="ex-jahr">{x.jahr}</strong>
+                      <span class="ex-zeit-was">{x.was}</span>
+                      <span class="klein">{x.zusatz}</span>
+                    </li>
+                  ))}
+                </ol>
+                <Punkt p={pp.hard_facts} />
+              </section>
+
+              <section class="ex-teil">
+                <h3>Raumaufteilung und Grundriss</h3>
+                <div class="ex-etagen">
+                  {m.etagen.map((e) => (
+                    <div class="ex-etage">
+                      <div class="ex-etage-kopf">
+                        <strong>{e.name}</strong>
+                        <span>{e.flaeche}</span>
+                      </div>
+                      <div class="ex-plaene">
+                        <Zoom src={pfad(e.plan)} titel={`Grundriss ${e.name}, ${e.flaeche}`} gruppe="grundriss">
+                          <img src={pfad(e.plan)} alt={`Grundriss ${e.name} mit Raumnamen und Flächen`} loading="lazy" width="713" height="700" />
+                        </Zoom>
+                        <Zoom src={pfad(e.ansicht)} titel={`${e.name}, möblierte Ansicht (Einrichtungsvorschlag, mit KI erstellt)`} gruppe="grundriss">
+                          <img src={pfad(e.ansicht)} alt={`${e.name} von oben mit Einrichtungsvorschlag`} loading="lazy" width="1400" height="1400" />
+                        </Zoom>
+                      </div>
+                      <ul class="chips">
+                        {e.raeume.map((r) => (
+                          <li>{r}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+                <p class="klein ex-aussen">{m.aussen}</p>
+              </section>
+
+              <section class="ex-teil ex-istsoll">
+                <span class="hand">Ist und Soll</span>
+                <h3>So ist es heute. So könnte es wirken.</h3>
+                <p>
+                  Links das Foto des leeren Raums, nur aufgehellt. Rechts derselbe Raum vom selben Standpunkt mit einem
+                  Einrichtungsvorschlag. Ziehen Sie den Schieber.
+                </p>
+                <div class="ex-paare">
+                  {m.paare.map((x) => (
+                    <Vergleich {...x} />
+                  ))}
+                </div>
+                <p class="klein">
+                  „Ist“: {VERMERK_IST}, nichts im Bild ist verändert. „Soll“: {VERMERK_SOLL}. Möbel und Dekoration gehören
+                  nicht zum Haus.
+                </p>
+              </section>
+
+              <section class="ex-teil ex-zwei">
+                <div>
+                  <h3>Energieausweis</h3>
+                  <ol class="ex-skala" aria-label={`Energieeffizienzklasse ${m.energie.klasse} auf der Skala von A+ bis H`}>
+                    {KLASSEN.map((k, i) => (
+                      <li class={`ek-${i}${i === stufe ? " hier" : ""}`} aria-current={i === stufe ? "true" : undefined}>
+                        {k}
+                      </li>
+                    ))}
+                  </ol>
+                  <table class="tabelle">
+                    <tbody>
+                      {m.energie.tabelle.map(([name, wert]) => (
+                        <tr>
+                          <th scope="row">{name}</th>
+                          <td>{wert}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <Punkt p={pp.vertrauen} />
+                </div>
+                <div>
+                  <h3>Lage</h3>
+                  <p>{m.lage.text}</p>
+                  <ul class="ex-wege">
+                    {m.lage.wege.map((w) => (
+                      <li>
+                        <span class="ex-staerke-sym">
+                          <Symbol name={w.symbol} />
+                        </span>
+                        <span>
+                          <strong>{w.ziel}</strong>
+                          <br />
+                          {w.weg}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <Punkt p={pp.preis} />
+                </div>
+              </section>
+
+              <section class="ex-teil ex-zwei">
+                <div>
+                  <h3>Unterlagen auf Anfrage</h3>
+                  <ul class="haken-liste">
+                    {m.unterlagen.map((u) => (
+                      <li>{u}</li>
+                    ))}
+                  </ul>
+                  <Punkt p={pp.unterlagen} />
+                </div>
+                <div class="ex-termin">
+                  <span class="ex-staerke-sym">
+                    <Symbol name="kalender" gross />
+                  </span>
+                  <h3>Besichtigung</h3>
+                  <p>{m.besichtigung.text}</p>
+                  <p class="klein">{m.besichtigung.kontakt}</p>
+                  <Punkt p={pp.kanal} />
                 </div>
               </section>
             </>
           ) : (
             <form class="ex-sperre" method="post" action={`/v/${p.v.id}/expose-kaufen`}>
               <input type="hidden" name="_t" value={p.token} />
+              <div class="ex-mosaik ex-mosaik-vorschau" aria-hidden="true">
+                {[gross, ...mosaik].map((b) => b && <img src={pfad(b.datei)} alt="" loading="lazy" width="1600" height="1073" />)}
+              </div>
               <p>
-                Das ganze Muster zeigt Raumaufteilung, Modernisierungen, Energieausweis, Lage, Unterlagen und
-                Besichtigung.
+                Das ganze Muster zeigt {m.galerie.length + 1} Fotos, beide Grundrisse, Räume mit Einrichtungsvorschlag,
+                Modernisierungen, Energieausweis, Lage, Unterlagen und Besichtigung.
               </p>
               <button type="submit" class="haupt">
                 Musterexposé für {euro(p.preisEur)} freischalten

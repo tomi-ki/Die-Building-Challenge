@@ -254,6 +254,35 @@ const MIGRATIONEN: string[] = [
   ALTER TABLE dossier ADD COLUMN ph_letzte_seite_durch TEXT;
   ALTER TABLE dossier ADD COLUMN ph_letzte_seite_am TEXT;
   `,
+  // 10: Ist und Soll in der Bildwerkstatt (0.9.0, ADR 0010, Nachtrag). Neue Art "einrichtung" (Soll-Bild) und neue
+  //     Herkunft "lokal" (nur aufgehellt, ohne KI, ohne Buchung). SQLite ändert keine CHECK-Regel: Die Tabelle
+  //     wird neu angelegt, die Zeilen ziehen um. Spaltenfolge bleibt gleich.
+  `
+  CREATE TABLE ki_bild_neu (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    vorgang_id TEXT NOT NULL REFERENCES vorgang(id) ON DELETE CASCADE,
+    art TEXT NOT NULL CHECK (art IN ('aufgewertet', 'vorlage', 'einrichtung')),
+    bezug_bild INTEGER,
+    motiv TEXT,
+    datei TEXT NOT NULL,
+    breite INTEGER NOT NULL,
+    hoehe INTEGER NOT NULL,
+    modell TEXT NOT NULL,
+    credits REAL NOT NULL,
+    herkunft TEXT NOT NULL CHECK (herkunft IN ('sitzung', 'hand', 'demo', 'lokal')),
+    buchung_id INTEGER REFERENCES bild_buchung(id),
+    status TEXT NOT NULL DEFAULT 'offen' CHECK (status IN ('offen', 'angenommen', 'verworfen')),
+    entschieden_durch TEXT,
+    entschieden_am TEXT,
+    erstellt_am TEXT NOT NULL,
+    CHECK ((art IN ('aufgewertet', 'einrichtung') AND bezug_bild IS NOT NULL AND motiv IS NULL) OR (art = 'vorlage' AND motiv IS NOT NULL AND bezug_bild IS NULL)),
+    CHECK (buchung_id IS NOT NULL OR herkunft = 'lokal')
+  );
+  INSERT INTO ki_bild_neu SELECT id, vorgang_id, art, bezug_bild, motiv, datei, breite, hoehe, modell, credits, herkunft, buchung_id, status, entschieden_durch, entschieden_am, erstellt_am FROM ki_bild;
+  DROP TABLE ki_bild;
+  ALTER TABLE ki_bild_neu RENAME TO ki_bild;
+  CREATE INDEX ki_bild_vorgang ON ki_bild(vorgang_id);
+  `,
 ];
 
 export function oeffneDb(pfad: string): DatabaseSync {

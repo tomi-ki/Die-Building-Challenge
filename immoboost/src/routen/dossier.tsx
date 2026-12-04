@@ -27,6 +27,7 @@ import {
   screenshotPfad,
   setzeLetzteSeite,
   setzeMarktwert,
+  trageMarktwertVor,
   starteLauf,
   type MarktwertErgebnis,
 } from "../vorgang/dossier.js";
@@ -295,6 +296,18 @@ export function haengeDossierAn(app: Hono<Umgebung>, t: AppTeile): void {
     const feld = (name: string): string => (typeof body[name] === "string" ? (body[name] as string).slice(0, 30) : "");
     const r = setzeMarktwert(t, id, c.get("konto")!.name, { wert: feld("wert"), unten: feld("unten"), oben: feld("oben") });
     if (!r.ok) return zeigePruefer(c, id, 422, MARKTWERT_MELDUNG[r.grund]);
+    return c.redirect(`/pruefer/${id}#freigabe`, 303);
+  });
+
+  // 0.9.0: Die drei Werte (noch einmal) aus dem PDF lesen. Überschreibt, was eingetragen ist.
+  app.post("/pruefer/:id/marktwert-lesen", async (c) => {
+    const body = await c.req.parseBody();
+    if (!tokenStimmt(t.geheimnis, c.get("sitzung"), body._t)) return abgelaufen(c);
+    const id = c.req.param("id");
+    if (!ladeDossier(t, id)) return nichtGefunden(c);
+    const r = await trageMarktwertVor(t, id, { ueberschreiben: true });
+    if (!r.ok) return zeigePruefer(c, id, 422, MARKTWERT_MELDUNG[r.grund]);
+    if (!r.gelesen) return zeigePruefer(c, id, 422, "Im PDF stehen Marktwert und Spanne nicht eindeutig. Bitte die drei Werte von Hand eintragen.");
     return c.redirect(`/pruefer/${id}#freigabe`, 303);
   });
 

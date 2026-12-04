@@ -13,6 +13,9 @@ function schrift(familie: string, datei: string): string {
   return `@font-face { font-family: "${familie}"; src: url(data:font/woff2;base64,${daten}) format("woff2"); font-weight: 400 700; }`;
 }
 
+/** Das Logo als data-Adresse: Die Druckseite lädt nichts nach. */
+export const LOGO_DATEN = `data:image/svg+xml;base64,${readFileSync(path.join(OEFFENTLICH, "logo.svg")).toString("base64")}`;
+
 /** Stile für Report und Hausdossier als PDF: eingebettete Schriften, danach druck.css. */
 export const DRUCK_CSS = [
   schrift("Fraunces", "fraunces-latin.woff2"),

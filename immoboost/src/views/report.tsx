@@ -3,12 +3,13 @@ import { preisSaetze, type ReportInhalt } from "../report/report.js";
 import type { VorgangAnsicht } from "../vorgang/dienst.js";
 import { PREIS_ANZEIGE_EUR } from "../vorgang/kontakt.js";
 import type { WeitergabeAnsicht } from "../vorgang/weitergabe.js";
+import { LOGO_DATEN } from "../pdf/druck-css.js";
 import { datum, euro, Seite } from "./layout.js";
 import { WeitergabeKarte } from "./makler.js";
 import { Balkenliste, belegText, BereichKarte, DemoBanner, ScoreRing, Stufen } from "./teile.js";
 
 /** Der Inhalt des Reports. Dieselben Bausteine für die Webseite und für das PDF. */
-function ReportKoerper(p: { r: ReportInhalt }) {
+function ReportKoerper(p: { r: ReportInhalt; bildBasis?: string }) {
   const { r } = p;
   const m = r.preis.marktband;
   return (
@@ -39,7 +40,7 @@ function ReportKoerper(p: { r: ReportInhalt }) {
         )}
         <ul class="hebel">
           {r.staerken.map((b) => (
-            <BereichKarte b={b} ruhig />
+            <BereichKarte b={b} ruhig bildBasis={p.bildBasis} />
           ))}
         </ul>
       </section>
@@ -51,7 +52,7 @@ function ReportKoerper(p: { r: ReportInhalt }) {
         ) : (
           <ol class="hebel">
             {r.luecken.map((b, i) => (
-              <BereichKarte b={b} nummer={i + 1} />
+              <BereichKarte b={b} nummer={i + 1} bildBasis={p.bildBasis} />
             ))}
           </ol>
         )}
@@ -131,7 +132,7 @@ export function ReportSeite(p: {
           </div>
         </section>
 
-        <ReportKoerper r={r} />
+        <ReportKoerper r={r} bildBasis={`/v/${v.id}/bild/`} />
 
         <section class="karte angebot">
           <span class="hand">Der nächste Schritt</span>
@@ -179,9 +180,7 @@ export function ReportDruck(p: { v: VorgangAnsicht; r: ReportInhalt; css: string
       </head>
       <body>
         <header class="druckkopf">
-          <span class="marke">
-            Immo<span>Boost</span>
-          </span>
+          <img class="marke-logo" src={LOGO_DATEN} alt="ImmoBoost" />
           <span>Report vom {datum(bw.erstelltAm)}</span>
         </header>
         {bw.pruefer === "attrappe" && (

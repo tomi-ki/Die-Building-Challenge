@@ -5,7 +5,7 @@ import type { KiBereich } from "../ki/schema.js";
 import type { VorgangAnsicht } from "../vorgang/dienst.js";
 import { EINWILLIGUNG_REPORT, MAX_BESTAETIGUNGSMAILS, type KontaktAnsicht } from "../vorgang/kontakt.js";
 import { euro, ganz, Seite } from "./layout.js";
-import { BereichKarte, DemoBanner, Punkte, ScoreRing, Stufen } from "./teile.js";
+import { BereichKarte, DemoBanner, Punkte, ScoreRing, Stufen, Zoom } from "./teile.js";
 
 export interface ErgebnisProps {
   v: VorgangAnsicht;
@@ -164,7 +164,7 @@ export function Ergebnis(p: ErgebnisProps) {
           <h2>Ihre {hebel.length} wichtigsten Hebel</h2>
           <ol class="hebel">
             {hebel.map((b, i) => (
-              <BereichKarte nummer={i + 1} b={b} />
+              <BereichKarte nummer={i + 1} b={b} bildBasis={`/v/${p.v.id}/bild/`} />
             ))}
           </ol>
         </section>
@@ -175,7 +175,9 @@ export function Ergebnis(p: ErgebnisProps) {
             <ul class="bilder">
               {bildNummern.map((n) => (
                 <li>
-                  <img src={`/v/${p.v.id}/bild/${n}`} alt={`Bild ${n} Ihrer Anzeige`} loading="lazy" width="160" height="120" />
+                  <Zoom src={`/v/${p.v.id}/bild/${n}`} titel={`Bild ${n} Ihrer Anzeige`} gruppe="anzeige">
+                    <img src={`/v/${p.v.id}/bild/${n}`} alt={`Bild ${n} Ihrer Anzeige`} loading="lazy" width="160" height="120" />
+                  </Zoom>
                   <span>Bild {n}</span>
                 </li>
               ))}

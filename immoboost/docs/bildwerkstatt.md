@@ -116,3 +116,25 @@ An Foto 1 der Beispiel-Anzeige, gleicher Prompt, beide in 2K und 3:2:
 Das ist eine Messung an einem Foto, kein Urteil über die Modelle. Deshalb bleibt der Vergleich am ersten Foto Pflicht. Die Erzeugung meldete das Modell `nano_banana_pro` im Status als `nano_banana_2`. Ob das nur ein anderer Name ist, ist nicht geklärt.
 
 Bei den Vorlagen fielen zwei erste Fassungen durch: ein Schlafzimmer mit angeschnittenem Bett und ein Garten mit Hund. Die Beschreibungen im Auftrag sagen seitdem „keine Tiere“ und nennen den Standpunkt genauer. Nachweis und Kosten stehen in `docs/bildnachweise.md`.
+
+## Ist und Soll (seit 0.9.0)
+
+> **Kurz:** „Ist“ rechnet die App selbst, ohne dich und ohne Credits. Du erzeugst nur noch „Soll“: Einrichtungsvorschläge für Innenräume. Die KI-aufgewertete Ist-Fassung bleibt als Möglichkeit, ist aber nicht mehr der erste Weg.
+
+| Begriff | Was es ist | Wer | Credits | Wohin |
+|---|---|---|---|---|
+| **Ist**, aufgehellt | das Foto der Anzeige, nur heller und kontrastreicher. Nichts im Bild ändert sich. | die App (`npm run bild -- aufhellen <Vorgang>` oder Knopf auf der Prüfer-Seite) | 0, ohne Buchung | Galerie, ohne KI-Vermerk. Im Leitfaden als „Foto, nur aufgehellt“. |
+| **Ist**, KI-aufgewertet | wie bisher: Licht, Himmel, Farben, schiefe Linien, loser Kleinkram | du, mit Buchung | nach Modell | Galerie, mit Vermerk im Bild |
+| **Soll** | derselbe Raum vom selben Standpunkt mit Einrichtungsvorschlag | du, mit Buchung | nach Modell | nur Foto-Leitfaden (Teil 3), Vermerk „Einrichtungsvorschlag, mit KI erstellt“. Nie Galerie, nie PriceHubble. |
+
+**Reihenfolge je Dossier:** 1. `bild aufhellen <Vorgang>`. 2. `bild auftrag <Vorgang>` lesen: `einrichten` nennt je Innenraum Foto-Nummer, Pfad, Seitenverhältnis und Anweisung, `regelnEinrichten` die festen Regeln. 3. Je Raum buchen, erzeugen (das Foto als Vorlage hochladen), ansehen, einlesen mit `--art einrichtung --bezug <Foto-Nr>`.
+
+**Soll: was erlaubt ist.** Hinzu kommen nur lose Möbel, Teppiche, Lampenschirme, Vorhänge, Pflanzen, Dekoration. Der Raum bleibt genau gleich: Wände, Boden, Decke, Fenster, Türen, Heizkörper, Einbauten, Blick nach draußen, Standpunkt und Ausschnitt. Keine Mängel verdecken. Keine Menschen, Tiere, Schrift, Marken.
+
+**Verwerfen, wenn** der Raum sichtbar abweicht: anderer Boden, Fenster versetzt, Tür fehlt, Raum größer, anderer Ausschnitt. Am 03.12.2026 an vier erzeugten Musterräumen gemessen (Nano Banana Pro, 2 Credits je Bild): Drei hielten Raum und Ausschnitt, einer (Wohnzimmer) zeigte den Raum etwas weiter weg. Für ein Muster ging das durch, für das Foto eines Verkäufers wäre es ein Grund zum Verwerfen.
+
+**Prompt-Gerüst für Soll:**
+
+> Virtuelle Einrichtung genau dieses leeren Raums. Der Raum bleibt vollständig gleich: gleicher Standpunkt und Ausschnitt, gleicher Boden, gleiche Wände, Fenster, Türen, Heizkörper, Steckdosen und derselbe Blick nach draußen. Füge nur Möbel hinzu: [Liste]. Schlicht, hell, mittlere Preisklasse. Keine Menschen, keine Schrift, keine Marken.
+
+Nicht gemessen: ein Einrichtungsvorschlag zu einem echten Foto eines Verkäufers. Die Beispiel-Anzeige hat nur Außenfotos.

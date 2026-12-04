@@ -1,10 +1,11 @@
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { jetzt } from "../db.js";
 import type { Zustand } from "../domain/zustand.js";
 import type { Eckdaten } from "../ki/schema.js";
 import { MIN_ANHANG_SEITEN, PdfUnlesbar, zaehleSeiten } from "../pdf/zusammen.js";
+import { liesPhWerte } from "../pdf/ph-werte.js";
 import { pruefeMarktwert, type Marktwert } from "../domain/preisempfehlung.js";
 import {
   baueDossierEingabe,
@@ -448,6 +449,9 @@ async function fuehreAus(d: DossierTeile, id: string, lauf: number, dossier: Dos
     db.exec("ROLLBACK");
     throw fehler;
   }
+  // 0.9.0: Nach einem Lauf am echten Dash die drei Werte gleich aus dem PDF vortragen. An der nachgebauten Seite
+  // gibt es keinen Marktwert, dann geschieht hier nichts.
+  if (ergebnis.ok) await trageMarktwertVor(d, id).catch(() => undefined);
 
   if (vomVerkaeufer) {
     d.log("ph_abgebrochen", { vorgang: id, lauf, schritte: schritte.length });
@@ -541,6 +545,38 @@ export function setzeMarktwert(d: Pick<Abhaengigkeiten, "db" | "log">, id: strin
   return { ok: true };
 }
 
+/** Steht statt eines Namens in „eingetragen durch“, wenn die App die Werte selbst aus dem PDF gelesen hat. */
+export const MARKTWERT_AUS_PDF = "aus dem PDF gelesen";
+
+export type VortragErgebnis = { ok: true; gelesen: boolean } | { ok: false; grund: "zustand" | "nachbau" };
+
+/**
+ * Liest Marktwert, untere und obere Grenze selbst aus dem PriceHubble-PDF und trägt sie vor (0.9.0). Der Prüfer
+ * sieht sie in der Karte „Freigabe“ und kann sie überschreiben. gelesen = false heißt: Die Werte stehen nicht
+ * eindeutig im PDF, dann bleibt alles, wie es war, und der Prüfer trägt von Hand ein. Ohne ueberschreiben
+ * bleiben schon eingetragene Werte stehen. Die Freigabe durch einen Menschen bleibt Pflicht.
+ */
+export async function trageMarktwertVor(d: Pick<Abhaengigkeiten, "db" | "konfig" | "log">, id: string, o: { ueberschreiben?: boolean } = {}): Promise<VortragErgebnis> {
+  if (leseZustand(d.db, id) !== "dossier_entwurf") return { ok: false, grund: "zustand" };
+  const dossier = ladeDossier(d, id);
+  if (!dossier) return { ok: false, grund: "zustand" };
+  if (!brauchtMarktwert(d, id, dossier)) return { ok: false, grund: "nachbau" };
+  if (dossier.marktwert && !o.ueberschreiben) return { ok: true, gelesen: false };
+  const pfad = phPdfPfad(d, id);
+  const werte = pfad ? await liesPhWerte(readFileSync(pfad)) : null;
+  const r = werte ? pruefeMarktwert({ wert: String(werte.wertEur), unten: String(werte.untenEur), oben: String(werte.obenEur) }) : null;
+  if (!werte || !r?.ok) return { ok: true, gelesen: false };
+  // Das Lesen dauert. Inzwischen kann ein neues PDF gekommen oder freigegeben worden sein.
+  const jetztStand = ladeDossier(d, id);
+  if (leseZustand(d.db, id) !== "dossier_entwurf" || jetztStand?.phPdf !== dossier.phPdf) return { ok: false, grund: "zustand" };
+  const zeit = jetzt();
+  d.db
+    .prepare("UPDATE dossier SET marktwert_eur = ?, marktwert_unten_eur = ?, marktwert_oben_eur = ?, marktwert_durch = ?, marktwert_am = ?, geaendert_am = ? WHERE vorgang_id = ?")
+    .run(r.marktwert.wertEur, r.marktwert.untenEur, r.marktwert.obenEur, MARKTWERT_AUS_PDF, zeit, zeit, id);
+  d.log("marktwert_gelesen", { vorgang: id, seite: werte.seite });
+  return { ok: true, gelesen: true };
+}
+
 export type LetzteSeiteErgebnis = { ok: true } | { ok: false; grund: "zustand" | "nachbau" | "wahl" };
 
 /**
@@ -624,6 +660,8 @@ export async function nimmHandPdf(d: Abhaengigkeiten, id: string, daten: Buffer)
     throw fehler;
   }
   d.log("ph_hand_upload", { vorgang: id, bytes: daten.length });
+  // 0.9.0: Die drei Werte gleich aus dem neuen PDF vortragen. Klappt das nicht, trägt der Prüfer sie ein.
+  await trageMarktwertVor(d, id).catch(() => undefined);
   return { ok: true };
 }
 

@@ -126,3 +126,17 @@ Christian hat am 03.12.2026 entschieden: Seite 20 des Exports wird entfernt.
 - Die Seiten des Befunds tragen keine Browser-Fußzeile mehr. Die Fußzeile aus `pdf-lib` nutzt eine Standardschrift (Helvetica).
 - Bestehende Vorgänge auf `dossier_bezahlt` warten nach dem Update auf die Bildwerkstatt.
 - Offen für den echten Lauf: Verhalten des Dash bei Einzelübergabe.
+
+## Nachtrag 03.12.2026 (0.9.0): Ist und Soll
+
+**Anlass:** Im ersten echten Vorgang zeigte die Anzeige leere Innenräume. Die Bildwerkstatt bot dafür nur KI-aufgewertete Fotos und Beispielbilder fremder Räume. Gewünscht war: das eigene Foto etwas heller und kontrastreicher („Ist“) und daneben derselbe Raum mit Einrichtungsvorschlag („Soll“).
+
+**Entscheidung:**
+
+1. **Ist ohne KI.** Die App rechnet die hellere Fassung selbst (`src/bild/aufhellen.ts`: Tonwerte spreizen, Kontrast und Helligkeit leicht anheben). Kein Modell, keine Credits, keine Buchung, der Deckel zählt sie nicht. Weil kein Pixel erfunden wird, darf sie in die Galerie und trägt keinen KI-Vermerk. Art `aufgewertet`, Herkunft `lokal`, Modell `lokal_aufgehellt`.
+2. **Soll als eigene Bildart `einrichtung`.** Möbel ins Foto zu setzen war beim Aufwerten verboten und bleibt es. Der Einrichtungsvorschlag ist deshalb keine Fassung des Fotos, sondern ein eigenes Bild mit eigenem Vermerk. Die Galerie-Regel (`src/domain/galerie.ts`) lässt nur `aufgewertet` durch: Ein Einrichtungsvorschlag kann nicht in die Galerie und nicht zu PriceHubble gelangen, gleich was die Seite sagt. Er steht nur im Foto-Leitfaden als Paar „Ist und Soll“.
+3. **Der KI-Weg für Ist bleibt** (Himmel, lose Gegenstände), ist aber nicht mehr der erste Weg.
+
+**Verworfen:** Einrichtungsvorschläge in die Galerie des PriceHubble-Reports. Dort steht kein Text von uns neben dem Bild, und ein Raum mit Möbeln, die es nicht gibt, sähe aus wie ein Foto des Zustands.
+
+**Folgen:** Migration 10 legt `ki_bild` neu an (Art `einrichtung`, Herkunft `lokal`, Buchung bei `lokal` leer). Der Bildauftrag nennt je Innenraum eine Anweisung (`einrichten`, `regelnEinrichten`). Ob ein Motiv ein Innenraum ist, entscheidet ein Wortmuster am Motiv aus der Bildliste des Checks: Das kann danebenliegen, der Prüfer sieht es.

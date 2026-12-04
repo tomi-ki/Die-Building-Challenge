@@ -20,6 +20,7 @@ import {
   auftragPfad,
   bucheErzeugung,
   deckelStand,
+  hellAlleAuf,
   ladeKiBilder,
   liesBildEin,
   listeWartende,
@@ -111,15 +112,23 @@ switch (befehl) {
     const id = erstes ?? fehlt("die Kennung des Vorgangs");
     const buchung = Number(schalter("buchung") ?? fehlt("--buchung"));
     const datei = schalter("datei") ?? fehlt("--datei");
-    const art = schalter("art") ?? fehlt("--art (aufgewertet oder vorlage)");
+    const art = schalter("art") ?? fehlt("--art (aufgewertet, einrichtung oder vorlage)");
     if (!existsSync(datei)) {
       console.error(`Datei nicht gefunden: ${datei}`);
       ende(1);
     }
     const ziel: BildZiel =
-      art === "vorlage" ? { art: "vorlage", motiv: schalter("motiv") ?? fehlt("--motiv") } : art === "aufgewertet" ? { art: "aufgewertet", bezug: Number(schalter("bezug") ?? fehlt("--bezug")) } : fehlt("--art aufgewertet oder --art vorlage");
+      art === "vorlage" ? { art: "vorlage", motiv: schalter("motiv") ?? fehlt("--motiv") } : art === "aufgewertet" || art === "einrichtung" ? { art, bezug: Number(schalter("bezug") ?? fehlt("--bezug")) } : fehlt("--art aufgewertet, --art einrichtung oder --art vorlage");
     const r = await liesBildEin(d, id, { buchung, daten: readFileSync(datei), ...ziel });
     aus(r.ok ? { ...r, deckel: deckelStand(d, id), weiter: `Der Prüfer entscheidet auf ${konfig.basisUrl}/pruefer/${id}/bilder` } : { ...r, hinweis: GRUND[r.grund] });
+    if (!r.ok) ende(2);
+    break;
+  }
+  case "aufhellen": {
+    // Ist-Fassungen ohne KI: jedes Foto der Anzeige heller und klarer, auf diesem Rechner, ohne Buchung.
+    const id = erstes ?? fehlt("die Kennung des Vorgangs");
+    const r = await hellAlleAuf(d, id);
+    aus(r.ok ? { ...r, weiter: `Der Prüfer entscheidet auf ${konfig.basisUrl}/pruefer/${id}/bilder` } : { ...r, hinweis: GRUND[r.grund] });
     if (!r.ok) ende(2);
     break;
   }
@@ -133,7 +142,7 @@ switch (befehl) {
     break;
   }
   default:
-    console.error("Befehle: liste, auftrag, deckel, buchen, einlesen, verwerfen, storno. Aufruf siehe Kopf von scripts/bild.ts.");
+    console.error("Befehle: liste, auftrag, deckel, aufhellen, buchen, einlesen, verwerfen, storno. Aufruf siehe Kopf von scripts/bild.ts.");
     ende(1);
 }
 db.close();

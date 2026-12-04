@@ -4,13 +4,17 @@
 * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { margin: 0; background: #fff; color: #3a2a20; font-family: "Nunito Sans", "Segoe UI", Arial, Helvetica, sans-serif; font-size: 10.5pt; line-height: 1.45; }
 h1, h2, h3, .marke, .frage, .hebel-text, .ring-zahl, .ehrlich-gross { font-family: "Fraunces", Georgia, "Times New Roman", serif; font-weight: 600; }
+h1, h2, h3, .hebel-text, .hebel-bereich, .ring-zahl { color: #093d4b; }
+.ring-zahl { fill: #093d4b; }
 h1 { font-size: 20pt; line-height: 1.15; margin: 0; letter-spacing: -0.01em; }
 h2 { font-size: 14pt; margin: 18pt 0 6pt; break-after: avoid; }
 p { margin: 0 0 6pt; }
 .druckkopf { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #d9c9b3; padding-bottom: 6pt; margin-bottom: 12pt; color: #6e5b4e; font-size: 9pt; }
-.marke { font-size: 16pt; color: #3a2a20; }
-.marke span { color: #a8502f; }
-.ueber { margin: 0 0 3pt; font-size: 8pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8c3f22; }
+.marke { font-size: 16pt; color: #093d4b; }
+.marke span { color: #a84b25; }
+.marke-logo { display: block; height: 16pt; width: auto; }
+.druckkopf { align-items: center; border-bottom-color: #093d4b; }
+.ueber { margin: 0 0 3pt; font-size: 8pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8a3c1c; }
 .banner { padding: 6pt 9pt; border-radius: 6pt; background: #fcf0d2; border: 1px solid #e6cf94; color: #624400; font-size: 9pt; }
 .score { display: grid; grid-template-columns: 110pt 1fr; gap: 16pt; align-items: center; margin: 10pt 0 4pt; }
 .kurzurteil { margin-top: 6pt; font-size: 11.5pt; }
@@ -38,16 +42,32 @@ p { margin: 0 0 6pt; }
 .w-0 { width: 2%; } .w-1 { width: 10%; } .w-2 { width: 20%; } .w-3 { width: 30%; } .w-4 { width: 40%; }
 .w-5 { width: 50%; } .w-6 { width: 60%; } .w-7 { width: 70%; } .w-8 { width: 80%; } .w-9 { width: 90%; } .w-10 { width: 100%; }
 .hebel { list-style: none; margin: 0; padding: 0; }
-.hebel-karte { border: 1px solid #d9c9b3; border-left: 4pt solid #a8502f; border-radius: 6pt; padding: 8pt 10pt; margin-bottom: 7pt; break-inside: avoid; }
+.hebel-karte { border: 1px solid #d9c9b3; border-left: 4pt solid #a84b25; border-radius: 6pt; padding: 8pt 10pt; margin-bottom: 7pt; break-inside: avoid; }
 .hebel-ruhig { border-left-color: #5f7d66; }
 .hebel-kopf { display: flex; align-items: center; gap: 7pt; margin-bottom: 4pt; }
-.hebel-nr { flex: none; width: 15pt; height: 15pt; border-radius: 50%; background: #a8502f; color: #fff; font-weight: 700; font-size: 8.5pt; text-align: center; line-height: 15pt; }
+.hebel-nr { flex: none; width: 15pt; height: 15pt; border-radius: 50%; background: #a84b25; color: #fff; font-weight: 700; font-size: 8.5pt; text-align: center; line-height: 15pt; }
 .hebel-bereich { font-weight: 700; flex: 1; }
 .hebel-text { font-size: 12pt; line-height: 1.3; margin-bottom: 4pt; }
 .hebel-grund { color: #6e5b4e; }
-.belege { margin: 0 0 4pt; padding: 0; list-style: none; font-size: 9pt; }
-.belege li { padding: 1pt 0 1pt 7pt; border-left: 2px solid #d9c9b3; margin-bottom: 2pt; }
-.aufwand { margin: 0; font-size: 8pt; font-weight: 700; color: #6e5b4e; }
+ul.belege { margin: 0 0 4pt; padding: 0; list-style: none; font-size: 9pt; }
+ul.belege li { padding: 1pt 0 1pt 7pt; border-left: 2px solid #d9c9b3; margin-bottom: 2pt; }
+/* Belege nach Art gebündelt (0.9.0): kleiner Titel links, die Funde als Marken daneben. */
+.sym-bild { display: block; width: 10pt; height: 10pt; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+div.belege { margin: 5pt 0 0; padding-top: 5pt; border-top: 1px solid #e8dccb; font-size: 8.5pt; }
+.beleg-reihe { display: grid; grid-template-columns: 78pt 1fr; gap: 2pt 8pt; align-items: start; margin-bottom: 3pt; }
+.beleg-art { display: inline-flex; align-items: center; gap: 4pt; padding-top: 2pt; font-weight: 700; color: #2a5a68; }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 3pt; }
+.chips li { padding: 1pt 6pt; border-radius: 99pt; border: 1px solid #b5cdd4; background: #e2edf0; color: #093d4b; font-weight: 600; }
+.chips-fehlt li { border-color: #e9c3b2; background: #fbece4; color: #7a3317; }
+.zitate { list-style: none; margin: 0; padding: 0; }
+.zitate li { padding: 2pt 6pt; margin-bottom: 2pt; border-radius: 4pt; background: #efe5d6; font-style: italic; }
+.hebel-sym { flex: none; display: grid; place-items: center; width: 15pt; height: 15pt; border-radius: 4pt; background: #e2edf0; color: #093d4b; }
+.aufwand { display: inline-flex; align-items: center; gap: 5pt; margin: 4pt 0 0; font-size: 8pt; font-weight: 700; color: #6e5b4e; }
+.aufwand-punkte { display: inline-flex; gap: 2pt; }
+.aufwand-punkte i { width: 5pt; height: 5pt; border-radius: 50%; background: #e8dccb; }
+.aufwand-1 .aufwand-punkte i:nth-child(-n + 1), .aufwand-2 .aufwand-punkte i:nth-child(-n + 2), .aufwand-3 .aufwand-punkte i { background: #a84b25; }
+.b-name { display: inline-flex; align-items: center; gap: 4pt; }
+.b-name .sym-bild { flex: none; color: #2a5a68; }
 .punkte { flex: none; padding: 1pt 7pt; border-radius: 99pt; font-size: 8.5pt; font-weight: 700; border: 1px solid transparent; }
 .punkte-gut { background: #e4ece4; color: #375540; border-color: #bcd0c0; }
 .punkte-mittel { background: #fcf0d2; color: #624400; border-color: #e6cf94; }
@@ -63,7 +83,7 @@ p { margin: 0 0 6pt; }
 h3 { font-size: 11.5pt; margin: 10pt 0 4pt; break-after: avoid; }
 .deckblatt { padding-top: 40pt; }
 .deckblatt h1 { font-size: 26pt; margin-bottom: 6pt; }
-.ehrlich-gross { margin: 18pt 0 10pt; padding: 8pt 10pt; border-left: 4pt solid #a8502f; font-size: 13pt; }
+.ehrlich-gross { margin: 18pt 0 10pt; padding: 8pt 10pt; border-left: 4pt solid #a84b25; font-size: 13pt; }
 .vermerk { margin: 10pt 0; padding: 7pt 10pt; border-radius: 6pt; border: 1px solid #bcd0c0; background: #e4ece4; color: #2f4a36; }
 .vermerk-offen { border-color: #e6cf94; background: #fcf0d2; color: #624400; }
 .inhalt { margin: 0; padding-left: 16pt; }
@@ -75,13 +95,13 @@ h3 { font-size: 11.5pt; margin: 10pt 0 4pt; break-after: avoid; }
 .annahmen p { margin: 3pt 0 0; font-size: 9pt; color: #6e5b4e; }
 .marke-annahme { display: inline-block; margin-left: 5pt; padding: 0 6pt; border-radius: 99pt; background: #fcf0d2; border: 1px solid #e6cf94; color: #624400; font-size: 8pt; font-weight: 700; }
 /* Hausdossier als Maklereinschätzung (0.6.0): Leitsatz, Preisempfehlung, Checkliste, Plan */
-.leitsatz { margin: 10pt 0 0; font-family: "Fraunces", Georgia, "Times New Roman", serif; font-size: 15pt; font-style: italic; color: #8c3f22; }
+.leitsatz { margin: 10pt 0 0; font-family: "Fraunces", Georgia, "Times New Roman", serif; font-size: 15pt; font-style: italic; color: #8a3c1c; }
 .kacheln { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 8pt; margin: 8pt 0 10pt; break-inside: avoid; }
 .kachel { display: flex; flex-direction: column; gap: 2pt; padding: 8pt 10pt; border: 1px solid #d9c9b3; border-radius: 6pt; background: #fbf5ec; }
-.kachel-haupt { border-color: #a8502f; border-left: 4pt solid #a8502f; background: #fff; }
+.kachel-haupt { border-color: #a84b25; border-left: 4pt solid #a84b25; background: #fff; }
 .k-name { font-size: 8pt; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6e5b4e; }
 .k-zahl { font-family: "Fraunces", Georgia, "Times New Roman", serif; font-weight: 600; font-size: 17pt; line-height: 1.15; }
-.kachel-haupt .k-zahl { font-size: 22pt; color: #8c3f22; }
+.kachel-haupt .k-zahl { font-size: 22pt; color: #8a3c1c; }
 .k-zusatz { font-size: 8.5pt; color: #6e5b4e; }
 .unterlagen th, .unterlagen td { width: auto; }
 .unterlagen thead th { font-size: 8pt; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6e5b4e; border-bottom: 1px solid #d9c9b3; }
@@ -106,6 +126,8 @@ h3 { font-size: 11.5pt; margin: 10pt 0 4pt; break-after: avoid; }
 .titelseite-ohne-bild { grid-template-rows: auto auto 1fr; padding-top: 22mm; gap: 14mm; }
 .titel-kopf { display: flex; justify-content: space-between; align-items: baseline; color: #6e5b4e; font-size: 9pt; }
 .titel-kopf .marke { font-size: 20pt; }
+.titel-kopf { align-items: center; }
+.titel-kopf .marke-logo { height: 22pt; }
 .titel-bild { position: relative; height: 70mm; border-radius: 8pt; overflow: hidden; box-shadow: 0 10pt 22pt -14pt rgba(58, 42, 32, 0.6); }
 .titel-bild img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .titel-bild .lf-vermerk { left: 8pt; bottom: 8pt; font-size: 9pt; padding: 2pt 9pt; }

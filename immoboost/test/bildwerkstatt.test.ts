@@ -189,9 +189,9 @@ describe("AK36 Nur echte Fotos in die Galerie", () => {
       ],
     });
     expect(g).toEqual([
-      { nummer: 1, quelle: "aufgewertet", kiId: 1, datei: "ki-1.jpg" },
-      { nummer: 2, quelle: "original", kiId: null, datei: "b.jpg" },
-      { nummer: 3, quelle: "original", kiId: null, datei: "c.jpg" },
+      { nummer: 1, quelle: "aufgewertet", kiId: 1, datei: "ki-1.jpg", nurAufgehellt: false },
+      { nummer: 2, quelle: "original", kiId: null, datei: "b.jpg", nurAufgehellt: false },
+      { nummer: 3, quelle: "original", kiId: null, datei: "c.jpg", nurAufgehellt: false },
     ]);
   });
 
@@ -216,8 +216,8 @@ describe("AK36 Nur echte Fotos in die Galerie", () => {
     expect(baueGalerie({ originale, mitKi: true, wahl: { reihenfolge: [9, 2, 2], ohne: [7] }, kiBilder: [] }).map((x) => x.nummer)).toEqual([2, 1, 3]);
   });
 
-  it("kennt genau zwei Vermerke", () => {
-    expect(VERMERK).toEqual({ aufgewertet: "KI-aufgewertet", vorlage: "Beispielbild, kein Foto Ihres Hauses" });
+  it("kennt genau drei Vermerke für KI-Bilder", () => {
+    expect(VERMERK).toEqual({ aufgewertet: "KI-aufgewertet", vorlage: "Beispielbild, kein Foto Ihres Hauses", einrichtung: "Einrichtungsvorschlag, mit KI erstellt" });
   });
 
   it("lädt nur Fotos und angenommene aufgewertete Fassungen hoch, nie eine Vorlage", async () => {
@@ -529,7 +529,8 @@ describe("AK38 Foto-Leitfaden im Dossier", () => {
     const l = pdf.leitfaden();
     expect(l).toContain("So nehmen Sie die fehlenden Motive auf");
     expect(zaehle(l, "<dt>Standpunkt</dt>")).toBeGreaterThanOrEqual(8);
-    expect(l).not.toContain("<img");
+    // Das Logo im Druckkopf ist das einzige Bild. Fotos stehen im Leitfaden in einem Rahmen.
+    expect(l).not.toContain('class="lf-rahmen"');
     expect(l).not.toContain('class="lf-vermerk"');
     expect(l).not.toContain("Vorher und Nachher");
     // Das Titelbild ist dann das Original, ohne Vermerk.

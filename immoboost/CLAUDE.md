@@ -46,6 +46,15 @@ Ergänzt die `CLAUDE.md` im Repo-Wurzelordner. Hier steht nur, was für den Ordn
 
 ## Fallen
 
+- **Kleine Bilder (seit 0.9.0):** Jedes kleine Bild einer Seite steht im Baustein `Zoom` (`src/views/teile.tsx`), sonst öffnet es sich nicht in der Lightbox. Bilder mit gleicher `gruppe` lassen sich durchblättern. Die Lightbox baut `app.js`, ohne Inline-Skript.
+- **Symbole:** nur aus `src/views/symbole.tsx`, selbst gezeichnet. Keine fremden Symbolsätze, keine Bilddateien.
+- **Logo:** `src/public/logo.svg`, `logo-hell.svg` (auf Petrol), `favicon.svg`. In PDFs als data-Adresse (`LOGO_DATEN` in `src/pdf/druck-css.ts`). Die Druckfassung lädt weiter nichts nach.
+- **Farben:** Petrol `--petrol` für Schrift und Struktur, Terrakotta `--akzent` für Knöpfe, Grün nur für „gut“. Die Handschrift (`--hand`, Klasse `hand`) steht in Terrakotta als Dachzeile der Kundenseiten und an den Fotokarten der Startseite. Arbeitsseiten und PDFs nehmen die gesperrte Dachzeile (Klasse `ueber`).
+- **Ist und Soll:** Eine nur aufgehellte Fassung (`modell = lokal_aufgehellt`, Herkunft `lokal`) ist kein KI-Bild: kein KI-Vermerk, keine Buchung. Den Vermerk eines Bildes immer über `vermerkFuer` holen, nie direkt aus `VERMERK`. Ein Einrichtungsvorschlag (`einrichtung`) kommt nie in die Galerie: Das entscheidet nur `src/domain/galerie.ts`.
+- **PriceHubble-PDF lesen:** nur über `src/pdf/ph-werte.ts`. Die Datei gibt nur drei Zahlen und die Seitennummer zurück. Nie Text der Seite „Preisstrategie“ loggen oder ausgeben: Dort steht der Ansprechpartner des Kontos. Der Text im PDF ist gesperrt gesetzt, gesucht wird ohne Leerzeichen.
+- **Musterexposé:** Bilder und Grundrisse liegen fertig in `demo/bilder/` (`muster-*`). `npm run demo:bilder` erzeugt sie nicht. Die Route `/muster/bild/` liefert nur Dateien, die `demo/musterexpose.json` nennt.
+- **Skripte mit Rückstrichen (Regex, Pfade) nie durch die Shell schreiben:** Ein Heredoc frisst die Rückstriche. Nur mit Write oder Edit.
+
 - Bilder einer Anzeige kommen nur aus der Galerie (`#viewad-product .galleryimage-element`), nie von der ganzen Seite: Unter „Andere Anzeigen des Anbieters“ und „Das könnte dich auch interessieren“ stehen Bild-Einträge fremder Anzeigen. Die nachgebaute Seite der Tests (`test/anzeigenseite.ts`) trägt beide Abschnitte, damit jeder Test das mitprüft.
 
 - Das Hausdossier besteht aus drei Druckdokumenten (Deckblatt, Befund, Leitfaden). In Tests liefert `falschesPdf` sie einzeln (`deckblatt()`, `befund()`, `leitfaden()`) oder zusammen (`dossier()`). Das Deckblatt entsteht zuletzt, weil es die Seitenzahlen der anderen braucht.
