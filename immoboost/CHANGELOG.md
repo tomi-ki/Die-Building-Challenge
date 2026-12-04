@@ -1,5 +1,12 @@
 # Changelog ImmoBoost
 
+## 0.10.2 - 2026-12-04 (Vorschau des Musterexposés auf der Startseite)
+
+- **Neu: Vorschau des Musterexposés auf der Startseite** (AK51). Unter den Beispielbildern liegt ein Blatt mit dem Kopf des Musterexposés, leicht gedreht, mit Handschrift und Knopf. Ein Klick öffnet das Muster in einem neuen Fenster.
+- **Neu: `/musterexpose`** zeigt das ganze Muster ohne Vorgang. Dort gibt es nichts zu kaufen, am Ende steht der Knopf zum kostenlosen Check. Die Seite und die Vorschau gibt es nur, solange das Muster nichts kostet (`EXPOSE_PREIS_EUR=0`). Mit Preis bleibt es hinter dem Kauf.
+- Technik: `MusterExpose` kommt ohne Vorgang aus, neues Bild `src/public/img/musterexpose-vorschau.jpg` (Bildschirmfoto der eigenen Seite, 1200 × 1200, 151 KB), Zähler der Stildatei auf 11.
+- Tests: 2 neue in `test/treppe.test.ts`. Volllauf: 32 Dateien, 447 Tests.
+
 ## 0.10.1 - 2026-12-04 (Hausdossier: eigene Objekt- und Galerie-Seite, Petrol statt Blau, noch nicht veröffentlicht)
 
 - **Eigene Seiten „Ihr Objekt“ und „Galerie“** (AK49, Nachtrag in ADR 0011) statt der Seiten „Details“, „Beschreibung“ und „Galerie“ des Exports. Anlass: Als Bild sahen Beschreibung und Galerie zusammengeklatscht aus. „Ihr Objekt“ zeigt die Objektangaben als Kacheln, Qualität und Zustand je Bereich als Stufen und die Beschreibung der Anzeige sauber gesetzt: Überschrift, Angaben als Liste, Fließtext in Absätzen, nichts gekürzt. Die Galerie zeigt alle Fotos im selben Format 3:2 mit Abstand, das Titelbild groß.

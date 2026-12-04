@@ -3,7 +3,7 @@ import type { Child } from "hono/jsx";
 import { versionsStand } from "../version.js";
 
 // Bei jeder Änderung an stil.css oder app.js hochzählen, sonst zeigt der Browser die alte Fassung.
-export const STAND = "10";
+export const STAND = "11";
 
 export interface WarteText {
   text: string;

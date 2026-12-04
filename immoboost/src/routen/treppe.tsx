@@ -292,6 +292,12 @@ export function haengeTreppeAn(app: Hono<Umgebung>, t: AppTeile): void {
     );
   });
 
+  // Öffentlich von der Startseite aus (AK51), solange das Muster nichts kostet. Mit Preis bleibt es hinter dem Kauf.
+  app.get("/musterexpose", (c) => {
+    if (t.konfig.exposePreisEur > 0) return c.notFound();
+    return c.html(<MusterExpose m={muster} frei={true} preisEur={0} token="" zurueck="/" dossierFrei={false} />);
+  });
+
   app.post("/v/:id/expose-kaufen", async (c) => {
     if (!(await formular(c))) return abgelaufen(c);
     const id = c.req.param("id");

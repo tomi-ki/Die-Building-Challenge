@@ -93,7 +93,8 @@ function Vergleich(p: { raum: string; ist: string; soll: string; text: string })
 }
 
 export function MusterExpose(p: {
-  v: VorgangAnsicht;
+  /** Fehlt der Vorgang, ist es die öffentliche Seite von der Startseite: ganz zu sehen, ohne Kauf, ohne Weg in einen Vorgang. */
+  v?: VorgangAnsicht;
   m: MusterExposeInhalt;
   frei: boolean;
   preisEur: number;
@@ -149,7 +150,7 @@ export function MusterExpose(p: {
             ))}
           </dl>
 
-          {p.frei ? (
+          {p.frei || !p.v ? (
             <>
               <section class="ex-teil">
                 <Punkt p={pp.titel} />
@@ -344,6 +345,20 @@ export function MusterExpose(p: {
           )}
         </article>
 
+        {!p.v && (
+          <section class="karte angebot">
+            <span class="hand">Der erste Schritt</span>
+            <h2>Wie weit ist Ihre Anzeige davon entfernt?</h2>
+            <p>
+              Der Check zeigt es in etwa einer Minute: Ihre Punktzahl von 0 bis 100 und die Stellen, an denen Sie am
+              meisten gewinnen. Sofort, ohne Anmeldung, ohne E-Mail.
+            </p>
+            <a class="knopf breit" href="/#pruefen">
+              Anzeige kostenlos prüfen
+            </a>
+          </section>
+        )}
+        {p.v && (
         <section class="karte angebot">
           <span class="hand">Der nächste Schritt</span>
           <h2>Ihr eigenes Hausdossier</h2>
@@ -361,9 +376,10 @@ export function MusterExpose(p: {
             </p>
           )}
         </section>
+        )}
 
         <p class="mitte">
-          <a href={p.zurueck}>Zurück</a>
+          <a href={p.zurueck}>{p.v ? "Zurück" : "Zur Startseite"}</a>
         </p>
       </main>
     </Seite>

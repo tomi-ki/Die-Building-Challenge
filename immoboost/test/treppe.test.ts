@@ -552,6 +552,31 @@ function ohneBildwerkstatt(db: ReturnType<typeof oeffneDb>): void {
   db.exec("DELETE FROM schema_version WHERE version >= 8");
 }
 
+describe("AK51 Musterexposé öffentlich, Vorschau auf der Startseite", () => {
+  it("zeigt bei Preis 0 auf der Startseite eine Vorschau, die das Muster in einem neuen Fenster öffnet", async () => {
+    const { a } = await bisAnzeige();
+    const start = await (await a.app.request("/")).text();
+    expect(start).toMatch(/<a[^>]*class="ex-vorschau"[^>]*href="\/musterexpose"[^>]*target="_blank"[^>]*rel="noopener"/);
+    expect(start).toContain("/static/img/musterexpose-vorschau.jpg");
+    const res = await a.app.request("/musterexpose");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("So könnte Ihr Exposé aussehen");
+    expect(html).toContain("Dieses Haus gibt es nicht");
+    expect(html).toContain("Energieeffizienzklasse");
+    // Ohne Vorgang gibt es nichts zu kaufen und keinen Weg in einen Vorgang.
+    expect(html).not.toContain("freischalten");
+    expect(html).not.toContain("/v/");
+    expect(html).toContain('href="/#pruefen"');
+  });
+
+  it("bleibt mit Preis hinter dem Kauf: keine Vorschau, keine öffentliche Seite", async () => {
+    const { a } = await bisAnzeige({ exposePreisEur: 5 });
+    expect(await (await a.app.request("/")).text()).not.toContain("ex-vorschau");
+    expect((await a.app.request("/musterexpose")).status).toBe(404);
+  });
+});
+
 describe("Datenbank", () => {
   it("lässt keine echte Zahlung zu: simuliert ist immer 1", async () => {
     const { a, id } = await bisReport();
