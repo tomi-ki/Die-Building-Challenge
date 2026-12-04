@@ -7,6 +7,8 @@ import {
   dossierTitel,
   feldWert,
   istStrasseMitNummer,
+  kuerzeBeschreibung,
+  BESCHREIBUNG_MAX,
   ladeNaeherungen,
   RAEUME,
   STUFEN,
@@ -232,6 +234,42 @@ describe("AK13 Angaben aus dem Text", () => {
   it("liest die Energieklasse, wenn sie dasteht", () => {
     expect(feldWert(lies("Energieeffizienzklasse C, Bedarfsausweis."), "energie_label")).toBe("C");
     expect(feldWert(lies("Energieklasse: A+"), "energie_label")).toBe("A+");
+  });
+});
+
+describe("Beschreibung für das Formular", () => {
+  it("lässt einen kurzen Text unverändert", () => {
+    expect(kuerzeBeschreibung("  Haus am See.\nMit Garten.  ")).toBe("Haus am See.\nMit Garten.");
+  });
+
+  it("kürzt einen langen Text am Zeilenende unter die Grenze des Formulars", () => {
+    // Am echten Dash (04.12.2026): 2.000 Zeichen lehnt das Formular ab („Der Text ist zu lang“), höchstens 1.999 gehen.
+    const lang = Array.from({ length: 60 }, (_, i) => `Zeile ${i + 1}: ${"Text ".repeat(8).trim()}`).join("\n");
+    const kurz = kuerzeBeschreibung(lang);
+    expect(BESCHREIBUNG_MAX).toBe(1999);
+    expect(kurz.length).toBeLessThanOrEqual(BESCHREIBUNG_MAX);
+    expect(kurz.length).toBeGreaterThan(BESCHREIBUNG_MAX * 0.6);
+    expect(lang.startsWith(kurz)).toBe(true);
+    expect(lang[kurz.length]).toBe("\n");
+  });
+
+  it("schneidet hart, wenn es weit und breit kein Zeilen- oder Satzende gibt", () => {
+    expect(kuerzeBeschreibung("x".repeat(5000)).length).toBe(BESCHREIBUNG_MAX);
+  });
+
+  it("legt die gekürzte Fassung in die Eingabe und sagt es", () => {
+    const e = lies(`Freistehendes Einfamilienhaus.\n${"Noch ein Satz zur Lage. ".repeat(200)}`);
+    const f = e.felder.find((x) => x.feld === "beschreibung")!;
+    expect(String(f.wert).length).toBeLessThanOrEqual(BESCHREIBUNG_MAX);
+    expect(f.grund).toContain("gekürzt");
+  });
+
+  it("lässt die Zeilen des Portals weg und sagt es (AK53)", () => {
+    const e = lies("Freistehendes Einfamilienhaus.\nMit Garten.\nAnbieter-Objekt-ID: 360294\nDas Portal ist weder Anbieter noch Vermittler der Immobilie.");
+    const f = e.felder.find((x) => x.feld === "beschreibung")!;
+    expect(f.wert).toBe("Freistehendes Einfamilienhaus.\nMit Garten.");
+    expect(f.grund).toContain("ohne die Zeilen des Portals");
+    expect(lies("Freistehendes Einfamilienhaus.").felder.find((x) => x.feld === "beschreibung")!.grund).toContain("unverändert");
   });
 });
 

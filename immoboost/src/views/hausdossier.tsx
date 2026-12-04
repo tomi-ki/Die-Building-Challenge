@@ -265,9 +265,10 @@ function ObjektSeite(p: { o: ObjektInhalt }) {
                 ))}
               </dl>
             )}
-            {o.text.absaetze.map((a) => (
-              <p>{a}</p>
-            ))}
+            {o.text.absaetze.map((a) =>
+              // Manche Portale liefern Zwischenüberschriften als „# Lage“. Im Dossier stehen sie als Überschrift, ohne das Zeichen.
+              /^#+\s/.test(a) ? <p class="anzeige-zwischen">{a.replace(/^#+\s*/, "")}</p> : <p>{a}</p>,
+            )}
           </div>
         </>
       )}

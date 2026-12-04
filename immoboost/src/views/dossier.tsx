@@ -4,7 +4,7 @@ import { annahmenListe, type DossierEingabe, type Herkunft, type NachtragFeld } 
 import type { PhGrund } from "../ph/treiber.js";
 import type { VorgangAnsicht } from "../vorgang/dienst.js";
 import type { Konto } from "../konto/anmeldung.js";
-import { MARKTWERT_AUS_PDF, PREIS_DOSSIER_EUR, VERKAEUFER_ABBRUCH, type DossierAnsicht, type DossierZeile, type LaufAnsicht } from "../vorgang/dossier.js";
+import { MARKTWERT_AUS_PDF, PREIS_DOSSIER_EUR, VERKAEUFER_ABBRUCH, type DossierAnsicht, type DossierZeile, type ExportZiel, type LaufAnsicht } from "../vorgang/dossier.js";
 import type { DossierStand } from "../vorgang/stand.js";
 import { DossierLauf } from "./fortschritt.js";
 import { MAX_GRUND, MIN_GRUND, type PruefungAnsicht } from "../vorgang/freigabe.js";
@@ -55,6 +55,7 @@ export const GRUND_TEXT: Record<PhGrund, string> = {
   adresse: "PriceHubble nimmt die Adresse nicht an.",
   trockenlauf: "Probelauf: Das Formular ist ausgefüllt, angelegt wurde nichts.",
   anlegen: "PriceHubble hat das Dossier nicht angelegt.",
+  abgelehnt: "PriceHubble hat das Formular zurückgewiesen. Angelegt wurde nichts, ein neuer Lauf ist möglich.",
   fremdes_dossier: "Die Seite war nicht das eigene Dossier. Das Skript hat sie nicht angefasst.",
   export: "Der Export als PDF ist gescheitert.",
   abgebrochen: "Der Server wurde während des Laufs beendet.",
@@ -721,9 +722,12 @@ export function PrueferVorgang(p: {
   belegt: boolean;
   /** true = Teil 2 ist ein echtes PriceHubble-PDF. Dann trägt der Prüfer den Marktwert ein. */
   brauchtMarktwert: boolean;
+  /** Ein früherer Lauf hat ein Dossier angelegt: Dann lässt sich nur das PDF noch einmal holen. null = kein solcher Lauf. */
+  exportZiel: ExportZiel | null;
   meldung?: string;
 }) {
   const { v, dossier } = p;
+  const darfNurExport = v.zustand === "mensch_uebernimmt" && p.exportZiel !== null;
   const darfStarten = v.zustand === "mensch_uebernimmt" || v.zustand === "bilder_fertig";
   const bildwerkstattOffen = v.zustand === "dossier_bezahlt";
   const darfHochladen = v.zustand === "mensch_uebernimmt" || v.zustand === "dossier_entwurf";
@@ -807,6 +811,25 @@ export function PrueferVorgang(p: {
               </button>
               {p.belegt && <p class="hilfe">Gerade läuft ein anderer Lauf. Es läuft immer nur einer.</p>}
             </form>
+          )}
+          {darfNurExport && p.exportZiel?.art === "moeglich" && (
+            <form method="post" action={`/pruefer/${v.id}/nur-export`} data-wartet>
+              <input type="hidden" name="_t" value={p.token} />
+              <p class="hilfe">
+                Ein früherer Lauf hat das Dossier schon angelegt. Dieser Knopf öffnet genau dieses Dossier und holt nur das PDF.
+                Angelegt wird nichts.
+              </p>
+              <button type="submit" class="leise" disabled={p.belegt}>
+                Nur das PDF neu holen
+              </button>
+            </form>
+          )}
+          {darfNurExport && p.exportZiel?.art === "anderes_ziel" && (
+            <p class="hilfe">
+              Ein früherer Lauf hat das Dossier schon angelegt, und zwar {p.exportZiel.ziel === "echt" ? "im echten Dash" : "auf der nachgebauten Seite"}.
+              Der Server geht gerade woandershin. Das PDF lässt sich deshalb von hier nicht neu holen: bitte von Hand
+              exportieren und oben hochladen.
+            </p>
           )}
         </section>
 

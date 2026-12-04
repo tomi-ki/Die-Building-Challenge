@@ -5,7 +5,7 @@ import path from "node:path";
 import { serve, type ServerType } from "@hono/node-server";
 import { PDFDocument } from "pdf-lib";
 import { afterEach, beforeEach, describe, expect, it, type TestContext } from "vitest";
-import { baueDossierEingabe, dossierTitel, ladeNaeherungen, type DossierEingabe } from "../src/ph/felder.js";
+import { BESCHREIBUNG_MAX, baueDossierEingabe, dossierTitel, ladeNaeherungen, type DossierEingabe } from "../src/ph/felder.js";
 import { erstelleNachbau, PRIVATES_DOSSIER, type NachbauOptionen, type NachbauZustand } from "../src/ph/nachbau.js";
 import {
   erstellePlaywrightTreiber,
@@ -322,7 +322,34 @@ describe("AK12 PriceHubble-Lauf gegen die nachgebaute Seite", () => {
     expect(zustand.aufrufe).toEqual([]);
   }, 30_000);
 
-it("exportiert ein vorhandenes eigenes Dossier, ohne ein zweites anzulegen, und fasst ein fremdes nicht an", async (ctx) => {
+it("kürzt eine zu lange Beschreibung aus einer früher gespeicherten Eingabe, bevor sie ins Formular geht", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau();
+    const alt = eingabe();
+    const lang = Array.from({ length: 50 }, (_, i) => `Zeile ${i + 1}: ${"Text ".repeat(7).trim()}`).join("\n");
+    expect(lang.length).toBeGreaterThan(1900);
+    alt.felder.find((f) => f.feld === "beschreibung")!.wert = lang;
+    const { ergebnis } = await laufe(ctx, basisUrl, { eingabe: alt });
+
+    expect(ergebnis.ok).toBe(true);
+    // Der Browser schickt Zeilenumbrüche als CRLF. Gezählt wird wie im Editor.
+    const text = (eigene(zustand)[0]!.felder.description ?? "").replace(/\r\n/g, "\n");
+    expect(text.length).toBeGreaterThan(700);
+    expect(text.length).toBeLessThanOrEqual(BESCHREIBUNG_MAX);
+    expect(ergebnis.ok && ergebnis.hinweise.join(" ")).toContain("gekürzt");
+  }, 60_000);
+
+  it("meldet „abgelehnt“, wenn das Formular den Text nach dem Klick als zu lang zurückweist, und legt nichts an", async (ctx) => {
+    // Lauf 23 am echten Dash (04.12.2026): Das Formular blieb mit „Der Text ist zu lang“ offen, das Skript wartete 60 Sekunden ins Leere.
+    const { zustand, basisUrl } = await starteNachbau({ textGrenze: 50 });
+    const { ergebnis, schritte } = await laufe(ctx, basisUrl);
+
+    expect(ergebnis).toMatchObject({ ok: false, grund: "abgelehnt", dossierUrl: null });
+    expect(!ergebnis.ok && ergebnis.detail).toContain("zu lang");
+    expect(schritte.map((s) => s.name)).toContain("anlegen_klick");
+    expect(eigene(zustand)).toHaveLength(0);
+  }, 60_000);
+
+  it("exportiert ein vorhandenes eigenes Dossier, ohne ein zweites anzulegen, und fasst ein fremdes nicht an", async (ctx) => {
     const { zustand, basisUrl } = await starteNachbau();
     const erster = await laufe(ctx, basisUrl);
     expect(erster.ergebnis.ok).toBe(true);

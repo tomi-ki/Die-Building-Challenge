@@ -287,7 +287,8 @@ export function starteLauf(d: DossierTeile, id: string, o: { vorhandenesDossier?
   // Am echten Dash kein zweiter Versuch, wenn ein früherer Lauf schon auf "Dossier anlegen" geklickt hat:
   // Dort liegt dann wahrscheinlich ein Dossier, ein neuer Lauf würde ein Duplikat anlegen. Der Weg ist der Hand-Upload.
   // Mit dem Link eines vorhandenen eigenen Dossiers wird nur exportiert. Dann entsteht kein zweites.
-  if (!o.vorhandenesDossier && d.ph.ziel === "echt" && ladeLaeufe(d, id).some((l) => l.schritte.some((s) => s.name === SCHRITT_ANLEGEN))) {
+  // Ein Lauf mit dem Grund "abgelehnt" zählt nicht: Das Formular blieb offen, angelegt wurde nichts.
+  if (!o.vorhandenesDossier && d.ph.ziel === "echt" && ladeLaeufe(d, id).some((l) => l.grund !== "abgelehnt" && l.schritte.some((s) => s.name === SCHRITT_ANLEGEN))) {
     return { ok: false, grund: "doppelt" };
   }
   if (d.phSperre.aktiv) return { ok: false, grund: "belegt" };
@@ -502,6 +503,36 @@ export function starteNachAbbruch(d: DossierTeile, id: string): LaufStart {
   const v = d.db.prepare("SELECT zustand, fehler FROM vorgang WHERE id = ?").get(id) as { zustand: string; fehler: string | null } | undefined;
   if (v?.zustand !== "mensch_uebernimmt" || v.fehler !== VERKAEUFER_ABBRUCH) return { ok: false, grund: "zustand" };
   return starteLauf(d, id);
+}
+
+export type ExportZiel = { art: "moeglich"; link: string } | { art: "anderes_ziel"; ziel: "nachbau" | "echt" };
+
+/**
+ * Hat ein früherer Lauf ein Dossier angelegt und ist erst danach gescheitert (Export), lässt sich das PDF aus
+ * genau diesem Dossier noch einmal holen. Angelegt wird dabei nichts. Der Link stammt aus dem Protokoll des Laufs.
+ * Ein Lauf gegen das echte Dash lässt sich nur wiederholen, wenn der Server gerade auch dorthin geht.
+ */
+export function exportZiel(d: Pick<DossierTeile, "db" | "ph">, id: string): ExportZiel | null {
+  const mit = ladeLaeufe(d, id).find((l) => l.dashUrl !== null && l.schritte.some((s) => s.name === SCHRITT_ANLEGEN || s.name === "dossier_offen"));
+  if (!mit?.dashUrl) return null;
+  return mit.ziel === d.ph.ziel ? { art: "moeglich", link: mit.dashUrl } : { art: "anderes_ziel", ziel: mit.ziel };
+}
+
+/** Nur exportieren: öffnet das Dossier eines früheren Laufs und holt das PDF. Erlaubt, wenn ein Mensch übernommen hat. */
+export function starteNurExport(d: DossierTeile, id: string): LaufStart | { ok: false; grund: "kein_dossier" } {
+  const ziel = exportZiel(d, id);
+  if (ziel?.art !== "moeglich") return { ok: false, grund: "kein_dossier" };
+  if (leseZustand(d.db, id) !== "mensch_uebernimmt") return { ok: false, grund: "zustand" };
+  return starteLauf(d, id, { vorhandenesDossier: ziel.link });
+}
+
+/**
+ * true = Der Verkäufer sieht den Hinweis auf die nachgebaute Formularseite. Maßgeblich ist, woher das PDF dieses
+ * Vorgangs stammt oder wohin sein letzter Lauf ging. Der Schalter des Servers zählt nur, solange es beides nicht gibt.
+ */
+export function zeigtNachbau(d: Pick<DossierTeile, "db" | "ph">, id: string, dossier: Pick<DossierAnsicht, "phPdf" | "phPdfQuelle">): boolean {
+  if (dossier.phPdf !== null) return anhangHerkunft(d, id, dossier.phPdfQuelle) === "nachbau";
+  return (ladeLaeufe(d, id)[0]?.ziel ?? d.ph.ziel) === "nachbau";
 }
 
 // Der Marktwert und die Entscheidung zur letzten Seite gehören zu genau einem PriceHubble-PDF. Kommt ein neues,

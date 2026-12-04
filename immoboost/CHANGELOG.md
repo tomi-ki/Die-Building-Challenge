@@ -1,5 +1,22 @@
 # Changelog ImmoBoost
 
+## 0.10.4 - 2026-12-04 (vier Funde aus dem dritten echten Durchlauf)
+
+- **Behoben: Text des Portals im Hausdossier** (AK53). Die Anzeige des dritten Durchlaufs trug den Haftungshinweis eines Portals samt Portalname, einen Link auf dessen Datei und dessen Objektnummer. Das stand auf der Seite „Ihr Objekt“. Neu `src/anzeige/portaltext.ts`: Solche Zeilen gehen weder ins Dossier noch in die Beschreibung für die Marktwertschätzung. Eine Ankündigung wie „Grundrisse:“ fällt mit weg, wenn danach nur solche Zeilen standen. Der Check liest weiter den ganzen Text.
+- **Behoben: fast leere Seite nach „Ihr Objekt“.** Ohne die Zeilen des Portals passt die Beschreibung des dritten Durchlaufs auf eine Seite, das Dossier hat 39 statt 40 Seiten. Zwischenüberschriften der Form „# Lage“ stehen als Überschrift ohne das Zeichen. Ein sehr langer Text läuft weiterhin auf eine zweite Seite.
+- **Neu: „Nur das PDF neu holen“ auf der Seite des Prüfers** (AK54). Bisher ging das nach einem gescheiterten Export nur mit dem Skript bei beendetem Server. Der Knopf öffnet genau das Dossier des früheren Laufs und legt nichts an.
+- **Behoben: Hinweis auf die nachgebaute Seite bei echtem Dossier** (AK55). Die Seite des Verkäufers richtete sich nach dem Schalter des Servers. Jetzt zählt die Herkunft des PDF dieses Vorgangs, sonst das Ziel seines letzten Laufs.
+- Tests: neue Datei `test/portaltext.test.ts` (5 Tests), 3 neue in `test/dossier.test.ts`, 1 neuer in `test/felder.test.ts`. Volllauf: 33 Dateien, 463 Tests.
+
+## 0.10.3 - 2026-12-04 (Beschreibung zu lang: Fund aus dem dritten echten Durchlauf)
+
+- **Behoben: Das Formular lehnte die Beschreibung ab** (AK52). Im dritten echten Durchlauf (04.12.2026) brach der Lauf nach „Dossier anlegen“ ab: „Der Text ist zu lang“, die Beschreibung hatte 2.000 Zeichen. Die Beschreibung geht jetzt mit höchstens 1.999 Zeichen einschließlich Leerzeichen ins Formular (`BESCHREIBUNG_MAX` und `kuerzeBeschreibung` in `src/ph/felder.ts`). Gekürzt wird am letzten Zeilen- oder Satzende, sonst hart. Die Annahme im Dossier nennt die Kürzung.
+- **Neu: Grund „abgelehnt“.** Lehnt das Formular ab, erkennt der Treiber das sofort an der Meldung und wartet nicht mehr auf den Zeitablauf. Angelegt wurde dann nichts, deshalb sperrt ein solcher Lauf den Neustart nicht (`src/vorgang/dossier.ts`).
+- Der Treiber kürzt auch eine schon gespeicherte, zu lange Eingabe vor dem Ausfüllen und vermerkt das im Protokoll.
+- Die nachgebaute Formularseite lehnt zu lange Texte ab wie das echte Formular (Option `textGrenze`, Standard 1.999). Zeilenumbrüche zählen als ein Zeichen.
+- Neue Näherungsadresse für 98617 (Rhönblick) in `demo/naeherung-adressen.json`.
+- Tests: 4 neue in `test/felder.test.ts`, 2 neue in `test/ph-treiber.test.ts`, 1 neuer in `test/dossier.test.ts`. Volllauf: 32 Dateien, 454 Tests.
+
 ## 0.10.2 - 2026-12-04 (Vorschau des Musterexposés auf der Startseite)
 
 - **Neu: Vorschau des Musterexposés auf der Startseite** (AK51). Unter den Beispielbildern liegt ein Blatt mit dem Kopf des Musterexposés, leicht gedreht, mit Handschrift und Knopf. Ein Klick öffnet das Muster in einem neuen Fenster.

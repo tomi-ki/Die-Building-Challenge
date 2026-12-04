@@ -139,7 +139,7 @@ export function falscherTreiber(
       }
       const r = ergebnis ?? { ok: true, dossierUrl: "http://127.0.0.1:8810/ph-nachbau/dossier/test", hinweise: [] };
       // Wie der echte Treiber: Vor dem Klick auf "Dossier anlegen" steht ein eigener Schritt im Protokoll.
-      if (r.ok || ["anlegen", "fremdes_dossier", "export"].includes(r.grund)) {
+      if (r.ok || ["anlegen", "abgelehnt", "fremdes_dossier", "export"].includes(r.grund)) {
         melde({ name: "anlegen_klick", ok: true, text: "Klick auf „Dossier anlegen“.", screenshot: null, zeit: new Date().toISOString() });
       }
       if (r.ok) {

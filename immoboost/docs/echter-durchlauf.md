@@ -165,7 +165,7 @@ Auf der Seite des Prüfers steht bei jedem Lauf der Grund, mit Bildschirmfotos d
 | Sicherheitsabfrage oder Sperre | PriceHubble zeigt eine Prüfung. Das Skript umgeht sie nicht. | Nichts erzwingen. Später von Hand im eigenen Browser exportieren. |
 | PriceHubble nimmt die Adresse nicht an | Kein Vorschlag passt zu Straße, Hausnummer und Postleitzahl. | Adresse prüfen. Dossier von Hand anlegen. |
 | Formular ließ sich nicht ausfüllen, Dossier nicht angelegt | Vor dem Klick auf „Dossier anlegen“ gescheitert. Im Dash liegt nichts. | „Lauf noch einmal starten“ ist erlaubt. |
-| Export gescheitert, oder der Knopf „Lauf starten“ meldet „würde ein zweites Dossier anlegen“ | Das Dossier liegt schon im Dash. Ein zweiter Lauf wäre ein Duplikat, das Skript startet ihn nicht. | Von Hand exportieren und hochladen. Oder nur den Export nachholen (unten). |
+| Export gescheitert, oder der Knopf „Lauf starten“ meldet „würde ein zweites Dossier anlegen“ | Das Dossier liegt schon im Dash. Ein zweiter Lauf wäre ein Duplikat, das Skript startet ihn nicht. | Auf der Seite des Prüfers „Nur das PDF neu holen“ (seit 0.10.4). Oder von Hand exportieren und hochladen. |
 | Browser startet nicht | Chromium fehlt im Projektordner. | `npm run einrichten`, dann neu starten. |
 | Seite lädt endlos, keine Seite antwortet mehr (bis Version 0.6.0) | Ins schwarze Fenster geklickt? Windows schaltet dann in den Markier-Modus, im Fenstertitel steht „Auswählen“. Jede Ausgabe ins Fenster blockiert, der Server steht. | Im schwarzen Fenster Esc drücken. Seit 0.7.0 schreibt der Server nach dem Start nichts mehr ins Fenster und bleibt deshalb nicht mehr stehen. Was er tut, steht im Log: `data/log/immoboost.log`. |
 
@@ -178,7 +178,9 @@ Auf der Seite des Prüfers steht bei jedem Lauf der Grund, mit Bildschirmfotos d
 
 ### Nur den Export nachholen
 
-Liegt das Dossier schon im Dash und nur der Export fehlt, geht es auch mit dem Skript. Server vorher beenden, dieselben zwei Schalter im selben Fenster, dann (Vorgangsnummer und Link stehen auf der Seite des Prüfers):
+Liegt das Dossier schon im Dash und nur der Export fehlt, steht auf der Seite des Prüfers in der Karte „PriceHubble-PDF“ der Knopf **„Nur das PDF neu holen“** (seit 0.10.4). Er öffnet genau das Dossier des früheren Laufs und holt das PDF. Angelegt wird nichts. Der Knopf erscheint nur, wenn der Server gerade an dasselbe Ziel geht wie der frühere Lauf, also mit den zwei Schaltern für das echte Dash. Auch dieser Zugriff zählt zur Grenze je 24 Stunden.
+
+Ohne laufenden Server geht dasselbe mit dem Skript. Server vorher beenden, dieselben zwei Schalter im selben Fenster, dann (Vorgangsnummer und Link stehen auf der Seite des Prüfers):
 
 ```powershell
 npm run ph:lauf -- <Vorgang> --dossier <Link des Dossiers im Dash>
