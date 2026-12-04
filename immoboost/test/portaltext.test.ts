@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hatPortaltext, ohnePortaltext } from "../src/anzeige/portaltext.js";
 import { gliedereAnzeigentext } from "../src/dossier/objekt.js";
+import { Belege, belegText } from "../src/views/teile.js";
 
 // Aufbau wie in der Anzeige des dritten echten Durchlaufs (04.12.2026): Ein Portal hängt seinen Haftungshinweis,
 // einen Link auf eine eigene Datei und seine Objektnummer an den Text des Verkäufers.
@@ -50,5 +51,24 @@ describe("AK53 Zeilen des Portals bleiben draußen", () => {
     expect(g.angaben).toEqual([{ name: "Heizungsart", wert: "Zentralheizung" }]);
     expect(g.absaetze).toContain("# Energie");
     expect(JSON.stringify(g)).not.toMatch(/ohne-makler|Anbieter-Objekt-ID/);
+  });
+  it("zeigt ein Zitat nicht, das eine Zeile des Portals ist", () => {
+    const html = String(
+      Belege({
+        belege: [
+          { art: "fehlt", inhalt: "Grundbuch" },
+          { art: "zitat", inhalt: "https://www.ohne-makler.net/immobilie/file/1.pdf (Grundriss)" },
+          { art: "zitat", inhalt: "Das Haus wurde 1974 bezogen" },
+        ],
+      }),
+    );
+    expect(html).toContain("Grundbuch");
+    expect(html).toContain("1974 bezogen");
+    expect(html).not.toMatch(/ohne-makler|https?:/);
+    // Bleibt nach dem Streichen nichts übrig, entsteht auch kein leerer Kasten.
+    expect(Belege({ belege: [{ art: "zitat", inhalt: "Anbieter-Objekt-ID: 360294" }] })).toBeNull();
+    // Wo ein einzelner Beleg als Satz steht, bleibt der Beleg, aber ohne Wortlaut.
+    expect(belegText({ art: "zitat", inhalt: "https://www.ohne-makler.net/immobilie/file/1.pdf (Grundriss)" })).toBe("Aus Ihrer Anzeige: eine Zeile, die das Portal angehängt hat");
+    expect(belegText({ art: "zitat", inhalt: "Mit Garten" })).toBe("Aus Ihrer Anzeige: „Mit Garten“");
   });
 });

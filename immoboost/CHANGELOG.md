@@ -1,5 +1,11 @@
 # Changelog ImmoBoost
 
+## 0.10.5 - 2026-12-04 (Zitate von Portalzeilen)
+
+- **Behoben: Portal-Link als Beleg im Befund** (Nachtrag zu AK53). Der Check hatte eine Zeile des Portals als Zitat notiert, sie stand auf zwei Seiten in Teil 2 des Hausdossiers. In der Liste der Belege fällt ein solches Zitat jetzt weg. Wo ein einzelner Beleg als Satz steht (Unterlagen, Fragen, Gründe), bleibt er ohne Wortlaut: „eine Zeile, die das Portal angehängt hat“. Gilt für Report und Hausdossier.
+- Das Hausdossier des dritten echten Durchlaufs ist damit neu gebaut und neu freigegeben: 39 Seiten, in keiner Seite steht ein Portalname oder ein Link.
+- Tests: 1 neuer in `test/portaltext.test.ts`. Volllauf: 33 Dateien, 464 Tests.
+
 ## 0.10.4 - 2026-12-04 (vier Funde aus dem dritten echten Durchlauf)
 
 - **Behoben: Text des Portals im Hausdossier** (AK53). Die Anzeige des dritten Durchlaufs trug den Haftungshinweis eines Portals samt Portalname, einen Link auf dessen Datei und dessen Objektnummer. Das stand auf der Seite „Ihr Objekt“. Neu `src/anzeige/portaltext.ts`: Solche Zeilen gehen weder ins Dossier noch in die Beschreibung für die Marktwertschätzung. Eine Ankündigung wie „Grundrisse:“ fällt mit weg, wenn danach nur solche Zeilen standen. Der Check liest weiter den ganzen Text.

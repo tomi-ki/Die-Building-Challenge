@@ -1,3 +1,4 @@
+import { zitatOhnePortal } from "../anzeige/portaltext.js";
 import type { Child } from "hono/jsx";
 import type { BefundInhalt } from "../dossier/befund.js";
 import type { FotoLeitfaden } from "../dossier/foto-leitfaden.js";
@@ -385,7 +386,7 @@ export function WertDruck(p: WertProps) {
   );
 }
 
-const unterlageBeleg = (b: UnterlageBeleg | null): string => (b === null ? "" : b.art === "bild" ? `Bild ${b.inhalt}` : `„${b.inhalt}“`);
+const unterlageBeleg = (b: UnterlageBeleg | null): string => (b === null ? "" : b.art === "bild" ? `Bild ${b.inhalt}` : zitatOhnePortal(b.inhalt));
 
 /** AK23: Was Käufer und Bank sehen wollen, mit dem Stand aus der Anzeige. Nie "vorhanden" ohne Beleg. */
 function UnterlagenBaustein(p: { u: UnterlagenListe }) {
@@ -429,7 +430,7 @@ function UnterlagenBaustein(p: { u: UnterlagenListe }) {
   );
 }
 
-const grundBeleg = (b: GrundBeleg): string => (b.art === "eckdaten" ? `Eckdaten der Anzeige: ${b.inhalt}` : `Aus Ihrer Anzeige: „${b.inhalt}“`);
+const grundBeleg = (b: GrundBeleg): string => (b.art === "eckdaten" ? `Eckdaten der Anzeige: ${b.inhalt}` : `Aus Ihrer Anzeige: ${zitatOhnePortal(b.inhalt)}`);
 
 /** AK24: Zielgruppe, Foto-Liste, Besichtigung und die ersten vier Wochen. Alles nach festen Regeln. */
 function VermarktungBaustein(p: { plan: Vermarktungsplan; unterlagenOffen: string[] }) {

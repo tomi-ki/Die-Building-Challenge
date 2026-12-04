@@ -1,3 +1,4 @@
+import { hatPortaltext, zitatOhnePortal } from "../anzeige/portaltext.js";
 import { BEREICHE, bereichName, type BereichKey } from "../domain/bereiche.js";
 import { istMindestens, type Zustand } from "../domain/zustand.js";
 import type { Child } from "hono/jsx";
@@ -42,7 +43,7 @@ export function ScoreRing(p: { score: number; klein?: boolean; unter?: string })
 export function belegText(b: KiBeleg): string {
   switch (b.art) {
     case "zitat":
-      return `Aus Ihrer Anzeige: „${b.inhalt}“`;
+      return `Aus Ihrer Anzeige: ${zitatOhnePortal(b.inhalt)}`;
     case "bild":
       return `Bild ${b.inhalt}`;
     case "fehlt":
@@ -94,12 +95,14 @@ export function Aufwand(p: { aufwand: string }) {
  * Bilder als kleine Fotos zum Vergrößern. bildBasis fehlt im PDF, dort stehen die Bildnummern als Marken.
  */
 export function Belege(p: { belege: KiBeleg[]; bildBasis?: string }) {
-  const von = (art: KiBeleg["art"]) => p.belege.filter((b) => b.art === art);
+  // AK53: Ein Zitat, das eine Zeile des Portals ist (Haftungshinweis, Objektnummer, Link), zeigen wir nicht.
+  const belege = p.belege.filter((b) => b.art !== "zitat" || !hatPortaltext(b.inhalt));
+  const von = (art: KiBeleg["art"]) => belege.filter((b) => b.art === art);
   const fehlt = von("fehlt");
   const motive = von("motiv_fehlt");
   const zitate = von("zitat");
   const bilder = von("bild");
-  if (p.belege.length === 0) return null;
+  if (belege.length === 0) return null;
   return (
     <div class="belege">
       {fehlt.length > 0 && (
