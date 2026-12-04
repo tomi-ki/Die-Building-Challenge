@@ -2,7 +2,7 @@ import { closeSync, mkdirSync, openSync, readSync, writeFileSync } from "node:fs
 import path from "node:path";
 import type { BrowserContext, Locator, Page, Request } from "playwright";
 import "../pw-pfad.js";
-import { RAEUME, TITEL_PRAEFIX, type DossierEingabe, type Heizungsart, type PhFeldKey, type Raum, type Subtyp } from "./felder.js";
+import { kuerzeBeschreibung, RAEUME, TITEL_PRAEFIX, type DossierEingabe, type Heizungsart, type PhFeldKey, type Raum, type Subtyp } from "./felder.js";
 import { PH, type FeldKey } from "./selektoren.js";
 
 // Browser-Skript für das PriceHubble-Dash (ADR 0002). Feste Regeln, die hier im Code stehen:
@@ -21,6 +21,8 @@ export type PhGrund =
   | "adresse"
   | "trockenlauf"
   | "anlegen"
+  /** Das Formular hat die Eingabe nach dem Klick zurückgewiesen und blieb offen. Angelegt wurde nichts. */
+  | "abgelehnt"
   | "fremdes_dossier"
   | "export"
   | "abgebrochen"
@@ -963,8 +965,11 @@ export function erstellePlaywrightTreiber(o: TreiberOptionen): PhTreiber {
         if (typeof label === "string" && !(await waehle(seite, PH.energieLabel.id, label))) {
           hinweise.push("Energie-Label nicht gesetzt: Option nicht gefunden.");
         }
-        const beschreibung = wert("beschreibung");
-        if (typeof beschreibung === "string") {
+        const beschreibungRoh = wert("beschreibung");
+        if (typeof beschreibungRoh === "string") {
+          // Auch eine früher gespeicherte Eingabe geht nie länger ins Formular, als es annimmt (Lauf 23, 04.12.2026).
+          const beschreibung = kuerzeBeschreibung(beschreibungRoh);
+          if (beschreibung.length < beschreibungRoh.trim().length) hinweise.push(`Beschreibung auf ${beschreibung.length} Zeichen gekürzt.`);
           const editor = seite.locator(PH.beschreibung).first();
           try {
             await editor.fill(beschreibung);
@@ -1027,7 +1032,11 @@ export function erstellePlaywrightTreiber(o: TreiberOptionen): PhTreiber {
           const meldung = seite.getByRole("alert").first();
           if (await meldung.isVisible().catch(() => false)) {
             const text = (await meldung.innerText().catch(() => "")).slice(0, 200);
-            throw new Abbruch(PH.adresseFehler.test(text) ? "adresse" : "anlegen", `Das Dash lehnt das Formular ab: ${text}`);
+            throw new Abbruch(PH.adresseFehler.test(text) ? "adresse" : PH.textZuLang.test(text) ? "abgelehnt" : "anlegen", `Das Dash lehnt das Formular ab: ${text}`);
+          }
+          // Das echte Dash zeigt die Meldung am Feld, nicht als Hinweisfenster. Das Formular bleibt dann offen.
+          if (await seite.getByText(PH.textZuLang).first().isVisible().catch(() => false)) {
+            throw new Abbruch("abgelehnt", "Das Dash lehnt das Formular ab: Der Text ist zu lang. Das Formular blieb offen, angelegt wurde nichts.");
           }
           if (Date.now() > anlegeFrist) {
             throw new Abbruch("anlegen", "Nach dem Klick auf „Dossier anlegen“ ist keine Dossier-Seite erschienen.");

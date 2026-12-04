@@ -287,7 +287,8 @@ export function starteLauf(d: DossierTeile, id: string, o: { vorhandenesDossier?
   // Am echten Dash kein zweiter Versuch, wenn ein früherer Lauf schon auf "Dossier anlegen" geklickt hat:
   // Dort liegt dann wahrscheinlich ein Dossier, ein neuer Lauf würde ein Duplikat anlegen. Der Weg ist der Hand-Upload.
   // Mit dem Link eines vorhandenen eigenen Dossiers wird nur exportiert. Dann entsteht kein zweites.
-  if (!o.vorhandenesDossier && d.ph.ziel === "echt" && ladeLaeufe(d, id).some((l) => l.schritte.some((s) => s.name === SCHRITT_ANLEGEN))) {
+  // Ein Lauf mit dem Grund "abgelehnt" zählt nicht: Das Formular blieb offen, angelegt wurde nichts.
+  if (!o.vorhandenesDossier && d.ph.ziel === "echt" && ladeLaeufe(d, id).some((l) => l.grund !== "abgelehnt" && l.schritte.some((s) => s.name === SCHRITT_ANLEGEN))) {
     return { ok: false, grund: "doppelt" };
   }
   if (d.phSperre.aktiv) return { ok: false, grund: "belegt" };

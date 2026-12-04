@@ -1,6 +1,6 @@
 {
   "name": "immoboost",
-  "version": "0.10.2",
+  "version": "0.10.3",
   "private": true,
   "description": "ImmoBoost: Anzeigen-Check für Privatverkäufer, lokale Demo (Building Challenge #5, Gruppe 3)",
   "type": "module",

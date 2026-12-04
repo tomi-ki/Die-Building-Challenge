@@ -268,6 +268,21 @@ const VOM_VERKAEUFER = "Vom Verkäufer beim Kauf angegeben. In der Anzeige fehlt
  * geraten: Nennt sie weder die Anzeige noch der Verkäufer, steht das unter "hindernisse" und
  * "fehlt", und ein Mensch übernimmt.
  */
+/**
+ * Längste Beschreibung, die ins Formular geht: 1.999 Zeichen mit Leerzeichen (Angabe des Konto-Inhabers, 04.12.2026).
+ * Am echten Dash gemessen: 2.000 Zeichen lehnt das Formular mit „Der Text ist zu lang“ ab (Lauf 23).
+ */
+export const BESCHREIBUNG_MAX = 1999;
+
+/** Kürzt die Beschreibung auf die Grenze des Formulars, wenn möglich am Zeilen- oder Satzende. */
+export function kuerzeBeschreibung(text: string, max = BESCHREIBUNG_MAX): string {
+  const t = text.trim();
+  if (t.length <= max) return t;
+  const kopf = t.slice(0, max + 1);
+  const schnitt = Math.max(kopf.lastIndexOf("\n"), kopf.lastIndexOf(". ") + 1);
+  return (schnitt > max * 0.6 ? kopf.slice(0, schnitt) : kopf.slice(0, max)).trimEnd();
+}
+
 export function baueDossierEingabe(q: FeldQuelle): DossierEingabe {
   const { eckdaten: e, text } = q;
   const jahr = q.jahr ?? new Date().getFullYear();
@@ -577,7 +592,8 @@ export function baueDossierEingabe(q: FeldQuelle): DossierEingabe {
   }
 
   // ---- Beschreibung und Preis ----
-  const beschreibung = text.trim().slice(0, 2000);
+  const beschreibung = kuerzeBeschreibung(text);
+  const gekuerzt = beschreibung.length < text.trim().length;
   if (beschreibung) {
     setze({
       feld: "beschreibung",
@@ -585,7 +601,9 @@ export function baueDossierEingabe(q: FeldQuelle): DossierEingabe {
       wert: beschreibung,
       anzeige: `Text der Anzeige (${zahlForm.format(beschreibung.length)} Zeichen)`,
       herkunft: "anzeige",
-      grund: "Der Originaltext der Anzeige, unverändert.",
+      grund: gekuerzt
+        ? `Der Originaltext der Anzeige, nach ${zahlForm.format(beschreibung.length)} Zeichen gekürzt: Mehr nimmt das Formular nicht an.`
+        : "Der Originaltext der Anzeige, unverändert.",
     });
   }
   if (e.preis_eur !== null && e.preis_eur > 0) {

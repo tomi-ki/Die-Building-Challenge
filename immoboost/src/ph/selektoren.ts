@@ -39,6 +39,8 @@ export const PH = {
    */
   umfrageHuelle: ".appcues, appcues-container",
   adresseFehler: /nicht spezifisch genug/i,
+  /** Meldung am Feld Beschreibung, gesehen am 04.12.2026 mit 2.000 Zeichen. */
+  textZuLang: /Text ist zu lang/i,
 
   /** Objektart: Auswahlknopf mit dieser Kennung, geklickt wird sein Label. */
   typ: { Wohnung: "propertyType0", Haus: "propertyType1" },

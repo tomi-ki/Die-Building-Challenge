@@ -55,6 +55,7 @@ export const GRUND_TEXT: Record<PhGrund, string> = {
   adresse: "PriceHubble nimmt die Adresse nicht an.",
   trockenlauf: "Probelauf: Das Formular ist ausgefüllt, angelegt wurde nichts.",
   anlegen: "PriceHubble hat das Dossier nicht angelegt.",
+  abgelehnt: "PriceHubble hat das Formular zurückgewiesen. Angelegt wurde nichts, ein neuer Lauf ist möglich.",
   fremdes_dossier: "Die Seite war nicht das eigene Dossier. Das Skript hat sie nicht angefasst.",
   export: "Der Export als PDF ist gescheitert.",
   abgebrochen: "Der Server wurde während des Laufs beendet.",

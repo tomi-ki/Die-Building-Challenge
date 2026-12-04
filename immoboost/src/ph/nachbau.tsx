@@ -61,6 +61,8 @@ export interface NachbauOptionen {
   praefix?: string;
   angemeldet?: boolean;
   exportSperreMs?: number;
+  /** Längste Beschreibung, die das Formular annimmt. Standard 1.999 wie am echten Dash: 2.000 Zeichen lehnt es ab. */
+  textGrenze?: number;
   /** Für Tests: Die Anmeldeseite lädt sich jede Sekunde neu und merkt so, dass der Mensch angemeldet ist. */
   anmeldeseiteLaedtNeu?: boolean;
   /** Für Tests: Die Vorschlagsliste nennt immer diese Adresse, egal was getippt wird. */
@@ -585,6 +587,8 @@ export function erstelleNachbau(o: NachbauOptionen = {}): { app: Hono; zustand: 
     if (text(body.propertyType) === "Haus" && !(Number(text(body.landArea).replace(",", ".")) > 0)) {
       return ablehnen("Bitte geben Sie die Grundstücksfläche an.");
     }
+
+    if (text(body.description).replace(/\r\n/g, "\n").length > (o.textGrenze ?? 1999)) return ablehnen("Der Text ist zu lang");
 
     const felder: Record<string, string> = {};
     for (const [name, wert] of Object.entries(body)) {

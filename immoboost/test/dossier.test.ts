@@ -407,7 +407,25 @@ describe("ADR 0002 Grenzen des Laufs", () => {
     expect(treiber.auftraege).toHaveLength(1);
   });
 
-it("legt am echten Dash kein zweites Dossier an, wenn ein Lauf nach dem Klick auf Anlegen gescheitert ist", async () => {
+it("erlaubt am echten Dash einen neuen Lauf, wenn das Formular nach dem Klick abgelehnt wurde und offen blieb", async () => {
+    const abgelehnt: PhErgebnis = { ok: false, grund: "abgelehnt", detail: "Das Dash lehnt das Formular ab: Der Text ist zu lang.", dossierUrl: null };
+    const treiber = falscherTreiber(abgelehnt, "echt");
+    const a = baueApp({ ordner, treiber, ph: { ziel: "echt" } });
+    const { id, cookies } = await bisAnzeigeFertig(a);
+    await kaufe(a, id, cookies);
+    await lauffertig(a);
+    expect(zustand(a, id)).toBe("mensch_uebernimmt");
+    expect(ladeLaeufe(a.teile, id)[0]!.schritte.map((s) => s.name)).toContain("anlegen_klick");
+
+    // Nichts angelegt, also kein Duplikat möglich: Der Prüfer darf neu starten.
+    treiber.setze(undefined);
+    const res = await sendeAlsPruefer(a, id, "neu-starten", (token) => formular({ _t: token }));
+    expect(res.status).toBe(303);
+    await lauffertig(a);
+    expect(treiber.auftraege).toHaveLength(2);
+  });
+
+  it("legt am echten Dash kein zweites Dossier an, wenn ein Lauf nach dem Klick auf Anlegen gescheitert ist", async () => {
     const export_scheitert: PhErgebnis = { ok: false, grund: "export", detail: "Export gescheitert.", dossierUrl: "https://dash.pricehubble.com/dossier/abc" };
     const treiber = falscherTreiber(export_scheitert, "echt");
     const a = baueApp({ ordner, treiber, ph: { ziel: "echt" } });
