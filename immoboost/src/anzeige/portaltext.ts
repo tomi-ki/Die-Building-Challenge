@@ -21,6 +21,11 @@ const PORTAL_ZEILE: RegExp[] = [
 const istPortalZeile = (zeile: string): boolean => PORTAL_ZEILE.some((m) => m.test(zeile));
 /** true, wenn der Text mindestens eine Zeile des Portals enthält. */
 export const hatPortaltext = (text: string): boolean => text.split(/\r\n?|\n/).some((z) => istPortalZeile(z.trim()));
+/**
+ * Ein Zitat aus der Anzeige für die Anzeige im Dossier und im Report. Ist die Stelle eine Zeile des Portals,
+ * steht statt des Wortlauts nur, woher sie stammt: Der Beleg bleibt, Portalname und Link nicht.
+ */
+export const zitatOhnePortal = (inhalt: string): string => (hatPortaltext(inhalt) ? "eine Zeile, die das Portal angehängt hat" : `„${inhalt}“`);
 const istAufzaehlung = (zeile: string): boolean => /^[-•*]\s/.test(zeile);
 /** „Grundrisse:“ kündigt etwas an. Fällt alles Angekündigte weg, fällt auch die Ankündigung. */
 const kuendigtAn = (zeile: string): boolean => /^[^:]{1,40}:$/.test(zeile);
