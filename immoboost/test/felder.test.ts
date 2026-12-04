@@ -263,6 +263,14 @@ describe("Beschreibung für das Formular", () => {
     expect(String(f.wert).length).toBeLessThanOrEqual(BESCHREIBUNG_MAX);
     expect(f.grund).toContain("gekürzt");
   });
+
+  it("lässt die Zeilen des Portals weg und sagt es (AK53)", () => {
+    const e = lies("Freistehendes Einfamilienhaus.\nMit Garten.\nAnbieter-Objekt-ID: 360294\nDas Portal ist weder Anbieter noch Vermittler der Immobilie.");
+    const f = e.felder.find((x) => x.feld === "beschreibung")!;
+    expect(f.wert).toBe("Freistehendes Einfamilienhaus.\nMit Garten.");
+    expect(f.grund).toContain("ohne die Zeilen des Portals");
+    expect(lies("Freistehendes Einfamilienhaus.").felder.find((x) => x.feld === "beschreibung")!.grund).toContain("unverändert");
+  });
 });
 
 describe("Titel des Dossiers", () => {

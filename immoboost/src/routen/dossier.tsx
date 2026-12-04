@@ -15,6 +15,9 @@ import { ladeWeitergabe } from "../vorgang/weitergabe.js";
 import {
   baueEingabe,
   brauchtMarktwert,
+  exportZiel,
+  starteNurExport,
+  zeigtNachbau,
   brichDossierAb,
   starteNachAbbruch,
   kaufeDossier,
@@ -82,7 +85,7 @@ export function zeigeDossierStatus(c: C, t: AppTeile, v: VorgangAnsicht, status:
       v={v}
       dossier={dossier}
       stand={dossierStand(t, v.id)}
-      nachbau={t.ph.ziel === "nachbau"}
+      nachbau={zeigtNachbau(t, v.id, dossier)}
       token={formularToken(t.geheimnis, c.get("sitzung"))}
       weitergabe={ladeWeitergabe(t, v.id)}
       meldung={meldung}
@@ -237,6 +240,7 @@ export function haengeDossierAn(app: Hono<Umgebung>, t: AppTeile): void {
         nachbau={nachbau}
         belegt={t.phSperre.aktiv !== null}
         brauchtMarktwert={brauchtMarktwert(t, v.id, dossier)}
+        exportZiel={exportZiel(t, v.id)}
         meldung={meldung}
       />,
       status,
@@ -387,7 +391,29 @@ export function haengeDossierAn(app: Hono<Umgebung>, t: AppTeile): void {
         r.grund === "belegt"
           ? "Gerade läuft ein anderer Lauf. Es läuft immer nur einer."
           : r.grund === "doppelt"
-            ? "Ein früherer Lauf hat im Dash schon auf „Dossier anlegen“ geklickt. Ein neuer Lauf würde ein zweites Dossier anlegen. Bitte das Dossier im Dash von Hand als PDF exportieren und hier hochladen."
+            ? "Ein früherer Lauf hat im Dash schon auf „Dossier anlegen“ geklickt. Ein neuer Lauf würde ein zweites Dossier anlegen. Bitte unten „Nur das PDF neu holen“ nehmen oder das Dossier im Dash von Hand als PDF exportieren und hier hochladen."
+            : "In diesem Stand startet kein Lauf.",
+      );
+    }
+    return c.redirect(`/pruefer/${id}`, 303);
+  });
+
+  // Der Export ist gescheitert, das Dossier liegt aber schon im Dash: nur das PDF noch einmal holen, nichts anlegen.
+  app.post("/pruefer/:id/nur-export", async (c) => {
+    const body = await c.req.parseBody();
+    if (!tokenStimmt(t.geheimnis, c.get("sitzung"), body._t)) return abgelaufen(c);
+    const id = c.req.param("id");
+    if (!ladeDossier(t, id)) return nichtGefunden(c);
+    const r = starteNurExport(t, id);
+    if (!r.ok) {
+      return zeigePruefer(
+        c,
+        id,
+        422,
+        r.grund === "belegt"
+          ? "Gerade läuft ein anderer Lauf. Es läuft immer nur einer."
+          : r.grund === "kein_dossier"
+            ? "Zu diesem Vorgang liegt kein Dossier aus einem früheren Lauf vor, aus dem sich das PDF holen ließe."
             : "In diesem Stand startet kein Lauf.",
       );
     }

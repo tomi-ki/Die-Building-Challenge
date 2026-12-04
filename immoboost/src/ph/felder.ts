@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { hatPortaltext, ohnePortaltext } from "../anzeige/portaltext.js";
 import type { Eckdaten } from "../ki/schema.js";
 
 // Feldabbildung Anzeige -> PriceHubble-Formular (AK13).
@@ -592,8 +593,11 @@ export function baueDossierEingabe(q: FeldQuelle): DossierEingabe {
   }
 
   // ---- Beschreibung und Preis ----
-  const beschreibung = kuerzeBeschreibung(text);
-  const gekuerzt = beschreibung.length < text.trim().length;
+  // Zeilen des Portals (Haftungshinweis, Objektnummer, Links) stammen nicht vom Verkäufer und gehen nicht ins Formular.
+  const eigenerText = ohnePortaltext(text);
+  const bereinigt = hatPortaltext(text);
+  const beschreibung = kuerzeBeschreibung(eigenerText);
+  const gekuerzt = beschreibung.length < eigenerText.length;
   if (beschreibung) {
     setze({
       feld: "beschreibung",
@@ -602,8 +606,10 @@ export function baueDossierEingabe(q: FeldQuelle): DossierEingabe {
       anzeige: `Text der Anzeige (${zahlForm.format(beschreibung.length)} Zeichen)`,
       herkunft: "anzeige",
       grund: gekuerzt
-        ? `Der Originaltext der Anzeige, nach ${zahlForm.format(beschreibung.length)} Zeichen gekürzt: Mehr nimmt das Formular nicht an.`
-        : "Der Originaltext der Anzeige, unverändert.",
+        ? `Der Originaltext der Anzeige${bereinigt ? " ohne die Zeilen des Portals" : ""}, nach ${zahlForm.format(beschreibung.length)} Zeichen gekürzt: Mehr nimmt das Formular nicht an.`
+        : bereinigt
+          ? "Der Originaltext der Anzeige ohne die Zeilen des Portals (Haftungshinweis, Objektnummer, Links)."
+          : "Der Originaltext der Anzeige, unverändert.",
     });
   }
   if (e.preis_eur !== null && e.preis_eur > 0) {

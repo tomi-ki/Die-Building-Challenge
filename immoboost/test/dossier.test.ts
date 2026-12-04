@@ -446,6 +446,63 @@ it("erlaubt am echten Dash einen neuen Lauf, wenn das Formular nach dem Klick ab
     expect(zustand(a, id)).toBe("dossier_entwurf");
   });
 
+  it("holt nach einem gescheiterten Export nur das PDF aus dem vorhandenen Dossier (AK54)", async () => {
+    const link = "https://dash.pricehubble.com/dossier/abc/overview";
+    const treiber = falscherTreiber({ ok: false, grund: "export", detail: "Export gescheitert.", dossierUrl: link }, "echt");
+    const a = baueApp({ ordner, treiber, ph: { ziel: "echt" } });
+    const { id, cookies } = await bisAnzeigeFertig(a);
+    await kaufe(a, id, cookies);
+    await lauffertig(a);
+    expect(zustand(a, id)).toBe("mensch_uebernimmt");
+    const seite = await (await alsPruefer(a, `/pruefer/${id}`)).text();
+    expect(seite).toContain(`action="/pruefer/${id}/nur-export"`);
+    expect(seite).toContain("Nur das PDF neu holen");
+
+    treiber.setze(undefined);
+    const res = await sendeAlsPruefer(a, id, "nur-export", (token) => formular({ _t: token }));
+    expect(res.status).toBe(303);
+    await lauffertig(a);
+    // Der zweite Auftrag trägt den Link des ersten Laufs: Der Treiber öffnet genau dieses Dossier und legt nichts an.
+    expect(treiber.auftraege).toHaveLength(2);
+    expect(treiber.auftraege[1]!.vorhandenesDossier).toBe(link);
+    expect(zustand(a, id)).toBe("dossier_entwurf");
+  });
+
+  it("bietet den Nur-Export nicht an, wenn kein Lauf ein Dossier angelegt hat oder der Server woandershin geht (AK54)", async () => {
+    const { a, id, cookies, treiber } = await start();
+    treiber.setze(ADRESSE_SCHEITERT);
+    await kaufe(a, id, cookies);
+    await lauffertig(a);
+    expect(await (await alsPruefer(a, `/pruefer/${id}`)).text()).not.toContain("nur-export");
+    expect((await sendeAlsPruefer(a, id, "nur-export", (token) => formular({ _t: token }))).status).toBe(422);
+    expect(treiber.auftraege).toHaveLength(1);
+
+    // Ein Lauf am echten Dash hat angelegt, der Server läuft danach wieder gegen die nachgebaute Seite.
+    const echt = falscherTreiber({ ok: false, grund: "export", detail: "x", dossierUrl: "https://dash.pricehubble.com/dossier/abc/overview" }, "echt");
+    const b = baueApp({ ordner, treiber: echt, ph: { ziel: "echt" } });
+    const s = await bisAnzeigeFertig(b);
+    await kaufe(b, s.id, s.cookies);
+    await lauffertig(b);
+    (echt as { ziel: string }).ziel = "nachbau";
+    const seite = await (await alsPruefer(b, `/pruefer/${s.id}`)).text();
+    expect(seite).not.toContain(`action="/pruefer/${s.id}/nur-export"`);
+    expect(seite).toContain("im echten Dash");
+    expect((await sendeAlsPruefer(b, s.id, "nur-export", (token) => formular({ _t: token }))).status).toBe(422);
+    expect(echt.auftraege).toHaveLength(1);
+  });
+
+  it("zeigt dem Verkäufer den Hinweis auf die nachgebaute Seite nach der Herkunft seines Dossiers, nicht nach dem Schalter des Servers (AK55)", async () => {
+    const treiber = falscherTreiber(undefined, "echt");
+    const a = baueApp({ ordner, treiber, ph: { ziel: "echt" } });
+    const { id, cookies } = await bisAnzeigeFertig(a);
+    await kaufe(a, id, cookies);
+    await lauffertig(a);
+    expect(zustand(a, id)).toBe("dossier_entwurf");
+    // Der Server läuft nach dem echten Lauf wieder gegen die nachgebaute Seite. Dieses Dossier bleibt echt.
+    (treiber as { ziel: string }).ziel = "nachbau";
+    expect(await (await a.app.request(`/v/${id}/dossier`)).text()).not.toContain("nachgebaute Formularseite");
+  });
+
   it("speichert als Link ins Dash nur eine Webadresse", async () => {
     const { a, id, cookies, treiber } = await start();
     treiber.setze({ ok: false, grund: "export", detail: "x", dossierUrl: "javascript:alert(1)" });

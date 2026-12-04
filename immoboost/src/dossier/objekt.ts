@@ -1,3 +1,4 @@
+import { ohnePortaltext } from "../anzeige/portaltext.js";
 import { STUFEN, type DossierEingabe, type PhFeld } from "../ph/felder.js";
 
 // Die eigenen Seiten „Ihr Objekt“ im Hausdossier (AK49, ADR 0011, Nachtrag). Sie ersetzen die Seiten
@@ -90,5 +91,6 @@ export function baueObjekt(eingabe: DossierEingabe, text: string): ObjektInhalt 
     if (!qualitaet && !zustand) continue;
     raeume.push({ raum: f.name.replace(/^Qualität\s+/, ""), qualitaet, zustand, annahme: f.herkunft === "annahme" || z?.herkunft === "annahme" });
   }
-  return { angaben, raeume, text: gliedereAnzeigentext(text) };
+  // Zeilen des Portals (Haftungshinweis, Objektnummer, Links) gehören nicht ins Dossier des Verkäufers.
+  return { angaben, raeume, text: gliedereAnzeigentext(ohnePortaltext(text)) };
 }
