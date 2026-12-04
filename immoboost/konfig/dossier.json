@@ -1,0 +1,8 @@
+{
+  "hinweis": "Rechenannahmen für den Befund im Hausdossier. Die Kapitalbindung folgt der Methodik Immo-Wizard: 4 % pro Jahr auf den Angebotspreis, als Untergrenze der Kosten des Wartens. Preisempfehlung (AK22, ADR 0008): Der Verhandlungspuffer ist der Aufschlag auf den erwarteten Verkaufspreis, gerundet wird auf volle rundung_eur.",
+  "kapitalbindung_prozent_pa": 4,
+  "preisempfehlung": {
+    "verhandlungspuffer_prozent": 5,
+    "rundung_eur": 1000
+  }
+}

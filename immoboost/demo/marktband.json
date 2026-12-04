@@ -1,0 +1,16 @@
+{
+  "hinweis": "Von Hand gepflegt. Angebotspreise, keine Kaufpreise. Für Orte ohne Eintrag sagt der Check: kein Marktvergleich hinterlegt.",
+  "eintraege": [
+    {
+      "ort": "Erfurt",
+      "plz_praefix": ["990", "991"],
+      "objektart": "Haus zum Kauf",
+      "eur_m2_p25": 3270,
+      "eur_m2_median": 3748,
+      "eur_m2_p75": 4370,
+      "anzahl": 10,
+      "stand": "30.11.2026",
+      "quelle": "eigene Erhebung von Hand, 10 Angebote für Häuser in Erfurt und Umgebung"
+    }
+  ]
+}

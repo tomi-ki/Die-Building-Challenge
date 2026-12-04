@@ -1,0 +1,107 @@
+{
+  "hinweis": "Festes Muster für die Stufe Musterexposé. Dieses Haus gibt es nicht. Alle Angaben sind erfunden, alle Bilder mit einem Bildgenerator erzeugt (docs/bildnachweise.md). Das Muster erfüllt sichtbar alle 8 Prüfbereiche des Checks.",
+  "titel": "Familienhaus mit Garten am Stadtrand",
+  "unterzeile": "Einfamilienhaus in Musterstadt, 145 m², 6 Zimmer, sofort frei",
+  "preis": "Kaufpreis 498.000 €",
+  "preisZusatz": "3.434 € je m² Wohnfläche",
+  "titelbild": "muster-abend.jpg",
+  "titelbildUnter": "Straßenansicht am Abend",
+  "leiste": [
+    { "symbol": "flaeche", "name": "Wohnfläche", "wert": "145 m²" },
+    { "symbol": "grundstueck", "name": "Grundstück", "wert": "610 m²" },
+    { "symbol": "zimmer", "name": "Zimmer", "wert": "6" },
+    { "symbol": "baujahr", "name": "Baujahr", "wert": "1984" },
+    { "symbol": "energie", "name": "Energieklasse", "wert": "D" },
+    { "symbol": "kalender", "name": "Frei ab", "wert": "sofort" }
+  ],
+  "galerie": [
+    { "datei": "muster-aussen.jpg", "unter": "Straßenansicht mit Garage und Einfahrt" },
+    { "datei": "muster-garten.jpg", "unter": "Gartenseite mit Terrasse nach Südwesten" },
+    { "datei": "muster-wohnen-soll.jpg", "unter": "Wohnzimmer, Einrichtungsvorschlag" },
+    { "datei": "muster-kueche-soll.jpg", "unter": "Küche mit Essbereich, Einrichtungsvorschlag" },
+    { "datei": "muster-bad.jpg", "unter": "Bad im Dachgeschoss, erneuert 2012" },
+    { "datei": "muster-schlafen-soll.jpg", "unter": "Schlafzimmer, Einrichtungsvorschlag" },
+    { "datei": "muster-kind-soll.jpg", "unter": "Kinderzimmer 1, Einrichtungsvorschlag" },
+    { "datei": "muster-wohnen-ist.jpg", "unter": "Wohnzimmer, wie es heute ist" },
+    { "datei": "muster-kueche-ist.jpg", "unter": "Küche, wie sie heute ist" },
+    { "datei": "muster-schlafen-ist.jpg", "unter": "Schlafzimmer, wie es heute ist" },
+    { "datei": "muster-kind-ist.jpg", "unter": "Kinderzimmer 1, wie es heute ist" }
+  ],
+  "haus": {
+    "text": [
+      "Ein freistehendes Einfamilienhaus für eine Familie mit zwei bis drei Kindern. Wohnen, Essen und Küche liegen im Erdgeschoss auf einer Ebene, mit direktem Zugang zu Terrasse und Garten.",
+      "Die Eigentümer haben das Haus selbst bewohnt und laufend instand gehalten. Jede größere Erneuerung ist mit Jahr und Rechnung belegt. Die Räume sind leer geräumt und sofort beziehbar."
+    ],
+    "staerken": [
+      { "symbol": "sonne", "text": "Photovoltaik auf dem Dach" },
+      { "symbol": "garten", "text": "Garten und Terrasse nach Südwesten" },
+      { "symbol": "garage", "text": "Garage und ein Stellplatz" },
+      { "symbol": "schule", "text": "Grundschule zu Fuß erreichbar" }
+    ],
+    "nicht": "Was das Haus nicht hat: keinen Keller-Wohnraum, kein Gäste-Bad im Erdgeschoss, die Heizung läuft mit Gas."
+  },
+  "modernisierungen": [
+    { "jahr": "2021", "symbol": "sonne", "was": "Photovoltaik-Anlage auf dem Dach", "zusatz": "Rechnung liegt vor" },
+    { "jahr": "2019", "symbol": "heizung", "was": "Gas-Brennwertheizung", "zusatz": "Wartungsprotokolle liegen vor" },
+    { "jahr": "2016", "symbol": "fenster", "was": "Fenster mit Dreifachverglasung", "zusatz": "alle Räume" },
+    { "jahr": "2012", "symbol": "schild", "was": "Bad im Dachgeschoss", "zusatz": "mit Wanne und Dusche" },
+    { "jahr": "2008", "symbol": "dach", "was": "Dach neu eingedeckt und gedämmt", "zusatz": "Rechnung liegt vor" }
+  ],
+  "etagen": [
+    {
+      "name": "Erdgeschoss",
+      "flaeche": "78,6 m²",
+      "plan": "muster-grundriss-eg.svg",
+      "ansicht": "muster-grundriss-eg-3d.jpg",
+      "raeume": ["Wohnzimmer 25,6 m²", "Essbereich 19,2 m²", "Küche 8,2 m²", "Arbeitszimmer 11,9 m²", "Diele 9,3 m²", "Gäste-WC 2,0 m²", "Abstellraum 2,4 m²"]
+    },
+    {
+      "name": "Dachgeschoss",
+      "flaeche": "66,7 m²",
+      "plan": "muster-grundriss-dg.svg",
+      "ansicht": "muster-grundriss-dg-3d.jpg",
+      "raeume": ["Schlafzimmer 17,4 m²", "Kinderzimmer 1 9,6 m²", "Kinderzimmer 2 10,6 m²", "Kinderzimmer 3 10,2 m²", "Bad 7,9 m²", "Flur 9,8 m²", "Abstellkammer 1,2 m²"]
+    }
+  ],
+  "aussen": "Keller mit Heizungsraum, Waschküche und zwei Lagerräumen. Außen: Terrasse nach Südwesten, Garten, Garage, ein Stellplatz.",
+  "paare": [
+    { "raum": "Wohnzimmer", "ist": "muster-wohnen-ist.jpg", "soll": "muster-wohnen-soll.jpg", "text": "25,6 m² mit Parkett und Zugang zur Terrasse." },
+    { "raum": "Küche mit Essbereich", "ist": "muster-kueche-ist.jpg", "soll": "muster-kueche-soll.jpg", "text": "Einbauküche bleibt im Haus, Essplatz für sechs Personen." },
+    { "raum": "Schlafzimmer", "ist": "muster-schlafen-ist.jpg", "soll": "muster-schlafen-soll.jpg", "text": "17,4 m² im Dachgeschoss, Fenster nach Westen." },
+    { "raum": "Kinderzimmer 1", "ist": "muster-kind-ist.jpg", "soll": "muster-kind-soll.jpg", "text": "9,6 m² mit Dachfenster zum Garten." }
+  ],
+  "energie": {
+    "klasse": "D",
+    "tabelle": [
+      ["Art des Ausweises", "Verbrauchsausweis"],
+      ["Endenergieverbrauch", "112 kWh je m² und Jahr"],
+      ["Energieträger", "Erdgas"],
+      ["Baujahr laut Ausweis", "1984"],
+      ["Energieeffizienzklasse", "D"]
+    ]
+  },
+  "lage": {
+    "text": "Ruhige Anliegerstraße am Stadtrand, Tempo 30. Die Wege sind selbst gegangen und gemessen.",
+    "wege": [
+      { "symbol": "schule", "ziel": "Grundschule", "weg": "6 Minuten zu Fuß" },
+      { "symbol": "mensch", "ziel": "Kindergarten", "weg": "4 Minuten zu Fuß" },
+      { "symbol": "einkauf", "ziel": "Supermarkt", "weg": "8 Minuten zu Fuß" },
+      { "symbol": "bus", "ziel": "Bushaltestelle", "weg": "2 Minuten zu Fuß" }
+    ]
+  },
+  "unterlagen": ["Grundriss beider Etagen", "Energieausweis", "Flurkarte", "Wohnflächenberechnung", "Grundbuchauszug", "Rechnungen der Modernisierungen"],
+  "besichtigung": {
+    "text": "Feste Termine jeden Samstag von 10 bis 12 Uhr und nach Absprache. Bitte melden Sie sich mit Ihrem Wunschtermin.",
+    "kontakt": "Antwort innerhalb eines Tages, werktags auch abends."
+  },
+  "pruefpunkte": {
+    "titel": { "bereich": "titel", "text": "Der Titel nennt Hausart, Ort, Fläche und Zimmer. Niemand muss raten." },
+    "bildwelt": { "bereich": "bildwelt", "text": "Zuerst die Hausfront, dann jedes Zimmer, jedes Bild mit Unterschrift, dazu der Grundriss." },
+    "story": { "bereich": "story", "text": "Der Text sagt, für wen das Haus passt, und nennt auch, was es nicht hat." },
+    "hard_facts": { "bereich": "hard_facts", "text": "Fläche, Grundstück, Zimmer und Baujahr stehen oben, jede Erneuerung mit Jahr." },
+    "preis": { "bereich": "preis", "text": "Der Preis steht da, mit Preis je m², und lässt sich mit dem Markt vergleichen." },
+    "vertrauen": { "bereich": "vertrauen", "text": "Alle Pflichtangaben aus dem Energieausweis stehen in der Anzeige." },
+    "unterlagen": { "bereich": "unterlagen", "text": "Alle Unterlagen sind genannt und werden auf Anfrage geschickt." },
+    "kanal": { "bereich": "kanal", "text": "Feste Besichtigungstermine und eine zugesagte Antwortzeit halten die Anzeige lebendig." }
+  }
+}

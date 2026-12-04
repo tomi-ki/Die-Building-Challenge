@@ -1,0 +1,54 @@
+{
+  "hinweis": "Von Hand geschriebene neue Fassung der Beispiel-Anzeige. Feste Antwort für die Demo ohne KI-Schlüssel.",
+  "titel": "Einfamilienhaus in Erfurt, 140 m², 5 Zimmer, Garten und Garage",
+  "absaetze": [
+    {
+      "ueberschrift": "Für wen dieses Haus passt",
+      "text": "Freistehendes Einfamilienhaus in ruhiger Lage in Erfurt, mit Blick auf die Stadt. Mit 5 Zimmern, 2 Bädern und einem großen Garten passt es gut für eine Familie. Schule und Einkaufen sind in der Nähe, und in die Stadt ist es nicht weit."
+    },
+    {
+      "ueberschrift": "Das Haus in Zahlen",
+      "text": "Wohnfläche ca. 140 m², Grundstück 620 m², Baujahr 1978. 5 Zimmer, 2 Bäder, Garten mit Terrasse, Garage und ein Stellplatz. Die Küche bleibt im Haus."
+    },
+    {
+      "ueberschrift": "Zustand und Technik",
+      "text": "Wir haben das Haus selbst bewohnt und immer gepflegt. Geheizt wird mit Gas. [Bitte ergänzen: Einbaujahr der Heizung] [Bitte ergänzen: was wann erneuert wurde, zum Beispiel Fenster, Dach und Bäder mit Jahr]"
+    },
+    {
+      "ueberschrift": "Energieausweis",
+      "text": "[Bitte ergänzen: Art des Energieausweises, Kennwert, Energieträger, Baujahr laut Ausweis und Energieklasse]"
+    },
+    {
+      "ueberschrift": "Warum wir verkaufen",
+      "text": "Unsere Kinder sind aus dem Haus, und für uns ist es zu groß geworden. Deshalb geben wir es in neue Hände."
+    },
+    {
+      "ueberschrift": "Besichtigung und Unterlagen",
+      "text": "Preis: 485.000 € Verhandlungsbasis. [Bitte ergänzen: zwei feste Besichtigungstermine mit Datum und Uhrzeit] [Bitte ergänzen: welche Unterlagen Sie auf Anfrage schicken, zum Beispiel Grundriss, Energieausweis und Flurkarte]"
+    }
+  ],
+  "bildreihenfolge": [
+    {
+      "nummer": 1,
+      "grund": "Die Außenansicht zeigt sofort, um welches Haus es geht. Am besten bei Sonne und ohne Mülltonne neu aufnehmen."
+    },
+    {
+      "nummer": 2,
+      "grund": "Fast dieselbe Aufnahme wie das erste Bild. Ersetzen Sie sie durch ein Foto von der Gartenseite."
+    }
+  ],
+  "fehlende_motive": [
+    "Wohnzimmer",
+    "Küche",
+    "Garten mit Terrasse",
+    "Bad",
+    "Grundriss als Bild"
+  ],
+  "offene_angaben": [
+    "Einbaujahr der Heizung",
+    "Erneuerungen mit Jahr: Fenster, Dach, Bäder",
+    "Pflichtangaben aus dem Energieausweis",
+    "Zwei feste Besichtigungstermine",
+    "Unterlagen, die Sie auf Anfrage schicken"
+  ]
+}

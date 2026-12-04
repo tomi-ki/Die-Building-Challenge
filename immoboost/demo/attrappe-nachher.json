@@ -1,0 +1,124 @@
+{
+  "hinweis": "Feste Antwort der Nachher-Prüfung für die neue Fassung der Beispiel-Anzeige. Die Bildwelt wird vom Code durch die erste Bewertung ersetzt.",
+  "eckdaten": {
+    "titel": "Einfamilienhaus in Erfurt, 140 m², 5 Zimmer, Garten und Garage",
+    "objektart": "Einfamilienhaus",
+    "ort": "Erfurt",
+    "plz": "99089",
+    "preis_eur": 485000,
+    "wohnflaeche_m2": 140,
+    "grundstueck_m2": 620,
+    "zimmer": 5,
+    "baujahr": 1978,
+    "heizung": "Gasheizung",
+    "energieausweis": "fehlt"
+  },
+  "kurzurteil": "Titel und Aufbau sind jetzt klar und sprechen Familien an. Die Lücken bei Heizung, Energieausweis und Unterlagen bremsen noch.",
+  "bereiche": [
+    {
+      "bereich": "titel",
+      "punkte": 9,
+      "begruendung": "Der Titel nennt Objektart, Ort, Wohnfläche, Zimmer und zwei starke Merkmale. So findet ihn, wer nach einem Haus in Erfurt sucht.",
+      "belege": [
+        {
+          "art": "zitat",
+          "inhalt": "Einfamilienhaus in Erfurt, 140 m², 5 Zimmer, Garten und Garage"
+        }
+      ],
+      "hebel": "Der Titel passt. Lassen Sie ihn so stehen.",
+      "aufwand": "gering"
+    },
+    {
+      "bereich": "bildwelt",
+      "punkte": 0,
+      "begruendung": "Nicht neu bewertet, die Bilder sind unverändert.",
+      "belege": [],
+      "hebel": "Die Bildwelt wird aus der ersten Prüfung übernommen.",
+      "aufwand": "mittel"
+    },
+    {
+      "bereich": "story",
+      "punkte": 8,
+      "begruendung": "Der erste Absatz sagt, für wen das Haus passt, und der Text hat einen klaren Aufbau mit Überschriften.",
+      "belege": [
+        {
+          "art": "zitat",
+          "inhalt": "passt es gut für eine Familie"
+        }
+      ],
+      "hebel": "Ergänzen Sie einen Satz dazu, was Ihnen an dem Haus am meisten gefallen hat.",
+      "aufwand": "gering"
+    },
+    {
+      "bereich": "hard_facts",
+      "punkte": 6,
+      "begruendung": "Die Zahlen stehen jetzt geordnet in einem Absatz. Das Alter der Heizung und die Erneuerungen sind als Lücken markiert, aber noch nicht gefüllt.",
+      "belege": [
+        {
+          "art": "zitat",
+          "inhalt": "Wohnfläche ca. 140 m², Grundstück 620 m², Baujahr 1978"
+        },
+        {
+          "art": "zitat",
+          "inhalt": "Bitte ergänzen: Einbaujahr der Heizung"
+        }
+      ],
+      "hebel": "Füllen Sie die beiden Lücken zu Heizung und Erneuerungen mit Jahreszahlen.",
+      "aufwand": "gering"
+    },
+    {
+      "bereich": "preis",
+      "punkte": 8,
+      "begruendung": "485.000 € bei 140 m² sind rund 3.464 € je Quadratmeter. Das liegt im Marktband für Erfurt zwischen 3.270 und 4.370 € je Quadratmeter.",
+      "belege": [
+        {
+          "art": "zitat",
+          "inhalt": "Preis: 485.000 €"
+        }
+      ],
+      "hebel": "Der Preis passt zum Markt. Lassen Sie ihn stehen und begründen Sie ihn mit den gefüllten Lücken.",
+      "aufwand": "gering"
+    },
+    {
+      "bereich": "vertrauen",
+      "punkte": 5,
+      "begruendung": "Die Anzeige hat jetzt einen eigenen Absatz für den Energieausweis. Die Pflichtangaben selbst fehlen noch.",
+      "belege": [
+        {
+          "art": "zitat",
+          "inhalt": "Bitte ergänzen: Art des Energieausweises"
+        }
+      ],
+      "hebel": "Tragen Sie die Angaben aus dem Energieausweis ein. Haben Sie keinen, beantragen Sie ihn vor der ersten Besichtigung.",
+      "aufwand": "mittel"
+    },
+    {
+      "bereich": "unterlagen",
+      "punkte": 4,
+      "begruendung": "Die Anzeige sieht Unterlagen auf Anfrage vor. Welche es gibt, steht noch nicht da.",
+      "belege": [
+        {
+          "art": "zitat",
+          "inhalt": "Bitte ergänzen: welche Unterlagen Sie auf Anfrage schicken"
+        }
+      ],
+      "hebel": "Nennen Sie die Unterlagen, die Sie haben, und laden Sie den Grundriss als Bild hoch.",
+      "aufwand": "mittel"
+    },
+    {
+      "bereich": "kanal",
+      "punkte": 6,
+      "begruendung": "Der Hinweis auf das Alter der Anzeige ist weg. Feste Besichtigungstermine sind vorgesehen, aber noch nicht eingetragen.",
+      "belege": [
+        {
+          "art": "zitat",
+          "inhalt": "Bitte ergänzen: zwei feste Besichtigungstermine"
+        }
+      ],
+      "hebel": "Tragen Sie zwei Termine ein und stellen Sie die Anzeige neu ein, damit sie wieder oben steht.",
+      "aufwand": "gering"
+    }
+  ],
+  "fragen": [],
+  "bilder": []
+}

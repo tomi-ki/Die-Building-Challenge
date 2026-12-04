@@ -1,0 +1,8 @@
+{
+  "hinweis": "Bildwerkstatt (AK34, ADR 0010): Preise je Erzeugung in Higgsfield-Credits, gemessen am 03.12.2026 in 2K. Der Tagesdeckel steht in der .env (BILDER_CREDITS_PRO_TAG, Standard 100). max_je_dossier zählt jede Erzeugung, auch verworfene.",
+  "max_je_dossier": 12,
+  "modelle": {
+    "seedream_5_5": { "name": "Seedream 5.5", "credits": 1.5 },
+    "nano_banana_pro": { "name": "Nano Banana Pro", "credits": 2 }
+  }
+}

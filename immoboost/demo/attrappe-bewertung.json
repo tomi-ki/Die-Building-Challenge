@@ -1,0 +1,212 @@
+{
+  "eckdaten": {
+    "titel": "Freistehendes Einfamilienhaus mit Blick auf die Stadt",
+    "objektart": "Einfamilienhaus",
+    "ort": "Erfurt",
+    "plz": "99089",
+    "preis_eur": 485000,
+    "wohnflaeche_m2": 140,
+    "grundstueck_m2": 620,
+    "zimmer": 5,
+    "baujahr": 1978,
+    "heizung": "Gasheizung",
+    "energieausweis": "fehlt"
+  },
+  "kurzurteil": "Die Eckdaten sind solide und der Preis liegt im üblichen Bereich. Titel, Fotos und fehlende Unterlagen kosten Sie Anfragen.",
+  "bereiche": [
+    {
+      "bereich": "titel",
+      "punkte": 3,
+      "begruendung": "Der Titel nennt weder den Ort noch die Wohnfläche. Wer nach einem Haus in Erfurt mit 140 m² sucht, erkennt Ihr Angebot in der Trefferliste nicht.",
+      "belege": [
+        {
+          "art": "zitat",
+          "inhalt": "Freistehendes Einfamilienhaus mit Blick auf die Stadt"
+        }
+      ],
+      "hebel": "Nennen Sie im Titel Ort und Wohnfläche, zum Beispiel: Einfamilienhaus in Erfurt, 140 m², 5 Zimmer, Garten und Garage.",
+      "aufwand": "gering"
+    },
+    {
+      "bereich": "bildwelt",
+      "punkte": 4,
+      "begruendung": "Die zwei Fotos zeigen das Haus von außen, beide fast aus demselben Winkel und bei grauem Himmel. Auf Bild 1 steht die Mülltonne im Vordergrund. Küche, Wohnzimmer und Garten sieht man nicht.",
+      "belege": [
+        {
+          "art": "motiv_fehlt",
+          "inhalt": "Küche"
+        },
+        {
+          "art": "motiv_fehlt",
+          "inhalt": "Wohnzimmer"
+        },
+        {
+          "art": "bild",
+          "inhalt": "1"
+        },
+        {
+          "art": "bild",
+          "inhalt": "2"
+        }
+      ],
+      "hebel": "Fotografieren Sie das Haus bei Sonne und ohne Mülltonne neu und ergänzen Sie helle Fotos von Küche, Wohnzimmer und Garten.",
+      "aufwand": "mittel"
+    },
+    {
+      "bereich": "story",
+      "punkte": 5,
+      "begruendung": "Der Grund für den Verkauf ist ehrlich und macht die Anzeige persönlich. Es fehlt aber ein Satz dazu, für wen das Haus passt.",
+      "belege": [
+        {
+          "art": "zitat",
+          "inhalt": "da die Kinder aus dem Haus sind und es uns zu groß geworden ist"
+        }
+      ],
+      "hebel": "Schreiben Sie in zwei Sätzen, für wen das Haus passt, etwa für Familien: fünf Zimmer, Garten, Schule in der Nähe.",
+      "aufwand": "gering"
+    },
+    {
+      "bereich": "hard_facts",
+      "punkte": 6,
+      "begruendung": "Wohnfläche, Grundstück, Zimmer und Baujahr stehen da. Es fehlt, was seit 1978 erneuert wurde und wie alt die Heizung ist.",
+      "belege": [
+        {
+          "art": "zitat",
+          "inhalt": "Wohnfläche ca. 140 m², Grundstück 620 m²"
+        },
+        {
+          "art": "zitat",
+          "inhalt": "Baujahr 1978"
+        },
+        {
+          "art": "fehlt",
+          "inhalt": "erneuert"
+        }
+      ],
+      "hebel": "Geben Sie an, was wann erneuert wurde: Heizung, Fenster, Dach und Bäder, jeweils mit Jahr.",
+      "aufwand": "gering"
+    },
+    {
+      "bereich": "preis",
+      "punkte": 8,
+      "begruendung": "485.000 € bei 140 m² sind rund 3.464 € je Quadratmeter. Das liegt im Marktband für Erfurt zwischen 3.270 und 4.370 € je Quadratmeter.",
+      "belege": [
+        {
+          "art": "zitat",
+          "inhalt": "Preis: 485.000 € VB"
+        }
+      ],
+      "hebel": "Der Preis passt zum Markt. Begründen Sie ihn mit zwei bis drei Stärken, damit Interessenten nicht als Erstes handeln.",
+      "aufwand": "gering"
+    },
+    {
+      "bereich": "vertrauen",
+      "punkte": 4,
+      "begruendung": "Der Zustand wird nur allgemein beschrieben. Angaben aus dem Energieausweis fehlen, obwohl sie in einer Immobilienanzeige Pflicht sind.",
+      "belege": [
+        {
+          "art": "zitat",
+          "inhalt": "Das Haus ist in einem guten Zustand und wurde immer gepflegt"
+        },
+        {
+          "art": "fehlt",
+          "inhalt": "Energieausweis"
+        }
+      ],
+      "hebel": "Nennen Sie die Pflichtangaben aus dem Energieausweis und belegen Sie den Zustand mit Jahreszahlen statt mit dem Wort gepflegt.",
+      "aufwand": "mittel"
+    },
+    {
+      "bereich": "unterlagen",
+      "punkte": 3,
+      "begruendung": "Die Anzeige nennt keine Unterlagen. Ohne Grundriss können sich Interessenten das Haus nicht vorstellen und fragen seltener an.",
+      "belege": [
+        {
+          "art": "fehlt",
+          "inhalt": "Grundriss"
+        },
+        {
+          "art": "fehlt",
+          "inhalt": "Energieausweis"
+        }
+      ],
+      "hebel": "Laden Sie einen Grundriss als Bild hoch und bieten Sie Energieausweis und Flurkarte auf Anfrage an.",
+      "aufwand": "mittel"
+    },
+    {
+      "bereich": "kanal",
+      "punkte": 5,
+      "begruendung": "Die Anzeige steht seit September online und wirkt dadurch alt. Besichtigungen gibt es nur auf Nachfrage, ein fester Termin fehlt.",
+      "belege": [
+        {
+          "art": "zitat",
+          "inhalt": "Online seit September"
+        },
+        {
+          "art": "zitat",
+          "inhalt": "Besichtigung nach Absprache"
+        }
+      ],
+      "hebel": "Stellen Sie die überarbeitete Anzeige neu ein und nennen Sie zwei feste Besichtigungstermine.",
+      "aufwand": "gering"
+    }
+  ],
+  "fragen": [
+    {
+      "frage": "Wann wurde die Gasheizung eingebaut, und wie hoch sind die Heizkosten im Jahr?",
+      "beleg": {
+        "art": "zitat",
+        "inhalt": "Die Heizung ist eine Gasheizung"
+      }
+    },
+    {
+      "frage": "Gibt es einen Energieausweis, und welche Energieklasse hat das Haus?",
+      "beleg": {
+        "art": "fehlt",
+        "inhalt": "Energieausweis"
+      }
+    },
+    {
+      "frage": "Was wurde seit dem Bau erneuert: Dach, Fenster, Leitungen, Bäder?",
+      "beleg": {
+        "art": "zitat",
+        "inhalt": "Baujahr 1978"
+      }
+    },
+    {
+      "frage": "Gibt es einen Grundriss, und wie verteilen sich die Zimmer auf die Etagen?",
+      "beleg": {
+        "art": "fehlt",
+        "inhalt": "Grundriss"
+      }
+    },
+    {
+      "frage": "Wie alt ist die Küche, und ist sie im Preis enthalten?",
+      "beleg": {
+        "art": "zitat",
+        "inhalt": "Die Küche bleibt drin"
+      }
+    },
+    {
+      "frage": "Die Anzeige läuft schon länger: Gab es Besichtigungen, und woran sind sie gescheitert?",
+      "beleg": {
+        "art": "zitat",
+        "inhalt": "Online seit September"
+      }
+    }
+  ],
+  "bilder": [
+    {
+      "nummer": 1,
+      "motiv": "Außenansicht",
+      "qualitaet": "mittel",
+      "hinweis": "grauer Himmel, Mülltonne im Vordergrund"
+    },
+    {
+      "nummer": 2,
+      "motiv": "Außenansicht",
+      "qualitaet": "schwach",
+      "hinweis": "fast dieselbe Aufnahme wie Bild 1"
+    }
+  ]
+}

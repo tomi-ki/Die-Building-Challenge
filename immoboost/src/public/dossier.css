@@ -1,0 +1,119 @@
+/* Hausdossier aus einem Guss (0.10.0, ADR 0011). Hängt hinter druck.css und gilt nur für Dokumente mit
+   <body class="dossier">: Der Report (druck.css allein) bleibt, wie er ist. Vorbild ist das Musterexposé der Website:
+   Bild über die ganze Breite, Karten in Creme, Petrol für Überschriften, Terrakotta als Akzent. */
+body.dossier { background: transparent; font-size: 10pt; }
+.dossier h1 { font-size: 22pt; margin: 0 0 6pt; }
+.dossier h2 { position: relative; font-size: 14.5pt; margin: 17pt 0 7pt; padding-top: 8pt; }
+.dossier h2::before { content: ""; position: absolute; top: 0; left: 0; width: 26pt; height: 2.2pt; border-radius: 2pt; background: #a84b25; }
+.dossier .abschnitt > .ueber { letter-spacing: 0.12em; margin-bottom: 4pt; }
+.dossier .abschnitt > .ueber::before { content: ""; display: inline-block; width: 14pt; height: 1.6pt; margin-right: 6pt; vertical-align: middle; background: #a84b25; }
+.dossier .banner { border-radius: 8pt; }
+.dossier .weiter { margin: 10pt 0 0; padding: 7pt 10pt; border-radius: 0 8pt 8pt 0; border-left: 3pt solid #a84b25; background: #e2edf0; color: #093d4b; font-size: 9pt; }
+
+/* Vorlage für Kopf und Fußlinie: liegt auf jeder Seite ab Seite 2 (src/pdf/zusammen.ts). */
+.dossier .rahmen-seite { position: relative; height: 297mm; overflow: hidden; }
+.dossier .rahmen-kopf { position: absolute; top: 8.5mm; left: 14mm; right: 14mm; display: flex; justify-content: space-between; align-items: center; padding-bottom: 2.6mm; border-bottom: 1.1pt solid #093d4b; color: #6e5b4e; font-size: 8.5pt; letter-spacing: 0.04em; }
+.dossier .rahmen-kopf .marke-logo { height: 15pt; }
+.dossier .rahmen-fuss { position: absolute; left: 14mm; right: 14mm; bottom: 12.6mm; border-top: 1px solid #e8dccb; }
+
+/* Deckblatt: oben das Bild über die ganze Breite, darauf Objekt und die Karte mit Marktwert und Spanne. */
+.dossier .titelseite { height: 297mm; padding: 0; display: grid; grid-template-rows: 132mm 1fr; gap: 0; background: #fbf5ec; overflow: hidden; }
+.dossier .titelseite-ohne-bild { grid-template-rows: 112mm 1fr; padding-top: 0; gap: 0; }
+.dossier .deck-bild { position: relative; overflow: hidden; background: linear-gradient(135deg, #093d4b 0%, #0f5566 60%, #1b6f80 100%); }
+.dossier .deck-foto { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.dossier .deck-schleier { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 32, 40, 0.62) 0%, rgba(6, 32, 40, 0) 26%, rgba(6, 32, 40, 0) 42%, rgba(6, 32, 40, 0.9) 100%); }
+.dossier .deck-kopf { position: absolute; top: 11mm; left: 16mm; right: 16mm; display: flex; justify-content: space-between; align-items: center; color: #fff; font-size: 9pt; letter-spacing: 0.04em; }
+.dossier .deck-kopf .marke-logo { height: 22pt; }
+.dossier .deck-bild > .lf-vermerk { left: auto; bottom: auto; right: 16mm; top: 25mm; font-size: 8pt; padding: 2pt 9pt; }
+.dossier .deck-titel { position: absolute; left: 16mm; right: 86mm; bottom: 12mm; color: #fff; }
+.dossier .deck-bild:not(:has(.deck-wert)) .deck-titel { right: 16mm; }
+.dossier .deck-marke { display: inline-block; margin: 0 0 6pt; padding: 2pt 9pt; border-radius: 99pt; background: #a84b25; color: #fff; font-size: 7.5pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.dossier .deck-titel h1 { margin: 0 0 4pt; color: #fff; font-size: 25pt; line-height: 1.1; text-shadow: 0 1pt 8pt rgba(0, 0, 0, 0.35); }
+.dossier .deck-titel .titel-ort { margin: 0; color: rgba(255, 255, 255, 0.92); font-size: 12pt; }
+.dossier .deck-wert { position: absolute; right: 16mm; bottom: 12mm; width: 64mm; display: flex; flex-direction: column; gap: 1pt; padding: 9pt 12pt 10pt; border-radius: 10pt; background: #fffdf9; box-shadow: 0 8pt 22pt -8pt rgba(0, 0, 0, 0.55); }
+.dossier .deck-wert .k-zahl { font-size: 23pt; color: #093d4b; }
+.dossier .deck-unten { display: flex; flex-direction: column; gap: 4.2mm; min-height: 0; padding: 8mm 16mm 11mm; }
+.dossier .deck-unten > * { flex-shrink: 0; }
+.dossier .deck-unten .titel-inhalt h2 { margin-top: 0; }
+.dossier .deck-unten .leitsatz, .dossier .deck-unten .ehrlich-gross, .dossier .deck-unten .vermerk { margin: 0; }
+.dossier .deck-unten .ehrlich-gross { padding: 6pt 10pt; background: #fff; border-radius: 0 6pt 6pt 0; font-size: 12pt; }
+.dossier .deck-unten .titel-inhalt { margin-top: auto; border-color: #e3d5c0; border-radius: 10pt; background: #fffdf9; }
+
+/* Eckdaten als Kacheln: auf dem Deckblatt und am Anfang von Teil 2. Die Linien sind der Grund zwischen den Kacheln. */
+.dossier .fakten { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid #e3d5c0; border-radius: 8pt; background: #fffdf9; overflow: hidden; break-inside: avoid; }
+.dossier .fakt { display: flex; flex-direction: column; gap: 1pt; padding: 6pt 10pt 7pt; box-shadow: 0 0 0 0.5px #e3d5c0; }
+.dossier .fakt-eigen { background: #fbece4; }
+.dossier .fakt-eigen .fakt-wert { color: #8a3c1c; }
+.dossier .fakt-wert { font-family: "Fraunces", Georgia, "Times New Roman", serif; font-weight: 600; font-size: 12.5pt; line-height: 1.2; color: #093d4b; }
+.dossier .fakt-fehlt .fakt-wert { font-family: inherit; font-size: 9pt; color: #8a1b1f; }
+
+/* Wert-Seite: Marktwert groß, daneben die Spanne als Balken. */
+.dossier .wert-held { display: grid; grid-template-columns: 0.9fr 1.1fr; margin: 8pt 0 4pt; border-radius: 10pt; overflow: hidden; break-inside: avoid; }
+.dossier .wert-zahl { display: flex; flex-direction: column; justify-content: center; gap: 3pt; padding: 14pt 18pt; background: #093d4b; color: #fff; }
+.dossier .wert-zahl .k-name { color: #b9d3da; }
+.dossier .wert-zahl .k-zusatz { color: #d6e6ea; }
+.dossier .wert-gross { font-family: "Fraunces", Georgia, "Times New Roman", serif; font-weight: 600; font-size: 31pt; line-height: 1.05; letter-spacing: -0.01em; }
+.dossier .wert-spanne { display: flex; flex-direction: column; justify-content: center; gap: 4pt; padding: 11pt 18pt; background: #e2edf0; }
+.dossier .wert-spanne .k-name { color: #2a5a68; }
+.dossier .spanne-bahn { position: relative; height: 9pt; margin: 11pt 8pt 3pt; border-radius: 99pt; background: linear-gradient(90deg, #9fc0c9, #093d4b); }
+.dossier .spanne-wert { position: absolute; top: 50%; width: 15pt; height: 15pt; margin: -7.5pt 0 0 -7.5pt; border-radius: 50%; background: #fff; border: 3.5pt solid #a84b25; }
+.dossier .spanne-anzeige { position: absolute; top: -9pt; width: 0; height: 0; margin-left: -4.5pt; border-left: 4.5pt solid transparent; border-right: 4.5pt solid transparent; border-top: 7pt solid #3a2a20; }
+.dossier .spanne-enden { display: flex; justify-content: space-between; font-size: 8.5pt; color: #2a5a68; }
+.dossier .spanne-enden strong { font-family: "Fraunces", Georgia, "Times New Roman", serif; font-size: 11.5pt; color: #093d4b; }
+.dossier .spanne-legende { margin: 2pt 0 0; font-size: 8pt; color: #2a5a68; }
+.dossier .punkt { display: inline-block; vertical-align: middle; margin: 0 3pt 1pt 0; }
+.dossier .punkt-wert { width: 5pt; height: 5pt; border-radius: 50%; border: 2pt solid #a84b25; background: #fff; }
+.dossier .punkt-anzeige { margin-left: 8pt; border-left: 3.5pt solid transparent; border-right: 3.5pt solid transparent; border-top: 5.5pt solid #3a2a20; }
+.dossier .kachel { border: 0; border-radius: 8pt; padding: 9pt 11pt; background: #fbf5ec; }
+.dossier .kachel-haupt { border: 1px solid #e3aa90; border-left: 4pt solid #a84b25; background: #fff; }
+
+/* Eigene Seiten „Ihr Objekt“ und „Galerie“ (AK49): ersetzen drei Seiten des Exports. */
+.dossier .fakten-objekt { grid-template-columns: repeat(4, 1fr); }
+.dossier .fakt .marke-annahme { margin-left: 4pt; font-size: 6.5pt; letter-spacing: 0; text-transform: none; }
+.dossier .stufen th, .dossier .stufen td { width: auto; padding: 5pt 8pt 5pt 0; }
+.dossier .stufen thead th { font-size: 8pt; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #6e5b4e; }
+.dossier .stufen tbody th { width: 34%; color: #3a2a20; font-weight: 600; }
+.dossier .stufe { display: inline-flex; align-items: center; gap: 7pt; }
+.dossier .stufe-punkte { display: inline-flex; gap: 3pt; }
+.dossier .stufe-punkte i { width: 8pt; height: 8pt; border-radius: 50%; border: 1.2pt solid #a84b25; }
+.dossier .stufe-punkte i.an { background: #a84b25; }
+.dossier .anzeigentext { padding: 11pt 14pt 6pt; border-radius: 10pt; background: #fbf5ec; }
+.dossier .anzeigentext p { margin: 0 0 7pt; line-height: 1.55; }
+.dossier .anzeige-titel { font-family: "Fraunces", Georgia, "Times New Roman", serif; font-weight: 600; font-size: 13pt; color: #093d4b; }
+.dossier .anzeige-angaben { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18pt; margin: 0 0 9pt; }
+.dossier .anzeige-angaben div { display: flex; justify-content: space-between; gap: 10pt; padding: 3pt 0; border-bottom: 1px solid #e8dccb; break-inside: avoid; }
+.dossier .anzeige-angaben dt { color: #6e5b4e; }
+.dossier .anzeige-angaben dd { margin: 0; font-weight: 600; text-align: right; }
+.dossier .galerie { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9pt 8pt; margin-top: 8pt; }
+.dossier .galerie figure { margin: 0; break-inside: avoid; }
+.dossier .galerie-bild { position: relative; aspect-ratio: 3 / 2; border-radius: 8pt; overflow: hidden; background: #efe5d6; }
+.dossier .galerie-bild img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dossier .galerie figcaption { margin-top: 3pt; font-size: 8.5pt; color: #6e5b4e; }
+.dossier .galerie figcaption strong { display: inline-block; min-width: 13pt; height: 13pt; margin-right: 3pt; border-radius: 50%; background: #093d4b; color: #fff; font-size: 7.5pt; line-height: 13pt; text-align: center; }
+.dossier .galerie figure:first-child { grid-column: span 2; grid-row: span 2; }
+
+/* Teil 2 kompakt: zwei Spalten, wo zwei kurze Stücke nebeneinander passen. */
+.dossier .score { margin: 8pt 0 2pt; padding: 10pt 14pt; border-radius: 10pt; background: #fbf5ec; }
+.dossier .grenzen { font-size: 8.5pt; }
+.dossier h3 { margin: 8pt 0 3pt; }
+.dossier .tabelle th, .dossier .tabelle td { padding: 3pt 8pt 3pt 0; }
+.dossier .hebel-karte { border-color: #e3d5c0; border-radius: 8pt; background: #fffdf9; }
+.dossier .hebel-voll { display: grid; grid-template-columns: 1fr 1fr; gap: 6pt 8pt; align-items: start; }
+.dossier .hebel-voll .hebel-karte { margin-bottom: 0; }
+.dossier .hebel-voll .hebel-text { font-size: 10.5pt; }
+.dossier .hebel-voll .beleg-reihe { grid-template-columns: 62pt 1fr; }
+.dossier .fragen { columns: 2; column-gap: 18pt; }
+.dossier .frage { font-size: 10.5pt; }
+.dossier .annahmen { display: grid; grid-template-columns: 1fr 1fr; gap: 5pt 8pt; align-items: start; }
+.dossier .annahmen li { margin: 0; border: 0; border-radius: 8pt; background: #fbf5ec; }
+.dossier .woche { border: 0; border-top: 3pt solid #5f7d66; border-radius: 8pt; background: #fbf5ec; }
+.dossier .woche ul { font-size: 9pt; }
+
+/* Teil 3: die Motive als Karten in zwei Spalten, Bild oben, Anleitung darunter. */
+.dossier .lf-liste { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; align-items: start; }
+.dossier .lf-motiv { display: block; padding: 0; border: 1px solid #e3d5c0; border-radius: 8pt; background: #fffdf9; overflow: hidden; }
+.dossier .lf-motiv > div { padding: 8pt 10pt 9pt; }
+.dossier .lf-motiv .lf-rahmen { border: 0; border-radius: 0; }
+.dossier .lf-motiv figcaption { padding: 3pt 10pt 0; }
+.dossier .lf-motiv h3 { font-size: 11.5pt; }
+.dossier .lf-anleitung { grid-template-columns: 64pt 1fr; font-size: 8.5pt; }

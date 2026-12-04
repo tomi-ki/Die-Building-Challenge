@@ -1,0 +1,66 @@
+/* Nachgebaute Formularseite. Sieht absichtlich nicht wie PriceHubble aus. */
+[hidden] { display: none !important; }
+body { margin: 0; font: 15px/1.5 Arial, Helvetica, sans-serif; color: #1f2b33; background: #f3f5f6; }
+.nb-hinweis { margin: 0; padding: 8px 16px; background: #7a1f1f; color: #fff; font-size: 13px; text-align: center; }
+.nb-nav { display: flex; gap: 20px; padding: 12px 24px; background: #fff; border-bottom: 1px solid #d5dbdf; }
+.nb-nav a { color: #1f2b33; }
+.nb-blatt { max-width: 760px; margin: 24px auto 60px; padding: 24px 28px; background: #fff; border: 1px solid #d5dbdf; border-radius: 6px; }
+.nb-pfad, .nb-klein { color: #63727c; font-size: 13px; margin: 4px 0; }
+.nb-feld { position: relative; margin: 14px 0; }
+.nb-feld > span:first-child, .nb-feld > label { font-weight: bold; }
+.nb-feld input:not([type="hidden"]), .nb-feld select, .nb-feld textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px; border: 1px solid #aab4bb; border-radius: 4px; font: inherit; }
+.nb-pflicht { color: #b3261e; margin-left: 2px; }
+.nb-fehler { color: #b3261e; font-weight: bold; }
+.nb-typ { display: flex; gap: 8px; margin: 18px 0; }
+.nb-typ button, .nb-knoepfe button, .nb-blatt > button, form > button, .nb-dialog button, .nb-teilen button { padding: 8px 14px; border: 1px solid #1f2b33; background: #fff; border-radius: 4px; font: inherit; cursor: pointer; }
+.nb-typ button[aria-pressed="true"], .nb-dialog button[aria-pressed="true"] { background: #1f2b33; color: #fff; }
+.nb-haupt { background: #0b5c8f !important; color: #fff !important; border-color: #0b5c8f !important; }
+.nb-haupt:disabled { opacity: 0.4; cursor: not-allowed; }
+.nb-liste { list-style: none; margin: 2px 0 0; padding: 4px 0; background: #fff; border: 1px solid #aab4bb; border-radius: 4px; }
+.nb-liste li { padding: 6px 10px; cursor: pointer; }
+.nb-liste li:hover { background: #e6eef3; }
+.nb-kombi { margin-top: 4px; padding: 8px; border: 1px solid #aab4bb; border-radius: 4px; cursor: pointer; }
+.nb-raum { margin: 10px 0; padding: 8px 12px; border: 1px solid #e1e6e9; border-radius: 4px; }
+.nb-raum h3 { margin: 4px 0; }
+.nb-bewertung p { margin: 6px 0 2px; }
+.nb-sterne label { cursor: pointer; font-size: 22px; color: #b7c1c8; }
+.nb-sterne label:has(input:checked), .nb-sterne label:has(~ label input:checked) { color: #d68a00; }
+.nb-stufe { margin: 2px 0 10px; padding: 6px 0; font-weight: bold; }
+.nb-unsichtbar { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.nb-vorschau { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.nb-kachel { position: relative; width: 96px; height: 72px; border: 1px solid #aab4bb; border-radius: 4px; overflow: hidden; }
+.nb-kachel-bild { width: 100%; height: 100%; background-size: cover; background-position: center; }
+.nb-kachel-weg { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 10px; background: #1f2b33; color: #fff; line-height: 1; cursor: pointer; }
+.nb-datei { flex: 1 0 100%; margin: 0; padding: 4px 8px; border: 1px solid #e1e6e9; border-radius: 4px; }
+/* Für Tests: Die Seite rollt in einem inneren Bereich, wie das echte Dash. */
+body.nb-innen { height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+body.nb-innen .nb-blatt { flex: 1 1 auto; min-height: 0; margin-top: 0; margin-bottom: 0; overflow-y: auto; }
+.nb-knoepfe { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 28px; }
+.nb-kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.nb-teilen { position: relative; }
+.nb-tabelle { width: 100%; border-collapse: collapse; margin: 16px 0; }
+.nb-tabelle th, .nb-tabelle td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #e1e6e9; vertical-align: top; }
+.nb-dialog { margin-top: 20px; padding: 16px; border: 2px solid #0b5c8f; border-radius: 6px; }
+.nb-vorlagen { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+
+/* Bauart wie am echten Formular gemessen: Label umschließt Feld, Auswahl als Liste, Sterne als Auswahlknöpfe. */
+label.nb-feld { display: block; }
+.ph-ds-input__label { font-weight: bold; }
+.nb-option { padding: 6px 10px; cursor: pointer; min-height: 1.2em; }
+.nb-option:hover { background: #e6eef3; }
+.nb-typ { position: relative; }
+.ph-ds-selection-button__label { padding: 8px 14px; border: 1px solid #1f2b33; background: #fff; border-radius: 4px; cursor: pointer; }
+input:checked + .ph-ds-selection-button__label { background: #1f2b33; color: #fff; }
+.ph-ds-stars-picker { display: flex; gap: 2px; position: relative; }
+.ph-ds-star-button__label { cursor: pointer; font-size: 22px; color: #b7c1c8; }
+.ph-ds-star-button:has(input:checked) .ph-ds-star-button__label,
+.ph-ds-star-button:has(~ .ph-ds-star-button input:checked) .ph-ds-star-button__label { color: #d68a00; }
+.ql-container { border: 1px solid #aab4bb; border-radius: 4px; }
+.ql-editor { min-height: 90px; padding: 8px; white-space: pre-wrap; }
+.nb-upload { display: inline-block; position: relative; padding: 8px 14px; border: 1px solid #1f2b33; border-radius: 4px; cursor: pointer; }
+
+.nb-umfrage { position: fixed; right: 12px; bottom: 12px; width: 260px; padding: 12px; background: #fff; border: 1px solid #aab4bb; border-radius: 6px; font-size: 13px; }
+
+/* Rahmen der Umfrage über der Formularseite: durchsichtig, aber er fängt Klicks ab. */
+.appcues { position: fixed; inset: 0; z-index: 9000; }
+.appcues iframe { width: 100%; height: 100%; border: 0; background: transparent; }

@@ -1,0 +1,18 @@
+{
+  "hinweis": "Näherungsadressen für das Hausdossier, von Hand gepflegt. Gilt nur, wenn der Verkäufer keine Straße angibt. Jede Verwendung steht im Dossier als Annahme.",
+  "stand": "2026-12-03",
+  "orte": {
+    "78333": {
+      "adresse": "Schlossplatz 1, 78333 Stockach",
+      "hinweis": "öffentliche Adresse der Ortschaftsverwaltung Zizenhausen (Stadt Stockach)"
+    },
+    "90431": {
+      "adresse": "Wandererstraße 170, 90431 Nürnberg",
+      "hinweis": "öffentliche Adresse der Friedrich-Wanderer-Grundschule (Stadt Nürnberg)"
+    },
+    "99089": {
+      "adresse": "Nordhäuser Straße 63, 99089 Erfurt",
+      "hinweis": "öffentliche Adresse der Universität Erfurt"
+    }
+  }
+}
