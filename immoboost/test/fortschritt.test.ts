@@ -12,6 +12,7 @@ import {
 } from "../src/domain/fortschritt.js";
 import { darfLaufWechseln, LAUF_STATUS, UnerlaubterWechsel, wechsleLauf } from "../src/domain/zustand.js";
 import { leseAnzeigeTeil, leseBewertungTeil } from "../src/ki/teilstand.js";
+import { liveSatz } from "../src/vorgang/stand.js";
 import { demoAntwort, demoNeueAnzeige } from "./hilfe.js";
 
 const T0 = Date.parse("2026-12-03T18:00:00.000Z");
@@ -73,6 +74,43 @@ describe("AK25 Schritte", () => {
     expect(teilZeile("fotos_laden", { fertig: 14, gesamt: 14, name: null })).toBe("14 von 14 Fotos");
     expect(teilZeile("schreiben", { fertig: 2, gesamt: 0, name: null })).toBe("Absatz 3 entsteht");
     expect(teilZeile("belege", null)).toBeNull();
+  });
+});
+
+describe("AK30 Satz für Vorleseprogramme", () => {
+  const teile: Schritt["teil"][] = [
+    null,
+    { fertig: 0, gesamt: 0, name: null },
+    { fertig: 0, gesamt: 8, name: null },
+    { fertig: 3, gesamt: 8, name: null },
+    { fertig: 3, gesamt: 8, name: "Bildwelt" },
+    { fertig: 8, gesamt: 8, name: null },
+  ];
+
+  it("nennt für keinen Schritt und keinen Teilstand „null“ oder „undefined“ und setzt nie zwei Punkte", () => {
+    for (const [planName, plan] of Object.entries(PLAN)) {
+      for (let n = 0; n < plan.length; n++) {
+        for (const teil of teile) {
+          const satz = liveSatz(stand(plan, n, { teil }), "laeuft");
+          const wo = `${planName}/${plan[n]}/${JSON.stringify(teil)}`;
+          expect(satz, wo).not.toMatch(/null|undefined|\.\./);
+          expect(satz.startsWith(`Schritt ${n + 1} von ${plan.length}: ${SCHRITT_TEXT[plan[n]!]!.name}.`), wo).toBe(true);
+          expect(satz.endsWith("."), wo).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("endet ohne Teilstand nach dem Namen des Schritts", () => {
+    // Die KI liest noch: Es gibt einen Zähler (0 von 8), aber noch keinen Bereich und damit keine Zeile.
+    expect(liveSatz(stand(PLAN.checkLink, 4, { teil: { fertig: 0, gesamt: 8, name: null } }), "laeuft")).toBe("Schritt 5 von 7: 8 Bereiche bewerten.");
+    expect(liveSatz(stand(PLAN.anzeige, 2, { teil: { fertig: 0, gesamt: 8, name: null } }), "laeuft")).toBe("Schritt 3 von 4: Neue Anzeige in 8 Bereichen bewerten.");
+    expect(liveSatz(stand(PLAN.checkLink, 4, { teil: { fertig: 2, gesamt: 8, name: "Bildwelt" } }), "laeuft")).toBe("Schritt 5 von 7: 8 Bereiche bewerten. Bereich 3 von 8: Bildwelt.");
+    expect(liveSatz(stand(PLAN.checkLink, 4, { teil: { fertig: 8, gesamt: 8, name: null } }), "laeuft")).toBe(
+      "Schritt 5 von 7: 8 Bereiche bewerten. Alle 8 Bereiche sind bewertet. Die KI schreibt noch Fragen und Bildliste.",
+    );
+    expect(liveSatz(stand(PLAN.checkLink, 7), "fertig")).toBe("Fertig.");
+    expect(liveSatz(neueSchritte(PLAN.checkLink), "laeuft")).toBe("Einen Moment bitte.");
   });
 });
 

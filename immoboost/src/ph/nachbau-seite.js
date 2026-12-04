@@ -128,13 +128,38 @@ document.addEventListener("DOMContentLoaded", () => {
           unterwegs -= 1;
           if (ziel !== angekommen) return;
           ziel.items.add(datei);
-          const bild = document.createElement("img");
-          bild.src = fotos.dataset.bild;
-          bild.alt = "Foto " + ziel.files.length;
-          bild.title = datei.name;
-          bild.width = 96;
-          bild.height = 72;
-          vorschau.append(bild);
+          // Wie das echte Dash ein Foto zeigt, ist nicht gemessen. Tests stellen deshalb mehrere Arten nach.
+          const art = fotos.dataset.darstellung || "bild";
+          if (art === "kachel") {
+            // Kachel ohne img und ohne Dateinamen: das Bild als Hintergrund, dazu ein Knopf zum Entfernen.
+            const kachel = document.createElement("div");
+            kachel.className = "nb-kachel";
+            const flaeche = document.createElement("div");
+            flaeche.className = "nb-kachel-bild";
+            // Über das Stil-Objekt gesetzt, nicht als Attribut: Das erlaubt auch eine strenge Sicherheitsrichtlinie.
+            flaeche.style.backgroundImage = 'url("' + fotos.dataset.bild + '")';
+            const weg = document.createElement("button");
+            weg.type = "button";
+            weg.className = "nb-kachel-weg";
+            weg.setAttribute("aria-label", "Entfernen");
+            weg.textContent = "×";
+            kachel.append(flaeche, weg);
+            vorschau.append(kachel);
+          } else if (art === "zeile") {
+            const zeile = document.createElement("p");
+            zeile.className = "nb-datei";
+            zeile.textContent = datei.name;
+            vorschau.append(zeile);
+          } else if (art === "bild") {
+            const bild = document.createElement("img");
+            bild.src = fotos.dataset.bild;
+            bild.alt = "Foto " + ziel.files.length;
+            bild.title = datei.name;
+            bild.width = 96;
+            bild.height = 72;
+            vorschau.append(bild);
+          }
+          // art === "keine": Das Formular zeigt nichts. Das Foto ist trotzdem angekommen.
         }, 150 * (i + 1));
       });
     });

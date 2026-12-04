@@ -116,6 +116,9 @@ function rette(t: CheckTeile, id: string, s: LaufSchreiber, signal: AbortSignal,
   }
 }
 
+/** Namensteil der gelieferten Datei, wenn daneben ein beschnittenes Foto liegt: `01-ab12cd.roh.jpg`. */
+export const ROH_KENNUNG = "roh";
+
 function speichereBilder(db: DatabaseSync, datenOrdner: string, id: string, bilder: VerarbeitetesBild[]): void {
   if (bilder.length === 0) return;
   const ordner = path.join(datenOrdner, "uploads", id);
@@ -129,6 +132,8 @@ function speichereBilder(db: DatabaseSync, datenOrdner: string, id: string, bild
       const kiDatei = `${name}.ki.jpg`;
       writeFileSync(path.join(ordner, datei), b.original);
       writeFileSync(path.join(ordner, kiDatei), b.ki);
+      // Wurde ein weißer Rand abgeschnitten, bleibt die gelieferte Datei daneben liegen, unverändert.
+      if (b.unbeschnitten) writeFileSync(path.join(ordner, `${name}.${ROH_KENNUNG}.${b.endung}`), b.unbeschnitten);
       db.prepare("INSERT INTO bild (vorgang_id, nummer, datei, ki_datei, breite, hoehe) VALUES (?, ?, ?, ?, ?, ?)").run(
         id,
         nummer,
@@ -254,6 +259,11 @@ async function fuehreAus(t: CheckTeile, id: string, s: LaufSchreiber, a: CheckAu
       if (weg()) return;
     }
     if (bilder.length < roh.length) s.fakt("fotos_aufbereiten", `${roh.length - bilder.length} Datei ohne lesbares Bild übersprungen`);
+    const ohneRand = bilder.flatMap((b, i) => (b.rand ? [i + 1] : []));
+    if (ohneRand.length > 0) {
+      s.fakt("fotos_aufbereiten", `Bei ${ohneRand.length} ${ohneRand.length === 1 ? "Foto" : "Fotos"} den weißen Rand entfernt`);
+      t.log("rand_entfernt", { vorgang: id, fotos: ohneRand });
+    }
     speichereBilder(db, konfig.datenOrdner, id, bilder);
     s.beende("fotos_aufbereiten");
   }

@@ -34,6 +34,9 @@ Weitere Energie-Felder: hotWaterType, numberOfWindows, glazingType, windowsRenov
 Angebotspreis (EUR) -> askingSalePrice (text)
 Beschreibung: kein Label, Quill-Editor div.ql-editor[contenteditable=true] hinter der Überschrift
 Fotos: input[type=file][multiple][accept="image/*,image/heic,image/heif"], unsichtbar, in ph-ds-file-upload
+  NICHT vermessen: wie das Formular ein übergebenes Foto zeigt. Im Lauf 22 (04.12.2026) kam kein zusätzliches img dazu,
+  die Fotos waren danach aber im Dossier. Auch nicht vermessen: ob eine zweite Übergabe anhängt oder ersetzt.
+  Das Formular rollt in einem inneren Bereich: Ein Bildschirmfoto „der ganzen Seite“ zeigt nur das Fenster.
 Anhänge: zweites input[type=file] (ohne multiple, nimmt auch PDF)
 Absenden: genau ein form button[type=submit] "Dossier anlegen" (in ph-ds-button.dib-form__action-button)
   Oben in der Leiste gibt es einen zweiten Knopf "Dossier anlegen" (führt zum Formular).

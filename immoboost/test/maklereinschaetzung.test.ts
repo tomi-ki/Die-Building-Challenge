@@ -197,7 +197,9 @@ describe("AK22 Preisempfehlung", () => {
     const html = pdf.dossier();
     expect(html).toContain("525.000 €");
     expect(html).toContain("500.000 € × (1 + 5 %)");
-    expect(html).toContain("aus der Marktwertschätzung in Teil 1");
+    expect(html).toContain("Grundlage ist die Marktwertschätzung für Ihr Objekt");
+    expect(html).toContain("Geschätzter Marktwert");
+    expect(html).not.toMatch(/pricehubble/i);
     expect(html).not.toContain("Rechnung aus dem Marktband");
     expect((await sende(a, pruefer, id, "freigeben")).status).toBe(303);
   });

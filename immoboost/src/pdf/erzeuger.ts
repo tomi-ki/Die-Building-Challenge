@@ -4,12 +4,19 @@ import "../pw-pfad.js";
 /** Macht aus einer fertigen HTML-Seite ein PDF im Format A4. */
 /**
  * fuss = false: Der Browser druckt keine Fußzeile. Das Hausdossier setzt sie nach dem Zusammenführen selbst,
- * weil die Seitenzahlen durch das ganze Dokument zählen (AK31). rand = "ohne": randlose Seite für das Deckblatt.
+ * weil die Seitenzahlen durch das ganze Dokument zählen (AK31). rand = "ohne": randlose Seite für das Deckblatt
+ * und die Vorlage mit dem Kopf. rand = "kopf": oben Platz für den Kopf, den das Zusammenführen auf jede Seite legt (AK46).
  */
 export interface PdfOptionen {
   fuss?: boolean;
-  rand?: "normal" | "ohne";
+  rand?: "normal" | "ohne" | "kopf";
 }
+
+const RAND = {
+  normal: { top: "14mm", right: "14mm", bottom: "18mm", left: "14mm" },
+  ohne: { top: "0", right: "0", bottom: "0", left: "0" },
+  kopf: { top: "23mm", right: "14mm", bottom: "18mm", left: "14mm" },
+};
 
 export interface PdfErzeuger {
   ausHtml(html: string, fusszeile: string, o?: PdfOptionen): Promise<Buffer>;
@@ -67,7 +74,7 @@ export function erstellePlaywrightPdf(): PdfErzeuger {
           displayHeaderFooter: o.fuss !== false,
           headerTemplate: "<span></span>",
           footerTemplate: `<div style="width:100%;padding:0 14mm;font-family:Arial,sans-serif;font-size:8px;color:#6e5b4e;display:flex;justify-content:space-between;"><span>${maskiere(fusszeile)}</span><span>Seite <span class="pageNumber"></span> von <span class="totalPages"></span></span></div>`,
-          margin: o.rand === "ohne" ? { top: "0", right: "0", bottom: "0", left: "0" } : { top: "14mm", right: "14mm", bottom: "18mm", left: "14mm" },
+          margin: RAND[o.rand ?? "normal"],
         });
       } finally {
         await kontext.close();

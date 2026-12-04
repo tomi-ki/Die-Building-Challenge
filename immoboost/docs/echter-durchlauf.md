@@ -95,8 +95,14 @@ Neu seit 0.8.0 (ADR 0010). Erst der Abschluss der Bildwerkstatt startet das Skri
 
 **Titelbild, noch nie am echten Dash gelaufen:** Das Skript übergibt die Fotos seit 0.8.0 einzeln, das Titelbild zuerst. Ob das Dash dabei anhängt oder ersetzt, ist nicht gemessen. Bitte nach dem Lauf zwei Dinge ansehen und melden:
 
-- Im Protokoll des Laufs der Schritt `fotos`: Steht dort „einzeln und in der Reihenfolge der Galerie“, lief es wie geplant. Steht dort „in einem Stück“, hat das Dash ersetzt oder keine Vorschau gezeigt. Der Hinweis dazu steht über dem Protokoll.
-- Im Dossier im Dash: Ist das erste Foto der Galerie das Titelbild?
+- Im Protokoll des Laufs der Schritt `fotos`. Er nennt, was eintrat und woran das Skript es erkannt hat:
+  - „einzeln und in der Reihenfolge der Galerie. Das Formular hängt jede Übergabe an (erkannt an: …)“: lief wie geplant. Bitte den Teil in Klammern melden, er sagt, wie das Dash ein Foto zeigt.
+  - „in einem Stück. Das Formular ersetzt die Fotos bei jeder Übergabe“: Das Dash hängt nicht an. Die Reihenfolge ist dann nicht gesichert.
+  - „in einem Stück. Ob das Formular anhängt oder ersetzt, war nicht zu erkennen“: Das Skript hat keine Vorschau erkannt. Im Protokollordner liegt dann `fotos-bereich.json` mit dem Aufbau des Foto-Bereichs (nur Tags, Klassen und Namen von Attributen, keine Texte). Bitte diese Datei an DEV geben.
+- Das Bildschirmfoto des Schritts `fotos`: Zeigt es jetzt den Foto-Bereich mit den Vorschauen?
+- Im Dossier im Dash: Ist das erste Foto der Galerie das Titelbild? Ist ein Foto doppelt?
+
+**Stand 04.12.2026, zweiter echter Durchlauf (Lauf 22):** Das Skript erkannte keine Vorschau („0 von 12“), wartete 60 s und übergab in einem Stück. Die Fotos kamen an, die Reihenfolge ab Foto 2 nicht. Seitdem zählt das Skript nicht mehr nur `img`, sondern auch Hintergrundbilder, Zeichenflächen, Dateinamen und wiederkehrende Bausteine, und es wartet auf das Ende der Anfragen statt auf eine feste Frist. **Am echten Dash ist das noch nicht gelaufen.** Ob das Dash anhängt oder ersetzt, ist weiter nicht gemessen.
 
 Hängt der Lauf am Schritt Fotos oder kommen Fotos doppelt an: Server beenden und mit `set PH_FOTOS=zusammen` neu starten. Dann gilt die frühere Übergabe in einem Stück.
 
@@ -125,7 +131,7 @@ Stand 03.12.2026: Anlegen und Export sind am echten Dash je einmal gelungen, abe
 | 13 | In der Karte „Freigabe“ unter „Werte aus dem PriceHubble-PDF“ die drei Zahlen in ganzen Euro eintragen, „Werte speichern“. | Grüner Hinweis „Eingetragen am …“ mit den drei Werten. | Rote Meldung zur Reihenfolge: Es muss gelten untere Grenze ≤ Marktwert ≤ obere Grenze. · Warnung „weicht um mehr als 50 % ab“: Tippfehler prüfen. Die Warnung sperrt nichts. |
 | 14 | „Vorschau des Hausdossiers öffnen“ und ganz lesen: Deckblatt, Preisempfehlung (Formel mit Ihren drei Zahlen), Unterlagen-Checkliste, Vermarktungsplan, Annahmen, Teil 2. Dann „Freigeben und senden“. | Die Karte zeigt „Freigegeben am … Gesendet am …“. | Knopf grau: Die drei Werte fehlen noch. · Meldung „hat sich geändert“: Seite neu laden, Vorschau noch einmal prüfen. · In der Preisempfehlung steht „Es fehlt: der Marktwert“: Schritt 13 nachholen. |
 
-**Aufbau seit 0.8.1:** Seite 1 ist unser Deckblatt, es ersetzt Seite 1 des PriceHubble-Reports. Danach folgen der PriceHubble-Report ab dessen Seite 2 (Teil 1), unsere Einschätzung (Teil 2) und der Foto-Leitfaden (Teil 3).
+**Aufbau seit 0.10.0:** Seite 1 ist unser Deckblatt mit Titelbild und der Karte mit Marktwert und Spanne. Teil 1 beginnt auf Seite 2 mit der Wert-Seite (Marktwert, Preisempfehlung, Marktband), dahinter stehen die Seiten des PriceHubble-Reports ab dessen Seite 2 als Marktanalyse: beschnitten, im Rahmen von ImmoBoost, ohne dessen Fußzeile. Danach unsere Einschätzung (Teil 2) und der Foto-Leitfaden (Teil 3). Im Dossier steht der Name PriceHubble nicht. Beim Durchblättern der Vorschau prüfen: Fehlt auf einer Seite der Marktanalyse Inhalt am Rand, oder steht noch ein Rest der Fußzeile? Dann hat sich der Aufbau des Exports geändert.
 
 **Neu, Pflicht vor der Freigabe: die letzte Seite des PriceHubble-Reports.** Im Export vom 03.12.2026 ist das Seite 20, die Seite „Preisstrategie“ mit Mindest- und Maximalpreis und dem Block „Ihr Ansprechpartner“ (Name, Telefon, E-Mail des Konto-Inhabers). In der Karte „Freigabe“ steht dazu eine Frage:
 

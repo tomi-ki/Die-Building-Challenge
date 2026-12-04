@@ -81,14 +81,16 @@ export async function testPdf(seiten = 1): Promise<Buffer> {
 }
 
 /** PDF-Erzeuger für Tests: merkt sich das HTML und liefert ein echtes PDF mit zwei leeren Seiten. */
-export function falschesPdf(): PdfErzeuger & { seiten: string[]; dossier(): string; deckblatt(): string; befund(): string; leitfaden(): string } {
+export function falschesPdf(): PdfErzeuger & { seiten: string[]; dossier(): string; deckblatt(): string; wert(): string; befund(): string; leitfaden(): string } {
   const seiten: string[] = [];
   const letztes = (marke: string): string => seiten.findLast((s) => s.includes(marke)) ?? "";
   return {
     seiten,
-    /** Das Hausdossier besteht aus drei Druckdokumenten (ADR 0010). Für Tests, die das ganze Dossier lesen: alle drei hintereinander. */
-    dossier: () => [letztes('class="titelseite'), letztes("Teil 2 · Unsere Einschätzung"), letztes("Teil 3 · Foto-Leitfaden")].join("\n"),
+    /** Das Hausdossier besteht aus vier Druckdokumenten (ADR 0010, ADR 0011). Für Tests, die das ganze Dossier lesen: alle hintereinander. */
+    dossier: () => [letztes('class="titelseite'), letztes("Teil 1 · Marktwert"), letztes("Teil 2 · Unsere Einschätzung"), letztes("Teil 3 · Foto-Leitfaden")].join("\n"),
     deckblatt: () => letztes('class="titelseite'),
+    /** Teil 1, eigene Seite: Marktwert, Spanne, Preisempfehlung. */
+    wert: () => letztes("Teil 1 · Marktwert"),
     befund: () => letztes("Teil 2 · Unsere Einschätzung"),
     leitfaden: () => letztes("Teil 3 · Foto-Leitfaden"),
     async ausHtml(html: string): Promise<Buffer> {

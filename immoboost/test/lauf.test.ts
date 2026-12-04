@@ -646,6 +646,27 @@ describe("AK30 robust und zugänglich", () => {
     expect(await seite(a, `/v/${id}`, cookies)).not.toContain('http-equiv="refresh"');
   });
 
+  it("schreibt nie „null“ in den Stand: Ohne Teilstand endet der Satz nach dem Namen des Schritts", async () => {
+    // Gemessen am 04.12.2026: „Schritt 5 von 7: 8 Bereiche bewerten. null.“, solange die KI noch keinen Bereich begonnen hatte.
+    const p = wartenderPruefer();
+    const a = baue({ pruefer: p.pruefer });
+    const { id, cookies } = await sendeCheck(a, { link: demo.link, text: "" });
+    await p.erreicht;
+    const sichtbar = (html: string): string => html.slice(html.indexOf("data-lauf")).replace(/<[^>]*>/g, " ");
+    for (const pfad of [`/v/${id}`, `/v/${id}/stand`]) {
+      const html = await seite(a, pfad, cookies);
+      expect(html).toMatch(/data-live[^>]*>\s*Schritt 5 von 7: 8 Bereiche bewerten\.\s*<\/p>/);
+      expect(sichtbar(html)).not.toMatch(/\bnull\b|\bundefined\b/);
+    }
+    // Alle Bereiche fertig: Die Zeile bringt ihren Punkt selbst mit, es kommt kein zweiter dazu.
+    p.teil({ art: "bewertung", fertig: 8, aktuell: null, erkannt: [] });
+    const fertig = await seite(a, `/v/${id}/stand`, cookies);
+    expect(fertig).toMatch(/data-live[^>]*>\s*Schritt 5 von 7: 8 Bereiche bewerten\. Alle 8 Bereiche sind bewertet\. Die KI schreibt noch Fragen und Bildliste\.\s*<\/p>/);
+    expect(sichtbar(fertig)).not.toMatch(/\bnull\b|\bundefined\b|\.\./);
+    p.oeffne();
+    await a.ruhe();
+  });
+
   it("lässt nach einem Neustart des Servers keinen Vorgang ewig laufen", async () => {
     const p = wartenderPruefer();
     const a = baue({ pruefer: p.pruefer });

@@ -57,6 +57,8 @@ const BAU_MELDUNG: Record<FreigabeGrund, string> = {
     "Zu diesem PriceHubble-PDF fehlt der Marktwert. Bitte Marktwert, untere und obere Grenze aus dem PDF eintragen, die Vorschau prüfen und dann freigeben.",
   letzte_seite_fehlt:
     "Die Entscheidung zur letzten Seite des PriceHubble-Reports fehlt. Bitte das PDF öffnen, die letzte Seite ansehen, entscheiden, die Vorschau prüfen und dann freigeben.",
+  marke_sichtbar:
+    "Auf einer Seite des PriceHubble-PDF steht der Name PriceHubble im sichtbaren Teil, nicht nur in der Fußzeile. Das Hausdossier nennt den Dienst nicht. Bitte die Vorschau ansehen und ein PDF ohne diese Stelle von Hand hochladen oder den Vorgang zurückweisen.",
   zustand: "In diesem Stand gibt es kein Hausdossier zur Freigabe.",
   kein_pdf: "Das PriceHubble-PDF fehlt. Bitte ein PDF hochladen oder den Lauf noch einmal starten.",
   ph_unlesbar: "Das PriceHubble-PDF lässt sich nicht lesen oder hat weniger als drei Seiten. Bitte ein neues PDF von Hand hochladen.",

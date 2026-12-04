@@ -83,6 +83,23 @@ function erwartung(d: Pick<Abhaengigkeiten, "db" | "konfig">, schritte: Schritt[
   return e;
 }
 
+/**
+ * Der Stand als ein Satz für Vorleseprogramme: „Schritt 5 von 7: 8 Bereiche bewerten. Bereich 3 von 8: Bildwelt.“
+ * Gibt es zum laufenden Schritt noch keinen Teilstand, endet der Satz nach dem Namen des Schritts.
+ */
+export function liveSatz(schritte: Schritt[], status: LaufStatus): string {
+  if (status === "fertig") return "Fertig.";
+  const nr = schritte.findIndex((x) => x.status === "laeuft" || x.status === "fehler");
+  const hier = nr >= 0 ? schritte[nr]! : null;
+  if (!hier) return "Einen Moment bitte.";
+  const kopf = `Schritt ${nr + 1} von ${schritte.length}: ${SCHRITT_TEXT[hier.key]?.name ?? hier.key}`;
+  if (hier.status === "fehler") return `${kopf} ist gescheitert.`;
+  // teilZeile liefert null, solange die KI noch liest (0 von 8, noch kein Bereich). Gemessen am 04.12.2026:
+  // Der Satz hieß dann „… 8 Bereiche bewerten. null.“ Manche Zeilen bringen ihren Punkt selbst mit.
+  const zeile = KI_SCHRITTE.includes(hier.key) && hier.teil && hier.teil.gesamt > 0 ? teilZeile(hier.key, hier.teil) : null;
+  return zeile ? `${kopf}. ${zeile}${/[.!?]$/.test(zeile) ? "" : "."}` : `${kopf}.`;
+}
+
 function baue(schritte: Schritt[], status: LaufStatus, erwartet: Record<string, number>, schaulauf: boolean, zeilen: Record<string, string> = {}): LaufStand {
   const laeuft = status === "laeuft";
   const ansicht: SchrittAnsicht[] = schritte.map((x) => ({
@@ -94,20 +111,11 @@ function baue(schritte: Schritt[], status: LaufStatus, erwartet: Record<string, 
     fakten: x.fakten,
     fehler: x.fehler,
   }));
-  const nr = schritte.findIndex((x) => x.status === "laeuft" || x.status === "fehler");
-  const hier = nr >= 0 ? schritte[nr]! : null;
-  const teil = hier && KI_SCHRITTE.includes(hier.key) && hier.teil && hier.teil.gesamt > 0 ? ` ${teilZeile(hier.key, hier.teil)}.` : "";
-  const live =
-    status === "fertig"
-      ? "Fertig."
-      : hier
-        ? `Schritt ${nr + 1} von ${schritte.length}: ${SCHRITT_TEXT[hier.key]?.name ?? hier.key}${hier.status === "fehler" ? " ist gescheitert." : `.${teil}`}`
-        : "Einen Moment bitte.";
   return {
     status,
     prozent: prozent(schritte),
     rest: laeuft ? restText(restzeit(schritte, erwartet, Date.now())) : null,
-    live,
+    live: liveSatz(schritte, status),
     schritte: ansicht,
     schaulauf,
   };

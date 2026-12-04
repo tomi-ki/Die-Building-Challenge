@@ -1,6 +1,6 @@
-import { closeSync, mkdirSync, openSync, readSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import type { BrowserContext, Locator, Page } from "playwright";
+import type { BrowserContext, Locator, Page, Request } from "playwright";
 import "../pw-pfad.js";
 import { RAEUME, TITEL_PRAEFIX, type DossierEingabe, type Heizungsart, type PhFeldKey, type Raum, type Subtyp } from "./felder.js";
 import { PH, type FeldKey } from "./selektoren.js";
@@ -409,6 +409,382 @@ async function lasseKlicksDurch(seite: Page, hinweise: string[]): Promise<void> 
   if (da && !hinweise.includes(hinweis)) hinweise.push(hinweis);
 }
 
+// ---- Fotos: erkennen, was das Formular nach einer Übergabe zeigt, ohne seine Bauart zu kennen ----
+//
+// Gemessen im zweiten echten Durchlauf (Lauf 22, 04.12.2026): Das Skript zählte nur `img`. Am echten Dash kam kein
+// einziges dazu, die Fotos waren am Ende aber im Dossier. Wie das Dash ein Foto zeigt, hat niemand gemessen.
+// Deshalb legt sich das Skript auf keine Bauart fest und achtet auf zwei Dinge zugleich:
+// 1. Netz: Laufen nach der Übergabe noch Anfragen (das Hochladen, das Laden der Vorschau)? Erst wenn sie zu Ende
+//    sind, folgt das nächste Foto. So wartet das Skript nie länger als nötig und nie ins Leere.
+// 2. Seite: Was ist seit der Übergabe dazugekommen? Gezählt werden Bilder (`img`), Elemente mit Hintergrundbild,
+//    Zeichenflächen (`canvas`), Dateinamen im Text und, als Auffangnetz, jeder Baustein (Tag und Klassen), von dem
+//    es mehr gibt als vorher. Nach dem ersten Foto steht fest, wie viel ein Foto je Art hinzufügt. Danach lässt sich
+//    zählen, wie viele Fotos das Formular zeigt, und damit, ob es anhängt oder ersetzt.
+
+const FOTO = {
+  /** Abstand zwischen zwei Blicken auf die Seite. */
+  taktMs: 100,
+  /** So lange darf keine Anfrage mehr laufen und sich nichts mehr ändern, bevor ein Foto als angekommen gilt. */
+  ruheMs: 200,
+  /** Beim ersten Foto länger: An ihm wird gemessen, was ein Foto der Seite hinzufügt. Die Vorschau muss fertig gebaut sein. */
+  ruheErstesMs: 500,
+  /** Weder eine Anfrage noch eine Änderung der Seite: So lange wartet das Skript auf irgendeine Reaktion. */
+  ohneReaktionMs: 5000,
+  /** Nach der letzten Anfrage darf die Vorschau des ersten Fotos noch so lange brauchen. An ihm wird gemessen. */
+  geduldErstesMs: 6000,
+  /** Nach der letzten Anfrage oder Änderung: So lange wartet das Skript bei den übrigen Fotos noch auf die Vorschau. */
+  geduldMs: 3000,
+  /** Höchstdauer für ein einzelnes Foto, solange noch hochgeladen wird. */
+  fristEinzelnMs: 20_000,
+  /** Name der Datei mit dem Aufbau des Foto-Bereichs im Protokollordner. */
+  auszugDatei: "fotos-bereich.json",
+} as const;
+
+/** Rohe Zählwerte der Seite. */
+interface FotoStand {
+  img: number;
+  hintergrund: number;
+  canvas: number;
+  /** So viele der übergebenen Dateinamen stehen irgendwo auf der Seite. */
+  namen: number;
+  /** Bausteine (Tag und Klassen), von denen es mehr gibt als vor dem ersten Foto: Baustein -> Zuwachs. */
+  bausteine: Record<string, number>;
+}
+
+// Die Skripte für die Seite stehen als Text da, nicht als Funktion (siehe UMFRAGE_SKRIPT). Jedes ist ein Ausdruck
+// `(eingabe) => …`. `rufe` macht daraus einen Aufruf mit festen Werten. Einen Text ruft Playwright nicht von sich aus auf.
+const rufe = (skript: string, eingabe: Record<string, unknown> = {}): string => `(${skript})(${JSON.stringify({ feld: PH.fotos, ...eingabe })})`;
+
+// Gemeinsame Helfer: alle Elemente der Seite, auch in offenen Schattenbäumen, und das Datei-Feld für die Fotos.
+const FOTO_HELFER = `
+  const tief = (wurzel, aus) => {
+    for (const el of wurzel.querySelectorAll("*")) {
+      aus.push(el);
+      if (el.shadowRoot) tief(el.shadowRoot, aus);
+    }
+    return aus;
+  };
+  const feld = document.querySelector(eingabe.feld) || tief(document.body, []).find((el) => el.matches(eingabe.feld)) || null;
+  const hoch = (el) => el.parentElement || (el.getRootNode() && el.getRootNode().host) || null;
+`;
+
+// Zählwerte der Seite. Gelesen wird nur gezählt: Texte der Seite verlassen den Browser nicht, nur die Zahl der
+// gefundenen Dateinamen.
+const FOTO_STAND_SKRIPT = `(eingabe) => {
+  ${FOTO_HELFER}
+  // Klassen, die nur einen Zustand anzeigen (angefasst, im Fokus, gültig), zählen nicht zum Baustein.
+  const fluechtig = /^(ng-|cdk-|is-|has-)|focus|hover|active|dirty|touched|pristine|valid|disabled|loading|selected/;
+  let img = 0;
+  let hintergrund = 0;
+  let canvas = 0;
+  const zahl = {};
+  const texte = [];
+  for (const el of tief(document.body, [])) {
+    if (eingabe.huelle && el.closest(eingabe.huelle)) continue;
+    const tag = el.tagName.toLowerCase();
+    if (tag === "script" || tag === "style" || tag === "link") continue;
+    if (tag === "img") img++;
+    if (tag === "canvas") canvas++;
+    const bild = getComputedStyle(el).backgroundImage;
+    if (bild && bild.indexOf("url(") >= 0) hintergrund++;
+    const klassen = Array.from(el.classList).filter((k) => !fluechtig.test(k)).sort().slice(0, 6).join(".");
+    const baustein = klassen ? tag + "." + klassen : tag;
+    zahl[baustein] = (zahl[baustein] || 0) + 1;
+    for (const name of ["title", "alt", "aria-label"]) {
+      const wert = el.getAttribute(name);
+      if (wert) texte.push(wert);
+    }
+    for (const kind of el.childNodes) if (kind.nodeType === 3 && kind.textContent.trim()) texte.push(kind.textContent);
+  }
+  const heu = texte.join("\\n");
+  const namen = eingabe.namen.filter((n) => heu.indexOf(n) >= 0).length;
+  if (eingabe.merke || !window.__immoboostFotoBasis) window.__immoboostFotoBasis = zahl;
+  const basis = window.__immoboostFotoBasis;
+  const bausteine = {};
+  for (const baustein in zahl) {
+    const mehr = zahl[baustein] - (basis[baustein] || 0);
+    if (mehr > 0) bausteine[baustein] = mehr;
+  }
+  return { img, hintergrund, canvas, namen, bausteine };
+}`;
+
+// Rollt das Datei-Feld in die Mitte des Fensters. Das Feld selbst ist unsichtbar: Gerollt wird der erste
+// sichtbare Vorfahr. Am echten Dash rollt nicht die Seite, sondern ein innerer Bereich. Ein Bildschirmfoto
+// „der ganzen Seite“ zeigt dort nur, was gerade im Fenster steht (Lauf 22: Das Bild zeigte die Sterne, nicht die Fotos).
+const FOTO_ROLLE_SKRIPT = `(eingabe) => {
+  ${FOTO_HELFER}
+  let el = feld;
+  while (el && el.getBoundingClientRect().height < 2) el = hoch(el);
+  if (!el) return false;
+  el.scrollIntoView({ block: "center", inline: "nearest" });
+  return true;
+}`;
+
+// Aufbau des Foto-Bereichs für die Fehlersuche: nur Tags, Klassen, Namen von Attributen, Zahl der Kinder, Größe.
+// Keine Texte, keine Werte von Attributen, keine Adressen von Bildern: Dort könnten Token oder Personendaten stehen.
+const FOTO_AUSZUG_SKRIPT = `(eingabe) => {
+  ${FOTO_HELFER}
+  if (!feld) return null;
+  const klassen = (el) => Array.from(el.classList).slice(0, 8);
+  const kurz = (el) => ({ tag: el.tagName.toLowerCase(), klassen: klassen(el), kinder: el.childElementCount });
+  const ahnen = [];
+  for (let el = hoch(feld); el && el !== document.documentElement; el = hoch(el)) ahnen.push(kurz(el));
+  // Der Bereich: der höchste Vorfahr des Feldes, der noch überschaubar ist.
+  let bereich = hoch(feld) || feld;
+  for (let n = 0; n < 8; n++) {
+    const weiter = hoch(bereich);
+    if (!weiter || weiter === document.body || weiter.querySelectorAll("*").length > 250) break;
+    bereich = weiter;
+  }
+  let rest = 300;
+  const baum = (el, tiefe) => {
+    rest--;
+    const stil = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    const k = kurz(el);
+    k.attribute = el.getAttributeNames().filter((n) => n !== "class").slice(0, 12);
+    k.groesse = [Math.round(r.width), Math.round(r.height)];
+    if (stil.backgroundImage && stil.backgroundImage.indexOf("url(") >= 0) k.hintergrundbild = true;
+    if (stil.display === "none" || stil.visibility === "hidden") k.unsichtbar = true;
+    let zeichen = 0;
+    for (const kind of el.childNodes) if (kind.nodeType === 3) zeichen += kind.textContent.trim().length;
+    if (zeichen > 0) k.textZeichen = zeichen;
+    const kinder = Array.from(el.shadowRoot ? el.shadowRoot.children : el.children);
+    if (el.shadowRoot) k.schattenbaum = true;
+    if (tiefe > 0 && kinder.length > 0) k.inhalt = kinder.slice(0, 30).filter(() => rest > 0).map((kind) => baum(kind, tiefe - 1));
+    return k;
+  };
+  // Die Vorschau kann neben dem Bereich stehen statt darin: Die nächsten Geschwister kommen mit.
+  const danach = [];
+  for (let el = bereich.nextElementSibling; el && danach.length < 3; el = el.nextElementSibling) danach.push(baum(el, 5));
+  return { ahnen, bereich: baum(bereich, 8), danach };
+}`;
+
+const FOTO_ART: Record<string, string> = { namen: "Dateiname", img: "Vorschaubild", hintergrund: "Hintergrundbild", canvas: "Zeichenfläche" };
+const fotoArt = (art: string | null): string => (art === null ? "" : (FOTO_ART[art] ?? `wiederkehrender Baustein „${art}“`));
+
+/**
+ * Zählt die Anfragen der Seite, die zum Hochladen oder zur Vorschau gehören können: alles, was nicht bloß liest,
+ * dazu Bilder. Anfragen eingebetteter Rahmen (Umfrage) zählen nicht.
+ */
+function beobachteNetz(seite: Page) {
+  const offen = new Set<Request>();
+  const arten: Record<string, number> = {};
+  let gesehen = 0;
+  let letzte = Date.now();
+  const zaehlt = (r: Request): boolean => {
+    try {
+      if (r.frame() !== seite.mainFrame()) return false;
+    } catch {
+      return false;
+    }
+    return r.method() !== "GET" || r.resourceType() === "image" || r.resourceType() === "media";
+  };
+  const beginn = (r: Request): void => {
+    if (!zaehlt(r)) return;
+    offen.add(r);
+    gesehen += 1;
+    letzte = Date.now();
+    const art = `${r.method()} ${r.resourceType()}`;
+    arten[art] = (arten[art] ?? 0) + 1;
+  };
+  const ende = (r: Request): void => {
+    if (offen.delete(r)) letzte = Date.now();
+  };
+  seite.on("request", beginn);
+  seite.on("requestfinished", ende);
+  seite.on("requestfailed", ende);
+  return {
+    /** Vor jeder Übergabe: Ab jetzt zählt, was das Formular daraufhin tut. */
+    neu(): void {
+      gesehen = 0;
+      letzte = Date.now();
+    },
+    offen: (): number => offen.size,
+    gesehen: (): number => gesehen,
+    letzte: (): number => letzte,
+    /** Für die Fehlersuche: wie viele Anfragen welcher Art, ohne Adressen. */
+    arten: (): Record<string, number> => ({ ...arten }),
+    schluss(): void {
+      seite.off("request", beginn);
+      seite.off("requestfinished", ende);
+      seite.off("requestfailed", ende);
+    },
+  };
+}
+
+interface FotoWarten {
+  /** So viele Fotos zeigt das Formular. */
+  n: number;
+  /** Woran gezählt wurde. */
+  art: string | null;
+  ende: "vorschau" | "ruhig" | "keine_reaktion" | "frist";
+  ms: number;
+  stand: FotoStand;
+}
+
+/**
+ * Schritt 5: Übergibt die Fotos an das Formular, einzeln und in der Reihenfolge der Galerie (AK37), und prüft dabei,
+ * ob das Formular anhängt oder ersetzt. Liefert den Satz für das Protokoll. Hinweise gehen in die übergebene Liste.
+ */
+async function ladeFotosHoch(seite: Page, fotos: string[], o: { einzeln: boolean; protokollOrdner: string }, hinweise: string[]): Promise<string> {
+  const eingabe = seite.locator(PH.fotos).first();
+  const namen = fotos.map((f) => path.basename(f));
+  const netz = beobachteNetz(seite);
+  const lies = (merke = false): Promise<FotoStand> => seite.evaluate(rufe(FOTO_STAND_SKRIPT, { namen, huelle: PH.umfrageHuelle, merke })) as Promise<FotoStand>;
+  const rolle = (): Promise<unknown> => seite.evaluate(rufe(FOTO_ROLLE_SKRIPT)).catch(() => undefined);
+  try {
+    // Manche Seiten bauen eine Vorschau erst, wenn ihr Platz im Fenster steht.
+    await rolle();
+    const basis = await lies(true);
+    /** Was ein Foto je Art hinzufügt, gemessen am ersten. null = noch nicht gemessen. */
+    let jeFoto: Map<string, number> | null = null;
+    const zuwachs = (s: FotoStand): Map<string, number> => {
+      const m = new Map<string, number>();
+      for (const art of ["img", "hintergrund", "canvas"] as const) if (s[art] > basis[art]) m.set(art, s[art] - basis[art]);
+      for (const [baustein, mehr] of Object.entries(s.bausteine)) m.set(baustein, mehr);
+      return m;
+    };
+    const zaehle = (s: FotoStand, soll: number): { n: number; art: string | null } => {
+      // Dateinamen sind das genaueste Zeichen: Sie sagen, welche Fotos das Formular zeigt.
+      if (s.namen > 0) return { n: s.namen, art: "namen" };
+      let n = 0;
+      let art: string | null = null;
+      for (const [k, mehr] of zuwachs(s)) {
+        const je = jeFoto?.get(k);
+        if (jeFoto && !je) continue;
+        const zahl = je ? Math.floor(mehr / je) : Math.min(mehr, soll);
+        // Bei Gleichstand bleibt das frühere Zeichen: Bild vor Hintergrundbild vor Zeichenfläche vor Baustein.
+        if (zahl > n) {
+          n = zahl;
+          art = k;
+        }
+      }
+      return { n, art };
+    };
+    /** Wartet, bis das Formular so viele Fotos zeigt und nichts mehr hochlädt, oder bis klar ist, dass nichts mehr kommt. */
+    const warte = async (soll: number, fristMs: number, geduldMs: number, ruheMs: number = FOTO.ruheMs): Promise<FotoWarten> => {
+      const start = Date.now();
+      let vorher = -1;
+      let geaendert = start;
+      let bewegt = false;
+      for (;;) {
+        const stand = await lies();
+        const z = zaehle(stand, soll);
+        const jetzt = Date.now();
+        if (z.n !== vorher) {
+          if (vorher !== -1) bewegt = true;
+          vorher = z.n;
+          geaendert = jetzt;
+        }
+        if (netz.gesehen() > 0) bewegt = true;
+        const ruhig = netz.offen() === 0 && (netz.gesehen() === 0 || jetzt - netz.letzte() >= ruheMs);
+        const ergebnis = (ende: FotoWarten["ende"]): FotoWarten => ({ ...z, ende, ms: jetzt - start, stand });
+        if (z.n >= soll && ruhig && jetzt - geaendert >= ruheMs) return ergebnis("vorschau");
+        if (z.n < soll && ruhig) {
+          if (!bewegt && jetzt - start >= FOTO.ohneReaktionMs) return ergebnis("keine_reaktion");
+          if (bewegt && jetzt - Math.max(netz.letzte(), geaendert) >= geduldMs) return ergebnis("ruhig");
+        }
+        if (jetzt - start >= fristMs) return ergebnis(z.n >= soll ? "vorschau" : "frist");
+        await seite.waitForTimeout(FOTO.taktMs);
+      }
+    };
+    const wieEsEndete = (r: FotoWarten): string =>
+      r.ende === "keine_reaktion"
+        ? `Das Formular hat ${Math.round(r.ms / 1000)} s lang nicht erkennbar reagiert: keine Anfrage, keine Änderung der Seite.`
+        : r.ende === "frist"
+          ? `Nach ${Math.round(r.ms / 1000)} s lief das Hochladen noch.`
+          : `Das Hochladen war nach ${Math.round(r.ms / 1000)} s zu Ende.`;
+
+    let einzeln = o.einzeln && fotos.length > 1;
+    let verhalten: "haengt_an" | "ersetzt" | "unbekannt" = "unbekannt";
+    let erkanntAn: string | null = null;
+    let ohneVorschau = false;
+    if (einzeln) {
+      for (const [i, foto] of fotos.entries()) {
+        netz.neu();
+        await eingabe.setInputFiles(foto);
+        const r = await warte(i + 1, FOTO.fristEinzelnMs, i === 0 ? FOTO.geduldErstesMs : FOTO.geduldMs, i === 0 ? FOTO.ruheErstesMs : FOTO.ruheMs);
+        if (i === 0) {
+          if (r.n < 1) {
+            // Nichts zu erkennen: Dann lässt sich auch nicht prüfen, ob das Formular anhängt. Sicher ist nur die
+            // Übergabe in einem Stück: Bei ihr geht in beiden Fällen kein Foto verloren.
+            ohneVorschau = true;
+            einzeln = false;
+            hinweise.push(
+              `Nach dem ersten Foto war im Formular keine Vorschau zu erkennen, weder als Bild noch als Dateiname. ${wieEsEndete(r)} Ob das Formular anhängt oder ersetzt, ließ sich so nicht prüfen. Die Fotos gingen deshalb in einem Stück ins Formular. Bitte Titelbild und doppelte Fotos im Dossier prüfen.`,
+            );
+            break;
+          }
+          jeFoto = zuwachs(r.stand);
+          erkanntAn = r.art;
+          continue;
+        }
+        if (r.n >= i + 1) {
+          if (i === 1) verhalten = "haengt_an";
+          continue;
+        }
+        if (i === 1) {
+          // Nach dem zweiten Foto zeigt das Formular noch immer nur eines (oder keines mehr): Es hängt nicht an.
+          verhalten = r.n === 1 ? "ersetzt" : "unbekannt";
+          einzeln = false;
+          hinweise.push(
+            r.n === 1
+              ? "Das Formular ersetzt die Fotos bei jeder Übergabe, statt anzuhängen. Die Fotos gingen deshalb in einem Stück ins Formular. Bitte das Titelbild im Dossier prüfen."
+              : "Nach dem zweiten Foto zeigte das Formular keines mehr. Die Fotos gingen deshalb in einem Stück ins Formular. Bitte Titelbild und doppelte Fotos im Dossier prüfen.",
+          );
+          break;
+        }
+        hinweise.push(`Die Vorschau von Foto ${i + 1} ist nicht rechtzeitig erschienen.`);
+      }
+    }
+    if (!einzeln) {
+      netz.neu();
+      await eingabe.setInputFiles(fotos);
+      const r = await warte(fotos.length, Math.min(60_000, Math.max(15_000, fotos.length * 4000)), FOTO.geduldMs);
+      erkanntAn ??= r.art;
+      if (r.n === 0) {
+        ohneVorschau = true;
+        // Derselbe Befund steht schon da, wenn das erste Foto allein keine Vorschau brachte.
+        if (!hinweise.some((h) => h.includes("keine Vorschau zu erkennen"))) {
+          hinweise.push(`Im Formular war keine Vorschau zu erkennen, weder als Bild noch als Dateiname. ${wieEsEndete(r)} Ob alle ${fotos.length} Fotos angekommen sind, bitte im Dossier prüfen.`);
+        }
+      } else if (r.n < fotos.length) {
+        hinweise.push(`Nur ${r.n} von ${fotos.length} Fotos als Vorschau erkannt. ${wieEsEndete(r)}`);
+      }
+    }
+    if (ohneVorschau) {
+      // Für den nächsten Lauf: wie der Foto-Bereich gebaut ist und was sich gezählt hat. Ohne Texte, ohne Adressen.
+      const auszug = await seite.evaluate(rufe(FOTO_AUSZUG_SKRIPT)).catch(() => null);
+      const jetzt = await lies().catch(() => null);
+      const geschrieben = auszug !== null && schreibeAuszug(path.join(o.protokollOrdner, FOTO.auszugDatei), { ...(auszug as object), zaehler: { vorher: { ...basis, bausteine: undefined }, nachher: jetzt }, netz: netz.arten() });
+      if (geschrieben) hinweise.push(`Der Aufbau des Foto-Bereichs liegt für die Fehlersuche im Protokollordner (${FOTO.auszugDatei}).`);
+    }
+
+    const zahl = `${fotos.length} ${fotos.length === 1 ? "Foto ist" : "Fotos sind"} hochgeladen`;
+    const woran = erkanntAn ? ` (erkannt an: ${fotoArt(erkanntAn)})` : "";
+    if (fotos.length === 1) return `${zahl}.`;
+    if (einzeln) return `${zahl}, einzeln und in der Reihenfolge der Galerie. Das Formular hängt jede Übergabe an${woran}.`;
+    if (!o.einzeln) return `${zahl}, in einem Stück (Schalter PH_FOTOS=zusammen).`;
+    if (verhalten === "ersetzt") return `${zahl}, in einem Stück. Das Formular ersetzt die Fotos bei jeder Übergabe${woran}.`;
+    return `${zahl}, in einem Stück. Ob das Formular anhängt oder ersetzt, war nicht zu erkennen.`;
+  } finally {
+    netz.schluss();
+    // Für das Bildschirmfoto des Schritts: der Foto-Bereich im Fenster.
+    await rolle();
+    await seite.waitForTimeout(150).catch(() => undefined);
+  }
+}
+
+function schreibeAuszug(datei: string, inhalt: unknown): boolean {
+  try {
+    writeFileSync(datei, JSON.stringify(inhalt, null, 1));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function erstellePlaywrightTreiber(o: TreiberOptionen): PhTreiber {
   const basis = new URL(o.basisUrl);
 
@@ -610,48 +986,12 @@ export function erstellePlaywrightTreiber(o: TreiberOptionen): PhTreiber {
         await schritt("sterne", "Qualität und Zustand sind gesetzt, nie auf der höchsten Stufe.");
 
         // 5. Fotos aus dem lokalen Arbeitsordner
+        // AK37: Die Fotos gehen einzeln und nacheinander ins Formular, das Titelbild zuerst. Erst wenn ein Foto
+        // angekommen ist, folgt das nächste. Im ersten echten Dossier (03.12.2026) stand Bild 3 vorn: Bei einer
+        // Übergabe in einem Stück entscheidet offenbar die Reihenfolge der Ankunft.
         if (a.fotos.length > 0) {
-          const eingabe = seite.locator(PH.fotos).first();
-          const vorher = await seite.locator("img").count();
-          /** Wartet, bis so viele Vorschauen mehr da sind als vor dem Upload, und liefert, wie viele es wurden. */
-          const warteAufVorschau = async (soll: number, ms: number): Promise<number> => {
-            const frist = Date.now() + ms;
-            let da = 0;
-            for (;;) {
-              da = Math.max(0, (await seite.locator("img").count()) - vorher);
-              if (da >= soll || Date.now() > frist) return da;
-              await seite.waitForTimeout(250);
-            }
-          };
-          // AK37: Die Fotos gehen einzeln und nacheinander ins Formular, das Titelbild zuerst. Erst wenn die
-          // Vorschau eines Fotos da ist, folgt das nächste. Im ersten echten Dossier (03.12.2026) stand Bild 3
-          // vorn: Bei einer Übergabe in einem Stück entscheidet offenbar die Reihenfolge der Ankunft.
-          let einzeln = o.fotosEinzeln !== false && a.fotos.length > 1;
-          if (einzeln) {
-            for (const [i, foto] of a.fotos.entries()) {
-              await eingabe.setInputFiles(foto);
-              const da = await warteAufVorschau(i + 1, 12_000);
-              if (da >= i + 1) continue;
-              if (i <= 1) {
-                // Nach dem ersten Foto keine Vorschau, oder nach dem zweiten noch immer nur eine: Dann hängt das
-                // Formular nicht an (es ersetzt) oder zeigt keine Vorschau. Die Reihenfolge lässt sich so nicht sichern.
-                hinweise.push(
-                  i === 0
-                    ? "Die Vorschau des ersten Fotos ist nicht erschienen. Die Fotos gingen deshalb in einem Stück ins Formular. Bitte Titelbild und doppelte Fotos im Dossier prüfen."
-                    : "Das Formular ersetzt die Fotos bei jeder Übergabe, statt anzuhängen. Die Fotos gingen deshalb in einem Stück ins Formular. Bitte das Titelbild im Dossier prüfen.",
-                );
-                einzeln = false;
-                break;
-              }
-              hinweise.push(`Die Vorschau von Foto ${i + 1} ist nicht rechtzeitig erschienen.`);
-            }
-          }
-          if (!einzeln) {
-            await eingabe.setInputFiles(a.fotos);
-            const da = await warteAufVorschau(a.fotos.length, Math.max(10_000, a.fotos.length * 4000));
-            if (da < a.fotos.length) hinweise.push(`Nur ${da} von ${a.fotos.length} Fotos als Vorschau erkannt.`);
-          }
-          await schritt("fotos", `${a.fotos.length} ${a.fotos.length === 1 ? "Foto ist" : "Fotos sind"} hochgeladen, ${einzeln ? "einzeln und in der Reihenfolge der Galerie" : "in einem Stück"}.`);
+          const text = await ladeFotosHoch(seite, a.fotos, { einzeln: o.fotosEinzeln !== false, protokollOrdner: a.protokollOrdner }, hinweise);
+          await schritt("fotos", text);
         }
 
         if (o.trocken) {

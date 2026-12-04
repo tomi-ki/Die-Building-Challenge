@@ -16,9 +16,15 @@ function schrift(familie: string, datei: string): string {
 /** Das Logo als data-Adresse: Die Druckseite lädt nichts nach. */
 export const LOGO_DATEN = `data:image/svg+xml;base64,${readFileSync(path.join(OEFFENTLICH, "logo.svg")).toString("base64")}`;
 
-/** Stile für Report und Hausdossier als PDF: eingebettete Schriften, danach druck.css. */
+/** Das helle Logo für dunklen Grund: auf dem Titelbild des Hausdossiers. */
+export const LOGO_HELL_DATEN = `data:image/svg+xml;base64,${readFileSync(path.join(OEFFENTLICH, "logo-hell.svg")).toString("base64")}`;
+
+/** Stile für den Report als PDF: eingebettete Schriften, danach druck.css. */
 export const DRUCK_CSS = [
   schrift("Fraunces", "fraunces-latin.woff2"),
   schrift("Nunito Sans", "nunito-sans-latin.woff2"),
   readFileSync(path.join(OEFFENTLICH, "druck.css"), "utf8"),
 ].join("\n");
+
+/** Stile für das Hausdossier (ADR 0011): wie der Report, dahinter dossier.css mit dem Look aus einem Guss. */
+export const DOSSIER_CSS = [DRUCK_CSS, readFileSync(path.join(OEFFENTLICH, "dossier.css"), "utf8")].join("\n");

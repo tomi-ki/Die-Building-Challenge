@@ -2,13 +2,15 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import path from "node:path";
 import { jetzt } from "../db.js";
 import { baueBefund } from "../dossier/befund.js";
-import { befundHtml, deckblattHtml, HAUSDOSSIER_FUSS, leitfadenHtml } from "../dossier/druck.js";
+import { befundHtml, deckblattHtml, HAUSDOSSIER_FUSS, leitfadenHtml, rahmenHtml, wertHtml } from "../dossier/druck.js";
 import { baueLeitfaden } from "../dossier/foto-leitfaden.js";
 import { istMindestens } from "../domain/zustand.js";
 import { dossierMail } from "../mail/vorlagen.js";
 import { PdfNichtBereit, type PdfErzeuger } from "../pdf/erzeuger.js";
-import { fuehreHausdossierZusammen, MIN_ANHANG_SEITEN, PdfUnlesbar, seitenPlan, zaehleSeiten } from "../pdf/zusammen.js";
+import { rastereSeiten } from "../pdf/raster.js";
+import { analyseSeiten, fuehreHausdossierZusammen, MIN_ANHANG_SEITEN, PdfUnlesbar, seitenPlan, zaehleSeiten } from "../pdf/zusammen.js";
 import type { Vermerk } from "../views/hausdossier.js";
+import { datum } from "../views/layout.js";
 import { ladeDossierBilder } from "./bildwerkstatt.js";
 import { ladeAnzeigentext, ladeVorgang, leseZustand, setzeZustand, type Abhaengigkeiten } from "./dienst.js";
 import { anhangHerkunft, brauchtMarktwert, ladeDossier, letzteSeiteWeg, phPdfPfad } from "./dossier.js";
@@ -30,16 +32,20 @@ export const MAX_GRUND = 500;
 
 export type BauGrund = "zustand" | "kein_pdf" | "ph_unlesbar" | "pdf_nicht_bereit";
 /** Die Freigabe scheitert zusätzlich, wenn zu einem echten PriceHubble-PDF der Marktwert fehlt (AK22). */
-export type FreigabeGrund = BauGrund | "marktwert_fehlt" | "letzte_seite_fehlt" | "laeuft" | "geaendert";
-export type BauErgebnis = { ok: true; pdf: Buffer; stand: string } | { ok: false; grund: BauGrund };
+/** marke_sichtbar: Im sichtbaren Teil einer Seite der Marktanalyse steht der Name des Bewertungsdienstes (AK48). */
+export type FreigabeGrund = BauGrund | "marktwert_fehlt" | "letzte_seite_fehlt" | "marke_sichtbar" | "laeuft" | "geaendert";
+/** markeSichtbar: Seiten des PriceHubble-PDF (ab 1), auf denen dessen Name im sichtbaren Teil steht. Im Normalfall leer. */
+export type BauErgebnis = { ok: true; pdf: Buffer; stand: string; markeSichtbar: number[] } | { ok: false; grund: BauGrund };
 
 const dossierOrdner = (datenOrdner: string, id: string): string => path.join(datenOrdner, "dossier", id);
 
 /**
- * Baut das Hausdossier als ein PDF (AK31): eigenes Deckblatt, PriceHubble-Report ohne dessen Seite 1 und, wenn
- * der Prüfer so entschieden hat, ohne dessen letzte Seite (Teil 1), Befund (Teil 2), Foto-Leitfaden (Teil 3). Befund und Leitfaden entstehen zuerst, damit das
- * Inhaltsverzeichnis auf dem Deckblatt ihre Seitenzahlen kennt. Speichert nichts. Die Vorschau des Prüfers und die Freigabe nutzen dieselbe Funktion,
- * nur der Vermerk auf dem Deckblatt unterscheidet sich.
+ * Baut das Hausdossier als ein PDF aus einem Guss (AK31, AK46 bis AK48, ADR 0011): Deckblatt, Teil 1 mit eigener
+ * Wert-Seite und der Marktanalyse, Teil 2 Befund, Teil 3 Foto-Leitfaden. Die Marktanalyse sind die Seiten des
+ * PriceHubble-PDF ohne dessen Seite 1 und, wenn der Prüfer so entschieden hat, ohne dessen letzte Seite, als
+ * beschnittene Bilder im eigenen Rahmen. Befund und Leitfaden entstehen zuerst, damit das Inhaltsverzeichnis auf
+ * dem Deckblatt ihre Seitenzahlen kennt. Speichert nichts. Die Vorschau des Prüfers und die Freigabe nutzen
+ * dieselbe Funktion, nur der Vermerk auf dem Deckblatt unterscheidet sich.
  */
 export async function baueHausdossier(d: FreigabeTeile, id: string, vermerk: Vermerk): Promise<BauErgebnis> {
   const v = ladeVorgang(d.db, id);
@@ -68,37 +74,61 @@ export async function baueHausdossier(d: FreigabeTeile, id: string, vermerk: Ver
     });
     const bilder = await ladeDossierBilder(d, id);
     const leitfaden = baueLeitfaden(befund.vermarktung.fotos, bilder);
-    // Die Fußzeile mit durchgehenden Seitenzahlen setzt das Zusammenführen. Der Browser druckt hier keine.
-    const ohneFuss = { fuss: false } as const;
-    const leitfadenPdf = await d.pdf.ausHtml(await leitfadenHtml(leitfaden), "", ohneFuss);
-    // Der Befund nennt die Seiten von Teil 1. Die stehen fest, sobald das PriceHubble-PDF gezählt ist.
-    const befundPdf = await d.pdf.ausHtml(await befundHtml({ b: befund, anhang: { herkunft, seiten: { von: 2, bis: ohneLetzte ? anhangSeiten - 1 : anhangSeiten }, letzteSeiteWeg: ohneLetzte } }), "", ohneFuss);
-    const plan = seitenPlan({ anhang: anhangSeiten, befund: await zaehleSeiten(befundPdf), leitfaden: await zaehleSeiten(leitfadenPdf), letzteSeiteWeg: ohneLetzte });
+    const standAm = vermerk.art === "freigegeben" ? vermerk.am : jetzt();
+    // Die Marktanalyse: Seiten des PriceHubble-PDF als beschnittene Bilder. Vom Text des PDF kommt nichts ins Dossier.
+    const raster = await rastereSeiten(anhang, analyseSeiten(anhangSeiten, ohneLetzte));
+    if (raster.markeSichtbar.length > 0) d.log("dossier_marke_sichtbar", { vorgang: id, seiten: raster.markeSichtbar });
+    // Kopf und Fußzeile legt das Zusammenführen auf jede Seite. Der Browser lässt oben Platz und druckt keine Fußzeile.
+    const mitKopf = { fuss: false, rand: "kopf" } as const;
+    const randlos = { fuss: false, rand: "ohne" } as const;
+    const leitfadenPdf = await d.pdf.ausHtml(await leitfadenHtml(leitfaden), "", mitKopf);
+    const befundPdf = await d.pdf.ausHtml(await befundHtml({ b: befund }), "", mitKopf);
+    const flaeche = dossier.eingabe.felder.find((f) => f.feld === "wohnflaeche_m2")?.wert;
+    // Die Wert-Seite nennt die Seiten der Marktanalyse hinter sich. Die hängen an ihrer eigenen Länge: im Normalfall eine Seite.
+    const baueWert = async (eigeneSeiten: number): Promise<Buffer> =>
+      d.pdf.ausHtml(
+        await wertHtml({
+          b: befund,
+          wohnflaecheM2: typeof flaeche === "number" && flaeche > 0 ? flaeche : null,
+          herkunft,
+          analyse: { von: 2 + eigeneSeiten, bis: 1 + eigeneSeiten + raster.bilder.length },
+        }),
+        "",
+        mitKopf,
+      );
+    let wertPdf = await baueWert(1);
+    const wertSeiten = await zaehleSeiten(wertPdf);
+    if (wertSeiten !== 1) wertPdf = await baueWert(wertSeiten);
+    const rahmenPdf = await d.pdf.ausHtml(await rahmenHtml(`Hausdossier · Stand ${datum(standAm)}`), "", randlos);
+    const plan = seitenPlan({ wert: wertSeiten, analyse: raster.bilder.length, befund: await zaehleSeiten(befundPdf), leitfaden: await zaehleSeiten(leitfadenPdf) });
     const deckblattPdf = await d.pdf.ausHtml(
       await deckblattHtml({
         titel: v.eckdaten?.titel ?? null,
         ort: v.eckdaten ? [v.eckdaten.plz, v.eckdaten.ort].filter(Boolean).join(" ") || null : null,
         vermerk,
-        standAm: vermerk.art === "freigegeben" ? vermerk.am : jetzt(),
+        standAm,
         anhangHerkunft: herkunft,
         plan,
         titelbild: bilder.titelbild,
         mitKiBildern: leitfaden.mitKi,
         attrappe: v.bewertung.pruefer === "attrappe",
+        preis: befund.preis,
+        eckdaten: befund.report.eckdaten,
       }),
       "",
-      { fuss: false, rand: "ohne" },
+      randlos,
     );
     const pdf = await fuehreHausdossierZusammen({
       deckblatt: deckblattPdf,
-      anhang,
-      letzteSeiteWeg: ohneLetzte,
+      wert: wertPdf,
+      analyse: raster.bilder,
+      rahmen: rahmenPdf,
       befund: befundPdf,
       leitfaden: leitfadenPdf,
       titel: `ImmoBoost-Hausdossier: ${v.eckdaten?.titel ?? dossier.titel}`,
       fuss: HAUSDOSSIER_FUSS,
     });
-    return { ok: true, pdf, stand: dossier.geaendertAm };
+    return { ok: true, pdf, stand: dossier.geaendertAm, markeSichtbar: raster.markeSichtbar };
   } catch (fehler) {
     if (fehler instanceof PdfUnlesbar && fehler.teil !== "befund") return { ok: false, grund: "ph_unlesbar" };
     if (fehler instanceof PdfNichtBereit) {
@@ -197,6 +227,8 @@ export async function gibFrei(d: FreigabeTeile, id: string, durch: string, geseh
     const am = jetzt();
     const bau = await baueHausdossier(d, id, { art: "freigegeben", am });
     if (!bau.ok) return bau;
+    // AK48: Das Dossier nennt den Bewertungsdienst nicht. Steht sein Name sichtbar auf einer Seite, hält die Freigabe an.
+    if (bau.markeSichtbar.length > 0) return { ok: false, grund: "marke_sichtbar" };
     // Der Bau dauert. Hat sich inzwischen etwas geändert (neues PDF von Hand, Zurückweisung), gilt die Freigabe nicht.
     if (leseZustand(d.db, id) !== "dossier_entwurf") return { ok: false, grund: "zustand" };
     if (ladeDossier(d, id)?.geaendertAm !== bau.stand) return { ok: false, grund: "geaendert" };

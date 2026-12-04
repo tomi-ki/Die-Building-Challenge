@@ -139,7 +139,8 @@ describe("AK29 Abbruch des Laufs", () => {
     expect(schritte.map((s) => s.name)).toContain("export");
     expect(eigene(zustand)).toHaveLength(1);
     expect(existsSync(pdf)).toBe(true);
-  });
+    // Ein ganzer Lauf mit echtem Browser: Die Standardfrist von 5 s reicht dafür unter Last nicht (gemessen 04.12.2026: 5,0 s).
+  }, 30_000);
 
   it("startet keinen Browser, wenn der Abbruch schon vor dem Start da ist", async () => {
     const { zustand, basisUrl } = await starteNachbau();
@@ -456,6 +457,96 @@ describe("AK37 Titelbild zuerst: Reihenfolge der Fotos beim Upload", () => {
     expect(d!.fotoNamen[0]).not.toBe("01-foto-3-ki-aufgewertet.jpg");
     expect(schritte.find((x) => x.name === "fotos")!.text).toContain("in einem Stück");
   }, 90_000);
+
+  // Fund aus dem zweiten echten Durchlauf (Lauf 22, 04.12.2026): Am echten Dash kam nach dem Upload kein einziges
+  // zusätzliches `img` an. Das Skript zählte nur `img`, hielt die Vorschau für ausgeblieben, wartete 60 s und gab die
+  // Fotos in einem Stück ab. Wie das Dash ein Foto zeigt, ist nicht gemessen: Die Tests stellen mehrere Arten nach.
+  const fotoDauerMs = (schritte: PhSchritt[]): number =>
+    Date.parse(schritte.find((x) => x.name === "fotos")!.zeit) - Date.parse(schritte.find((x) => x.name === "sterne")!.zeit);
+
+  it("erkennt die Vorschau auch ohne img: Kacheln mit Hintergrundbild, einzeln und in der Reihenfolge der Galerie", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau({ fotoDarstellung: "kachel" });
+    const fotos = vierFotos();
+    const { ergebnis, schritte } = await laufe(ctx, basisUrl, { fotos });
+    expect(ergebnis).toMatchObject({ ok: true });
+    const [d] = eigene(zustand);
+    expect(d!.fotoNamen).toEqual(namen(fotos));
+    const text = schritte.find((x) => x.name === "fotos")!.text;
+    expect(text).toContain("einzeln und in der Reihenfolge der Galerie");
+    // Das Protokoll nennt, was eintrat (anhängen oder ersetzen) und woran das Skript es erkannt hat.
+    expect(text).toContain("Das Formular hängt jede Übergabe an");
+    expect(text).toContain("erkannt an: Hintergrundbild");
+    if (ergebnis.ok) expect(ergebnis.hinweise.filter((h) => /Foto|Vorschau/.test(h))).toEqual([]);
+    expect(fotoDauerMs(schritte)).toBeLessThan(15_000);
+  }, 90_000);
+
+  it("erkennt auch an Kacheln, dass das Formular ersetzt, und verliert dann kein Foto", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau({ fotoDarstellung: "kachel", fotosErsetzen: true });
+    const fotos = vierFotos();
+    const { ergebnis, schritte } = await laufe(ctx, basisUrl, { fotos });
+    expect(ergebnis).toMatchObject({ ok: true });
+    const [d] = eigene(zustand);
+    expect([...d!.fotoNamen].sort()).toEqual(namen(fotos).sort());
+    const text = schritte.find((x) => x.name === "fotos")!.text;
+    expect(text).toContain("in einem Stück");
+    expect(text).toContain("Das Formular ersetzt die Fotos bei jeder Übergabe");
+    if (ergebnis.ok) {
+      expect(ergebnis.hinweise.join(" ")).toContain("ersetzt die Fotos bei jeder Übergabe");
+      expect(ergebnis.hinweise.join(" ")).not.toContain("keine Vorschau");
+    }
+  }, 90_000);
+
+  it("erkennt die Vorschau an Zeilen mit dem Dateinamen, ganz ohne Bild", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau({ fotoDarstellung: "zeile" });
+    const fotos = vierFotos();
+    const { ergebnis, schritte } = await laufe(ctx, basisUrl, { fotos, optionen: { trocken: true } });
+    expect(ergebnis).toMatchObject({ ok: false, grund: "trockenlauf" });
+    const text = schritte.find((x) => x.name === "fotos")!.text;
+    expect(text).toContain("einzeln und in der Reihenfolge der Galerie");
+    expect(text).toContain("erkannt an: Dateiname");
+    expect(eigene(zustand)).toHaveLength(0);
+  }, 60_000);
+
+  it("zeigt das Formular gar keine Vorschau, gibt das Skript schnell auf, sagt es und legt den Aufbau des Foto-Bereichs ab", async (ctx) => {
+    const { zustand, basisUrl } = await starteNachbau({ fotoDarstellung: "keine" });
+    const fotos = vierFotos();
+    const { ergebnis, schritte, protokoll } = await laufe(ctx, basisUrl, { fotos });
+    expect(ergebnis).toMatchObject({ ok: true });
+    // Im echten Lauf dauerte dieser Fall 60 s (12 s auf das erste Foto, 48 s auf alle), ohne Nutzen.
+    expect(fotoDauerMs(schritte)).toBeLessThan(20_000);
+    const text = schritte.find((x) => x.name === "fotos")!.text;
+    expect(text).toContain("in einem Stück");
+    expect(text).toContain("Ob das Formular anhängt oder ersetzt, war nicht zu erkennen");
+    const hinweise = ergebnis.ok ? ergebnis.hinweise.join(" ") : "";
+    expect(hinweise).toContain("keine Vorschau zu erkennen");
+    expect(hinweise).toContain("fotos-bereich.json");
+    // Kein Foto geht verloren. Das erste kann doppelt ankommen, wenn das Formular anhängt: Der Hinweis sagt es.
+    const [d] = eigene(zustand);
+    expect([...new Set(d!.fotoNamen)].sort()).toEqual(namen(fotos).sort());
+    expect(hinweise).toContain("doppelte Fotos");
+
+    // Der Auszug zeigt den Aufbau, nicht den Inhalt: Tags, Klassen, Namen von Attributen, Zahl der Kinder.
+    const datei = path.join(protokoll, "fotos-bereich.json");
+    expect(existsSync(datei)).toBe(true);
+    const roh = readFileSync(datei, "utf8");
+    const auszug = JSON.parse(roh) as { bereich: { tag: string; klassen: string[]; kinder: number }; ahnen: unknown[]; danach: unknown[]; zaehler: unknown; netz: unknown };
+    expect(auszug.bereich.tag).toBe("label");
+    expect(auszug.bereich.klassen).toContain("nb-upload");
+    expect(auszug.ahnen.length).toBeGreaterThan(0);
+    expect(JSON.stringify(auszug.danach)).toContain("nb-vorschau");
+    // Keine Texte der Seite, keine Dateinamen, keine Adressen von Bildern, kein Titel des Dossiers.
+    for (const verboten of ["Fotos hoch laden", "Ziehen Sie", "foto.svg", "http", TITEL, ...namen(fotos)]) expect(roh).not.toContain(verboten);
+    expect(roh.length).toBeLessThan(20_000);
+  }, 90_000);
+
+  it("rollt den Foto-Bereich vor dem Bildschirmfoto ins Bild, auch wenn die Seite in einem inneren Bereich rollt", async (ctx) => {
+    // Im echten Lauf war 05-fotos.png bytegleich groß wie 04-sterne.png: Das Bild zeigte den Foto-Bereich nicht.
+    const { basisUrl } = await starteNachbau({ fotoDarstellung: "kachel", innenRollen: true });
+    const { ergebnis, schritte, protokoll } = await laufe(ctx, basisUrl, { fotos: vierFotos(), optionen: { trocken: true } });
+    expect(ergebnis).toMatchObject({ ok: false, grund: "trockenlauf" });
+    const bild = (name: string): Buffer => readFileSync(path.join(protokoll, schritte.find((x) => x.name === name)!.screenshot!));
+    expect(bild("fotos").equals(bild("sterne"))).toBe(false);
+  }, 60_000);
 
   it("merkt, wenn das Formular bei jeder Übergabe ersetzt, und verliert dann kein Foto", async (ctx) => {
     const { zustand, basisUrl } = await starteNachbau({ fotosErsetzen: true });

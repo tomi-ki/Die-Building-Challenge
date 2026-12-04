@@ -72,11 +72,27 @@ export interface NachbauOptionen {
    * ersetzt, ist nicht gemessen (ADR 0010). Das Skript muss mit beidem zurechtkommen.
    */
   fotosErsetzen?: boolean;
+  /**
+   * Für Tests: Wie das Formular ein übergebenes Foto zeigt. Am echten Dash erschien im zweiten Durchlauf (04.12.2026)
+   * kein einziges zusätzliches `img`, die Fotos waren am Ende aber im Dossier. Wie das Dash sie zeigt, ist nicht gemessen.
+   * - "bild": ein `img` je Foto (Standard)
+   * - "kachel": eine Kachel mit Hintergrundbild und Knopf, kein `img`, kein Dateiname
+   * - "zeile": eine Zeile mit dem Dateinamen, kein Bild
+   * - "keine": Das Formular zeigt nichts. Die Fotos kommen trotzdem an.
+   */
+  fotoDarstellung?: FotoDarstellung;
+  /**
+   * Für Tests: Die Seite rollt nicht als Ganzes, sondern in einem inneren Bereich, wie das echte Dash. Ein
+   * Bildschirmfoto „der ganzen Seite“ zeigt dann nur, was gerade im Fenster steht.
+   */
+  innenRollen?: boolean;
 }
+
+export type FotoDarstellung = "bild" | "kachel" | "zeile" | "keine";
 
 export const PRIVATES_DOSSIER = "privat-0001";
 
-function Blatt(p: { praefix: string; titel: string; children?: Child; neuLaden?: boolean }) {
+function Blatt(p: { praefix: string; titel: string; children?: Child; neuLaden?: boolean; innenRollen?: boolean }) {
   return html`<!doctype html>
 <html lang="de">
   <head>
@@ -87,7 +103,7 @@ function Blatt(p: { praefix: string; titel: string; children?: Child; neuLaden?:
     <link rel="stylesheet" href="${p.praefix}/nachbau.css" />
     <script src="${p.praefix}/nachbau.js" defer></script>
   </head>
-  <body>
+  <body class="${p.innenRollen ? "nb-innen" : ""}">
     <p class="nb-hinweis">
       Nachbau für Tests und Probeläufe. Das ist nicht PriceHubble. Hier entsteht keine Marktwertschätzung.
     </p>
@@ -157,9 +173,17 @@ function Sternreihe(p: { name: string; frage: string; werte: readonly string[]; 
   );
 }
 
-function Formular(p: { praefix: string; fehler?: string; adressVorschlag?: string; sterneUmgekehrt?: boolean; fotosErsetzen?: boolean }) {
+function Formular(p: {
+  praefix: string;
+  fehler?: string;
+  adressVorschlag?: string;
+  sterneUmgekehrt?: boolean;
+  fotosErsetzen?: boolean;
+  fotoDarstellung?: FotoDarstellung;
+  innenRollen?: boolean;
+}) {
   return (
-    <Blatt praefix={p.praefix} titel="Neues Dossier | dash (Nachbau)">
+    <Blatt praefix={p.praefix} titel="Neues Dossier | dash (Nachbau)" innenRollen={p.innenRollen}>
       <Leiste praefix={p.praefix} />
       <main class="nb-blatt">
         <p class="nb-pfad">Dossiers</p>
@@ -238,7 +262,7 @@ function Formular(p: { praefix: string; fehler?: string; adressVorschlag?: strin
           <h2>Fotos</h2>
           <label class="nb-upload">
             Fotos hoch laden
-            <input type="file" class="nb-unsichtbar" name="fotos" accept="image/*,image/heic,image/heif" multiple data-fotos data-bild={`${p.praefix}/foto.svg`} data-ersetzen={p.fotosErsetzen ? "ja" : undefined} />
+            <input type="file" class="nb-unsichtbar" name="fotos" accept="image/*,image/heic,image/heif" multiple data-fotos data-bild={`${p.praefix}/foto.svg`} data-ersetzen={p.fotosErsetzen ? "ja" : undefined} data-darstellung={p.fotoDarstellung ?? "bild"} />
           </label>
           <p class="nb-klein">Ziehen Sie ein Bild, um es neu anzuordnen. Das oberste Bild ist das Titelbild.</p>
           <div class="nb-vorschau" data-vorschau></div>
@@ -375,6 +399,12 @@ async function bauePdf(d: NachbauDossier): Promise<Uint8Array> {
     seite = pdf.addPage([595.28, 841.89]);
     y = 780;
   };
+  // Wie im echten Export steht der Name des Dienstes auf den Inhaltsseiten nur in der Fußzeile, 287 mm von oben.
+  // Das Hausdossier schneidet diesen Streifen ab (AK47). Inhalt endet deshalb über INHALT_BIS.
+  const INHALT_BIS = 95;
+  const fusszeile = (): void => {
+    seite.drawText("Nachbau der Fusszeile: Im echten Export steht hier der Hinweis auf das Bewertungsmodell von PriceHubble.", { x: 50, y: 28, size: 7, font: schrift, color: rgb(0.4, 0.4, 0.4) });
+  };
   // Seite 1 ist wie im echten Export ein Deckblatt mit dem Makler des Kontos, die letzte Seite die Seite
   // "Preisstrategie" mit seinen Kontaktangaben. Das Hausdossier ersetzt die erste durch sein eigenes Deckblatt und lässt die
   // letzte weg (AK31). Name und Adresse hier sind erfunden.
@@ -387,24 +417,26 @@ async function bauePdf(d: NachbauDossier): Promise<Uint8Array> {
   y -= 30;
   zeile("Deckblatt der nachgebauten Seite. Kein echtes PriceHubble-Dossier.");
   neueSeite();
+  fusszeile();
   zeile("Platzhalter aus dem Probelauf", 18, fett);
-  zeile("Kein echtes PriceHubble-Dossier. Dieses Blatt enthält keine Marktwertschätzung.");
+  zeile("Kein echtes Dossier des Bewertungsdienstes. Dieses Blatt enthält keine Marktwertschätzung.");
   zeile("Es zeigt nur, welche Angaben das Skript in das nachgebaute Formular eingetragen hat.");
   y -= 12;
   zeile(d.titel, 14, fett);
   for (const [name, wert] of Object.entries(d.felder)) {
-    if (name === "beschreibung" || y < 60) continue;
+    if (name === "beschreibung" || y < INHALT_BIS + 20) continue;
     zeile(`${name}: ${wert}`);
   }
   zeile(`fotos: ${d.fotos}`);
   // Wie im echten Export: eine Seite Galerie. Sie nennt die Fotos in der Reihenfolge, in der sie ankamen.
   neueSeite();
+  fusszeile();
   zeile("Galerie", 18, fett);
   zeile("Platzhalter: Diese Seite nennt nur die Dateinamen. Das erste Foto ist das Titelbild.");
   y -= 12;
   if (d.fotoNamen.length === 0) zeile("Keine Fotos.");
   d.fotoNamen.forEach((name, i) => {
-    if (y > 60) zeile(`${i + 1}. ${name}${i === 0 ? "  (Titelbild)" : ""}`);
+    if (y > INHALT_BIS) zeile(`${i + 1}. ${name}${i === 0 ? "  (Titelbild)" : ""}`);
   });
   // Wie im echten Export: Die letzte Seite ist die Seite "Preisstrategie" mit dem Ansprechpartner des Kontos.
   // Das Hausdossier lässt sie weg (AK31). Name, Nummer und Adresse hier sind erfunden.
@@ -525,7 +557,15 @@ export function erstelleNachbau(o: NachbauOptionen = {}): { app: Hono; zustand: 
   });
 
   const formular = (fehler?: string) => (
-    <Formular praefix={praefix} fehler={fehler} adressVorschlag={o.adressVorschlag} sterneUmgekehrt={o.sterneUmgekehrt} fotosErsetzen={o.fotosErsetzen} />
+    <Formular
+      praefix={praefix}
+      fehler={fehler}
+      adressVorschlag={o.adressVorschlag}
+      sterneUmgekehrt={o.sterneUmgekehrt}
+      fotosErsetzen={o.fotosErsetzen}
+      fotoDarstellung={o.fotoDarstellung}
+      innenRollen={o.innenRollen}
+    />
   );
 
   app.get("/dossier/create", (c) => tuer(c) ?? c.html(formular()));

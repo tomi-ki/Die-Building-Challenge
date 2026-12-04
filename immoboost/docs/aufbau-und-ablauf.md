@@ -275,7 +275,7 @@ Die Seite `GET /v/<Vorgang>/anzeige` zeigt Vorher und Nachher. Zustand `anzeige_
 5. **Scheitert der Lauf:** `mensch_uebernimmt` mit Grund. Der Prüfer lädt ein von Hand exportiertes PDF hoch oder startet den Lauf noch einmal. Ein hochgeladenes PDF wird sofort gelesen: Beschädigte oder verschlüsselte Dateien fallen dort auf.
 6. `GET /v/<Vorgang>/dossier` zeigt dem Verkäufer den Stand und lädt sich neu, solange der Lauf arbeitet.
 
-**Das Hausdossier als ein PDF (AK14).** Teil 1 ist der eigene Befund: Eckdaten, die drei größten Verkaufshindernisse, alle 8 Bereiche, das Marktband in € je m², die Kapitalbindung als Untergrenze, die Fragen der Kaufinteressenten, die Annahmenliste und die Grenzen. Teil 2 ist unverändert das PriceHubble-PDF. `pdf-lib` führt beide zusammen. Auf dem Deckblatt steht „Marktwertschätzung, kein Verkehrswertgutachten“.
+**Das Hausdossier als ein PDF (AK14).** Teil 1 ist der eigene Befund: Eckdaten, die drei größten Verkaufshindernisse, alle 8 Bereiche, das Marktband in € je m², die Kapitalbindung als Untergrenze, die Fragen der Kaufinteressenten, die Annahmenliste und die Grenzen. Teil 2 ist unverändert das PriceHubble-PDF. `pdf-lib` führt beide zusammen. Auf dem Deckblatt steht „Marktwertschätzung, kein Verkehrswertgutachten“. (Stand P4. Seit 0.10.0 gilt der Aufbau aus ADR 0011: Deckblatt, Teil 1 Marktwert mit Wert-Seite und Marktanalyse im eigenen Rahmen, Teil 2 Befund, Teil 3 Foto-Leitfaden, ohne Nennung von PriceHubble.)
 
 Der Befund entsteht ohne weiteren KI-Aufruf aus dem, was schon gespeichert ist (`src/dossier/befund.ts`). Die Kapitalbindung rechnet mit 4 % pro Jahr auf den Angebotspreis (`konfig/dossier.json`).
 
