@@ -11,8 +11,8 @@
 
 | Was | Wo |
 |---|---|
-| Whiteboard als Text (Prozess, 12 Prüfpunkte, Radar, offene Fragen, Werkzeuge) | `board/BOARD.md` |
-| Musterseite, eine HTML-Datei ohne Abhängigkeiten | `website-roentgen-v1.1/index.html` |
+| Whiteboard als Text (Prozess, 12 Prüfpunkte, Radar, offene Fragen, Werkzeuge) | `archiv/website-roentgen/board/BOARD.md` |
+| Musterseite, eine HTML-Datei ohne Abhängigkeiten | `archiv/website-roentgen/website-roentgen-v1.1/index.html` |
 | Überblick und Versionen | `README.md` |
 
 **Stand 26.11.2026:** Es gibt nur Konzept und Musterseite. Der Webseiten-Check darin ist eine **Simulation**, geprüft und gesendet wird nichts. Wer „der Check funktioniert“ schreibt, hat nicht nachgesehen.

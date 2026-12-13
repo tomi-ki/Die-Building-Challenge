@@ -48,7 +48,7 @@ Diese Doku beschreibt den Stand des Commits `e07001f` auf dem Branch `immoboost-
 
 Die Infografik zeigt ImmoBoost auf einem Blatt: oben die Kundentreppe mit Preis und Ergebnis je Stufe, darunter die acht Schichten der Technik. Jede Zelle sagt, was die Schicht in dieser Stufe tut. Sie ist für alle gedacht: Team, Jury und Video.
 
-![ImmoBoost auf einem Blatt: Kundentreppe und Technik-Schichten, Stand 03.12.2026](infografik-aufbau.svg)
+![ImmoBoost auf einem Blatt: Kundentreppe und Technik-Schichten, Stand 13.12.2026 (v0.10.5)](infografik-aufbau.svg)
 
 ### So liest man sie
 
