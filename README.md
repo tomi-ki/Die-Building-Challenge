@@ -28,7 +28,7 @@ Der Makler, der den Check an seine Kontakte weitergibt, bekommt nur die Leads, d
 
 - 📄 **Musterexposé zum Durchklicken:** https://schneegecko.github.io/immoboost-entwurf/musterexpose/
 - 🗺️ **Infografik:** [PNG](immoboost/docs/infografik-aufbau.png) · [SVG](immoboost/docs/infografik-aufbau.svg)
-- 🎬 **Demo-Video:** im Abgabe-Kommentar in der Skaile Academy (4:31)
+- 🎬 **Demo-Video (4:31, echter Durchlauf):** [immoboost/docs/immoboost-demo-video.mp4](immoboost/docs/immoboost-demo-video.mp4)
 
 ## Selbst starten
 
@@ -55,7 +55,7 @@ Schritt für Schritt fürs Team: [immoboost/docs/testen-fuer-das-team.md](immobo
 
 ## Was echt ist und was nicht
 
-Die Beispiel-Anzeige der Demo ist erfunden, kein echtes Objekt, keine echte Person. Bilder sind gekennzeichnet, Herkunft in [immoboost/docs/bildnachweise.md](immoboost/docs/bildnachweise.md). Kundenstimmen gibt es nicht. Echte Anzeigen und Daten echter Verkäufer liegen nicht im Repo.
+Die Beispiel-Anzeige der Demo ist erfunden, kein echtes Objekt, keine echte Person. Bilder sind gekennzeichnet, Herkunft in [immoboost/docs/bildnachweise.md](immoboost/docs/bildnachweise.md). Kundenstimmen gibt es nicht. Ausnahme: Das Demo-Video zeigt einen der echten Durchläufe mit einer echten Anzeige.
 
 ## Team
 
